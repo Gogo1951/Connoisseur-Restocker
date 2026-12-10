@@ -197,9 +197,10 @@ local function runRestock(label, bag, bank, target, opts)
 
 			--[[
 			    Watchdog: locks are settled by the time we re-scan (BankUpdateFn gates on that), so
-			    no reduction means the last move did not land. Retry a few times, then give up.
+			    unchanged work means the last move did not land; work that grew changed rather than
+			    stalled. Retry a few times, then give up.
 			]]
-			if remaining < lastRemaining then
+			if remaining ~= lastRemaining then
 				stuck = 0
 			else
 				stuck = stuck + 1

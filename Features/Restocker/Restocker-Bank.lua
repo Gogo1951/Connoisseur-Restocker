@@ -441,11 +441,18 @@ end
     The line a finished run prints, or nil for a visit that took nothing out
     and stored nothing: the same three sentences at every bank visit would turn
     into noise and stop being read. Merging partial stacks alone does not count.
+    The Shift and /crs hints print once a session; later visits just say it's done.
 ]]
+local completeHintShown = false
+
 local function CompletionMessage()
 	if not restockState.movedAny then
 		return nil
 	end
+	if completeHintShown then
+		return L["RESTOCKER_COMPLETE_SHORT"]
+	end
+	completeHintShown = true
 	return string.format(
 		L["RESTOCKER_COMPLETE"],
 		GetColor("INFO") .. L["RESTOCKER_COMMAND"] .. "|r" .. GetColor("TEXT")
@@ -504,7 +511,13 @@ local function RunRestockLogic()
 	    A declined rescan (the player is holding something of their own) is a skipped tick,
 	    not a stalled run: nothing below has read this step's inventories yet, and the step
 	    is deliberately not counted against the watchdog, since no move was attempted.
+
+	    Forever's bank tab list can still be empty when the bank opens, so while it is,
+	    every step asks for it again.
 	]]
+	if #ns.GetRestockBankBags() == 0 then
+		ns.LoadRestockBankBags()
+	end
 	if not state:Rescan() then
 		return false
 	end
@@ -547,12 +560,14 @@ local function RunRestockLogic()
 		--[[
 		    Watchdog. We normally get here with locks already settled (OnBankRestockUpdate gates on
 		    that, until one of ours has stayed locked for MAX_STUCK_STEPS ticks), so if the
-		    outstanding work did NOT shrink since last step, the last move genuinely didn't land --
-		    a rejected split, an item stuck locked, or something we can't place. Retry a few times to absorb
+		    outstanding work is UNCHANGED since last step, the last move genuinely didn't land --
+		    a rejected split, an item stuck locked, or something we can't place. Work that grew
+		    changed rather than stalled: the bank's contents arriving a beat late, or a whole
+		    stack overshooting into stash work. Retry a few times to absorb
 		    transient races, then give up with a clear message. With it the run neither spins
 		    forever on a move that never lands nor reports success while still short.
 		]]
-		if remaining < state.lastRemainingWork then
+		if remaining ~= state.lastRemainingWork then
 			state.stuckSteps = 0
 		else
 			state.stuckSteps = state.stuckSteps + 1
@@ -714,8 +729,18 @@ local function OnBankRestockUpdate(_frame, elapsed)
 	end
 end
 
+--[[
+    A restart within the same visit (Enter in a Keep box, a list change) keeps
+    what the run before it did: the whole stacks it overshot with still owe a
+    stash-back, and having moved anything still earns the completion line.
+]]
 function ns.RestartBankRestock()
+	local previous = currentlyRestocking and ns.bankIsOpen and restockState or nil
 	restockState = NewRestockState()
+	if previous then
+		restockState.overshotItems = previous.overshotItems
+		restockState.movedAny = previous.movedAny
+	end
 	currentlyRestocking = true
 	updateInterval = ComputeUpdateInterval() -- pace the first tick off a fresh reading
 	restockCoroutine = coroutine.create(RunRestockCoroutine) -- fresh run for this bank visit

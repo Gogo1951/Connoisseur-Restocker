@@ -40,6 +40,9 @@
 
 local ROOT = arg[1] or "."
 
+-- Features/Utilities.lua lists the bags the player carries as it loads.
+NUM_BAG_SLOTS = 4
+
 local failures = 0
 
 local function check(label, got, want)
@@ -238,6 +241,7 @@ local function login(who, saved, opts)
 		"ToggleMinimapButton",
 		"UpdateMacros",
 		"ClearRestockNewItems",
+		"ClearRestockGroupSelection",
 		"UpdateRestockList",
 		"SyncRestockItemInfoSubscription",
 		"InitializeRestockBagDefinitions",
@@ -248,15 +252,21 @@ local function login(who, saved, opts)
 	}) do
 		ns[name] = function() end
 	end
+	-- The login's Good to Go popup, which draws.
+	ns.HandoverKit = { PointTo = function() end }
 
 	local firstFrame = #frames + 1
 	for _, path in ipairs({
+		-- The scroll types' classes, which the defaults read.
+		"Data/Vanilla/Scrolls-Vanilla.lua",
 		"Data/Default-Settings.lua",
 		"Features/Core.lua",
 		-- MIGRATION (remove after 2026-10-30)
 		"Features/Default-Profile-Migration.lua",
 		-- MIGRATION (remove after 2026-10-30)
 		"Features/Character-Key-Migration.lua",
+		-- MIGRATION (no remove-after date: kept in the final release)
+		"Features/Group-Context-Migration.lua",
 		"Features/Utilities.lua",
 		"Features/Ignore-List.lua",
 		"Features/Restocker/Restocker-Saved-Lists.lua",
@@ -302,15 +312,26 @@ end
 print("1. Every character gets a profile of its own, and what one sets the other does not get")
 local saved = login(era("Alice", "Mage"))
 check("named for the character and its realm", ns.db:GetCurrentProfile(), "Alice - Stitches")
+check("a Mage starts with Intellect ticked", ns.db.profile.scrollTypes.Intellect, true)
+check(
+	"... and without Strength or Agility",
+	ns.db.profile.scrollTypes.Strength or ns.db.profile.scrollTypes.Agility,
+	false
+)
 ns.db.profile.useScrolls = true
-ns.db.profile.scrollTypes.Spirit = false
+ns.db.profile.scrollTypes.Stamina = false
 ns.db.global.showWelcome = false
 ns.db.global.minimap.hide = true
 logout()
 saved = login(era("Bob", "Warrior"), saved)
 check("the second character's own", ns.db:GetCurrentProfile(), "Bob - Stitches")
 check("with its own scrolls switch", ns.db.profile.useScrolls, false)
-check("and its own scroll types", ns.db.profile.scrollTypes.Spirit, true)
+check(
+	"a Warrior starts with Strength ticked and Intellect not",
+	ns.db.profile.scrollTypes.Strength and not ns.db.profile.scrollTypes.Intellect,
+	true
+)
+check("and its own scroll types", ns.db.profile.scrollTypes.Stamina, true)
 check("the welcome message is one choice for the account", ns.db.global.showWelcome, false)
 check("and so is the mini-map button", ns.db.global.minimap.hide, true)
 check("the first character's settings, saved on its profile", saved.profiles["Alice - Stitches"].useScrolls, true)
@@ -318,7 +339,7 @@ check("nobody is on a shared profile", keysOf(saved.profiles), "Alice - Stitches
 logout()
 login(era("Alice", "Mage"), saved)
 check("the first character's scrolls, a login later", ns.db.profile.useScrolls, true)
-check("and its scroll types", ns.db.profile.scrollTypes.Spirit, false)
+check("and its scroll types", ns.db.profile.scrollTypes.Stamina, false)
 
 print("2. A WoW Forever character's profile is its first name and surname")
 saved = login(forever("Gogodruid", "Forever", "Druid"))
@@ -702,6 +723,64 @@ saved = login(era("Sam", "Warlock"))
 check("its own profile", ns.db:GetCurrentProfile(), "Sam - Stitches")
 check("one profile", keysOf(saved.profiles), "Sam - Stitches")
 check("a class-named list", ns.restockSettings.currentList, "Warlock")
+
+-- MIGRATION (no remove-after date: kept in the final release)
+-- The group contexts a When to Use table leaves ticked, in panel order.
+local function tickedIn(showIn)
+	local ticked = {}
+	for _, context in ipairs({ "solo", "party", "raid", "battleground" }) do
+		if ns.IsGroupContextOn(showIn, context) then
+			ticked[#ticked + 1] = context
+		end
+	end
+	return table.concat(ticked, ", ")
+end
+
+print("G1. Each When to Use dropdown moves onto its checkboxes and level filter, in every profile")
+saved = login(era("Gia", "Mage"), {
+	profileKeys = { ["Gia - Stitches"] = "Gia - Stitches" },
+	profiles = {
+		["Gia - Stitches"] = { buffFoodMode = "raid", scrollsMode = "leveling", conjuredFirstMode = "always" },
+		Shared = { petBuffFoodMode = "party", conjuredFirstMode = "solo", scrollsMode = "maxlevel" },
+	},
+})
+local profile = ns.db.profile
+check("When in a Raid keeps raids and battlegrounds", tickedIn(profile.buffFoodIn), "raid, battleground")
+check("at any level", profile.buffFoodLevel, "any")
+check("When Leveling ticks every box", tickedIn(profile.scrollsIn), "solo, party, raid, battleground")
+check("and becomes the level filter", profile.scrollsLevel, "leveling")
+check(
+	"Always ticks every box at any level",
+	tickedIn(profile.conjuredFirstIn) .. " / " .. profile.conjuredFirstLevel,
+	"solo, party, raid, battleground / any"
+)
+check(
+	"an untouched dropdown keeps the default",
+	tickedIn(profile.petBuffFoodIn) .. " / " .. profile.petBuffFoodLevel,
+	"solo, party, raid, battleground / any"
+)
+check(
+	"the old keys go",
+	tostring(rawget(profile, "buffFoodMode")) .. " " .. tostring(rawget(profile, "scrollsMode")),
+	"nil nil"
+)
+local shared = saved.profiles.Shared
+check(
+	"a profile nobody is on moves too: Party or Raid keeps battlegrounds",
+	tickedIn(shared.petBuffFoodIn),
+	"party, raid, battleground"
+)
+check("When Solo keeps only Solo", tickedIn(shared.conjuredFirstIn), "solo")
+check("When at Max Level becomes the level filter", shared.scrollsLevel, "maxlevel")
+check("and its old keys go", tostring(rawget(shared, "petBuffFoodMode")), "nil")
+profile.buffFoodIn.party = true
+logout()
+login(era("Gia", "Mage"), saved)
+check(
+	"a second login changes nothing the player set since",
+	tickedIn(ns.db.profile.buffFoodIn),
+	"party, raid, battleground"
+)
 
 print("")
 if failures == 0 then

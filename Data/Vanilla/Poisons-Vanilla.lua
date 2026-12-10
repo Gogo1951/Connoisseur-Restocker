@@ -42,7 +42,7 @@ ns.POISON_DATA = {
 How We Got the Data
 
 Last Validated
-	2026-10-23, Classic Era 1.15.9.70003
+	2026-12-10, wago.tools, Classic Era 1.15.9.71313
 
 Notes
 	- ns.POISON_DATA holds every rogue poison the Poisons macro can apply, read by Features/Macros/Tools-Rogues.lua: Required Level is the level the tooltip requires, and Poison Group is ns.POISON_GROUPS' numbering (Data/Data.lua), which carries no game IDs and so lives there.
@@ -57,9 +57,9 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/ItemSparse?build=1.15.9.70003
-	https://wago.tools/db2/SkillLineAbility?build=1.15.9.70003
-	https://wago.tools/db2/SpellEffect?build=1.15.9.70003
+	https://wago.tools/db2/ItemSparse?build=1.15.9.71313
+	https://wago.tools/db2/SkillLineAbility?build=1.15.9.71313
+	https://wago.tools/db2/SpellEffect?build=1.15.9.71313
 
 QuestieDB
 	None.

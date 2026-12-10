@@ -12,10 +12,12 @@ local RowLabel = ns.OptionsRowLabel
 --------------------------------------------------------------------------------
 
 --[[
-    Every sub-option hides until its toggle is on. A dropdown then appears on
-    its toggle's line (see the Options Layout Grid in Data/Data.lua); a block
-    of checkboxes, the scroll and pet food types, has no line to share, so it
-    appears beneath its toggle instead. These read the profile's settings
+    Every sub-option hides until its toggle is on. A toggle's one dropdown
+    then appears on its toggle's line (see the Options Layout Grid in
+    Data/Data.lua); a When to Use, a level filter and its group checkboxes,
+    takes sub-option rows under its toggle (ModeSubRow, UseWhenGroups), and a
+    block of checkboxes, the scroll and pet food types, has no line to share,
+    so it appears beneath its toggle too. These read the profile's settings
     table that InitializeSavedVariables guarantees.
 
     Settings live on the AceDB profile, which is the character's own unless
@@ -54,6 +56,24 @@ local function PetBuffActive()
 	return not NoPetBuffFoods() and settings and settings.usePetBuffFood
 end
 
+-- Only WoW Forever's pet food data marks crafting reagents, so the row has nothing to do elsewhere.
+local NO_REAGENT_PET_FOODS = true
+for _, row in pairs(ns.PET_FOOD_DATA) do
+	if row[5] then
+		NO_REAGENT_PET_FOODS = false
+		break
+	end
+end
+
+local function NoReagentPetFoods()
+	return NO_REAGENT_PET_FOODS
+end
+
+-- The Pet Food section shows while either of its rows has something to do.
+local function NoPetFoodOptions()
+	return NoPetBuffFoods() and NO_REAGENT_PET_FOODS
+end
+
 local function ReapplyActive()
 	local settings = GetSettings()
 	return settings and settings.earlyReapply
@@ -64,38 +84,68 @@ end
 --------------------------------------------------------------------------------
 
 --[[
-    The when-to-use dropdown behind every mode setting -- Buff Food, Scroll
-    Buffs, Pet Food Buffs, and conjured food and water first -- so all four
-    offer the one list, ns.MODE_VALUES in ns.MODE_ORDER. It sits on its
-    toggle's line and hides until the toggle is on. Pet Food Buffs' isActive
-    already folds in its section's gate, so a flavor with no pet buff food
-    hides this along with the rest of the section. Selecting a mode rewrites
-    the macros under the throttle.
+    Every consumable's When to Use -- Buff Food, Scroll Buffs, Pet Food Buffs,
+    and conjured food and water first -- is the same pair, named by its
+    settings' prefix (ns.IsUseWhenActive): the level filter dropdown,
+    ns.LEVEL_FILTER_VALUES in ns.LEVEL_FILTER_ORDER, on a captioned
+    sub-option row under its toggle (ModeSubRow), then the shared group
+    context checkboxes on a sub-option row of their own (UseWhenGroups), with
+    a red line under them while none is ticked. All of it hides until the
+    toggle is on. Pet Food Buffs' isActive already folds in its section's
+    gate, so a flavor with no pet buff food hides it along with the rest of
+    the section. Any change rewrites the macros under the throttle.
 ]]
-local function FeatureModeSelect(settingKey, description, isActive, order)
-	return {
-		type = "select",
-		name = "",
-		desc = description,
-		order = order,
-		width = ns.OPTIONS_CONTROL_WIDTH,
-		hidden = function()
-			return not isActive()
-		end,
-		values = ns.MODE_VALUES,
-		sorting = ns.MODE_ORDER,
-		get = function()
-			return ns.db.profile[settingKey]
-		end,
-		set = function(_, value)
-			ns.db.profile[settingKey] = value
-			ns.ResetMacroState()
-			ns.RequestUpdate()
-		end,
-	}
+local function UseWhenChanged()
+	ns.ResetMacroState()
+	ns.RequestUpdate()
 end
 
--- Hover text for a mode dropdown choosing when the Food macro offers a feature.
+--[[
+    The level filter on a sub-option row of its own, under a silver caption,
+    since its toggle has more than one setting. The caption and the dropdown
+    together end where every other row ends.
+]]
+local function ModeSubRow(prefix, description, isActive, order)
+	local settingKey = prefix .. "Level"
+	return ns.OptionsSubRow(order, function()
+		return not isActive()
+	end, {
+		ns.OptionsRowLabel(
+			ns.OptionsSubLabel(L["OPTIONS_MODE_CAPTION"]),
+			0,
+			ns.OPTIONS_LABEL_WIDTH - ns.OPTIONS_SUB_INDENT_WIDTH - 0.05
+		),
+		{
+			type = "select",
+			name = "",
+			desc = description,
+			width = ns.OPTIONS_CONTROL_WIDTH,
+			values = ns.LEVEL_FILTER_VALUES,
+			sorting = ns.LEVEL_FILTER_ORDER,
+			get = function()
+				return ns.db.profile[settingKey]
+			end,
+			set = function(_, value)
+				ns.db.profile[settingKey] = value
+				UseWhenChanged()
+			end,
+		},
+	})
+end
+
+-- The group context checkboxes and their none-ticked warning, at `order` and just after it.
+local function UseWhenGroups(args, prefix, isActive, order)
+	local function GetTable()
+		return ns.db.profile[prefix .. "In"]
+	end
+	local function Inactive()
+		return not isActive()
+	end
+	args[prefix .. "In"] = ns.OptionsGroupContextRow(order, Inactive, GetTable, UseWhenChanged)
+	args[prefix .. "InNone"] = ns.OptionsGroupContextNone(L["OPTIONS_GROUPS_NONE"], order + 0.01, GetTable, Inactive)
+end
+
+-- Hover text for a level filter dropdown choosing when the Food macro offers a feature.
 local function ModeDescription(featureName)
 	return string.format(L["OPTIONS_MODE_DESCRIPTION"], featureName)
 end
@@ -124,6 +174,20 @@ local function SpellDescription(formatKey, spellID)
 	return function()
 		return string.format(L[formatKey], C_Spell.GetSpellName(spellID) or "")
 	end
+end
+
+--[[
+    Big Bear Meat and Oily Blackmouth, in the client's own language. C_Item.GetItemInfo
+    asks the server for an item it hasn't cached, so a later hover names them;
+    until then the hover text names no examples.
+]]
+local function PetFoodAvoidReagentsDescription()
+	local meatName = C_Item.GetItemInfo(ns.BIG_BEAR_MEAT_ITEM_ID)
+	local fishName = C_Item.GetItemInfo(ns.OILY_BLACKMOUTH_ITEM_ID)
+	if meatName and fishName then
+		return string.format(L["OPTIONS_PET_FOOD_AVOID_REAGENTS_DESCRIPTION_FORMAT"], meatName, fishName)
+	end
+	return L["OPTIONS_PET_FOOD_AVOID_REAGENTS_DESCRIPTION"]
 end
 
 -- Toggle for one entry inside a profile settings subtable (scroll/pet types).
@@ -248,7 +312,8 @@ end
     switch, Macro Names on Buttons, Which Macros to Create (with the Open Macros Window button),
     Food & Water (Buff Food, Scroll Buffs, and conjured food
     and water first), Potions & Healthstones, Mana Gems & Runes, Buff
-    Re-Application, Pet Food Buffs, then Explosives. The class and race
+    Re-Application, Pet Food (Avoid Crafting Reagents and Pet Food Buffs),
+    then Explosives. The class and race
     sections (Options-Class-Race.lua) and the Ignore List
     (Options-Ignore-List.lua) have their own panels, nested under this one.
 
@@ -323,8 +388,8 @@ function ns.BuildMacrosOptions()
 		    best food and drink: buff food, scrolls, then conjured food and
 		    water, and what they save for last: Restock List food and water.
 		    One description serves the section, so each option's own
-		    hover text says what it does. Each mode dropdown shows on its
-		    toggle's line while the toggle is on, and a break follows every
+		    hover text says what it does. Each When to Use shows under its
+		    toggle while the toggle is on, and a break follows every
 		    row, the house rhythm the Rogue, Restocker and Readiness rows
 		    keep. The scroll-type checks sit beneath Scroll Buffs, after its
 		    break, while it is on, with a break of their own below them.
@@ -339,7 +404,7 @@ function ns.BuildMacrosOptions()
 			name = L["OPTIONS_BUFF_FOOD"],
 			desc = SpellDescription("OPTIONS_BUFF_FOOD_DESCRIPTION_FORMAT", ns.WELL_FED_SPELL_ID),
 			order = 25,
-			width = ns.OPTIONS_LABEL_WIDTH,
+			width = "full",
 			get = function()
 				return BuffFoodActive()
 			end,
@@ -347,14 +412,14 @@ function ns.BuildMacrosOptions()
 				ns.ToggleMacroSetting("useBuffFood", value)
 			end,
 		},
-		buffFoodMode = FeatureModeSelect("buffFoodMode", ModeDescription(L["FEATURE_BUFF_FOOD"]), BuffFoodActive, 26),
+		buffFoodLevel = ModeSubRow("buffFood", ModeDescription(L["FEATURE_BUFF_FOOD"]), BuffFoodActive, 26),
 		spaceBuffFood = Spacer(27),
 		toggleScrolls = {
 			type = "toggle",
 			name = L["OPTIONS_USE_SCROLLS"],
 			desc = L["OPTIONS_USE_SCROLLS_DESCRIPTION"],
 			order = 28,
-			width = ns.OPTIONS_LABEL_WIDTH,
+			width = "full",
 			get = function()
 				return ScrollsActive()
 			end,
@@ -362,7 +427,7 @@ function ns.BuildMacrosOptions()
 				ns.ToggleMacroSetting("useScrolls", value)
 			end,
 		},
-		scrollsMode = FeatureModeSelect("scrollsMode", ModeDescription(L["FEATURE_SCROLL_BUFFS"]), ScrollsActive, 29),
+		scrollsLevel = ModeSubRow("scrolls", ModeDescription(L["FEATURE_SCROLL_BUFFS"]), ScrollsActive, 29),
 		spaceScrolls = Spacer(30),
 		scrollTypesGroup = {
 			type = "group",
@@ -389,7 +454,7 @@ function ns.BuildMacrosOptions()
 			name = L["OPTIONS_CONJURED_FIRST"],
 			desc = L["OPTIONS_CONJURED_FIRST_DESCRIPTION"],
 			order = 33,
-			width = ns.OPTIONS_LABEL_WIDTH,
+			width = "full",
 			get = function()
 				return ConjuredFirstActive()
 			end,
@@ -397,8 +462,8 @@ function ns.BuildMacrosOptions()
 				ns.ToggleMacroSetting("useConjuredFirst", value)
 			end,
 		},
-		conjuredFirstMode = FeatureModeSelect(
-			"conjuredFirstMode",
+		conjuredFirstLevel = ModeSubRow(
+			"conjuredFirst",
 			L["OPTIONS_CONJURED_FIRST_MODE_DESCRIPTION"],
 			ConjuredFirstActive,
 			34
@@ -537,10 +602,14 @@ function ns.BuildMacrosOptions()
 			end,
 		},
 
-		-- Pet Food Buffs
-		spacePet0 = Spacer(300, NoPetBuffFoods),
-		headerPet = Header(L["OPTIONS_PET_HEADER"], 301, NoPetBuffFoods),
-		spacePet1 = Spacer(302, NoPetBuffFoods),
+		--[[
+		    Pet Food: Avoid Crafting Reagents where the data marks any, then Pet
+		    Food Buffs where the flavor has pet buff food. A flavor with only
+		    the first heads the section Pet Food.
+		]]
+		spacePet0 = Spacer(300, NoPetFoodOptions),
+		headerPet = Header(L[NoPetBuffFoods() and "LABEL_PET_FOOD" or "OPTIONS_PET_HEADER"], 301, NoPetFoodOptions),
+		spacePet1 = Spacer(302, NoPetFoodOptions),
 		descPet = {
 			type = "description",
 			name = function()
@@ -553,12 +622,28 @@ function ns.BuildMacrosOptions()
 			hidden = NoPetBuffFoods,
 		},
 		spacePet2 = Spacer(304, NoPetBuffFoods),
+		togglePetFoodAvoidReagents = {
+			type = "toggle",
+			name = L["OPTIONS_PET_FOOD_AVOID_REAGENTS"],
+			desc = PetFoodAvoidReagentsDescription,
+			order = 304.5,
+			width = "full",
+			hidden = NoReagentPetFoods,
+			get = function()
+				return ns.db.profile.petFoodAvoidReagents
+			end,
+			set = function(_, value)
+				ns.db.profile.petFoodAvoidReagents = value
+				ns.ResetMacroState()
+				ns.RequestUpdate()
+			end,
+		},
 		togglePetBuffs = {
 			type = "toggle",
 			name = L["OPTIONS_USE_PET_BUFFS"],
 			desc = SpellDescription("OPTIONS_USE_PET_BUFFS_DESCRIPTION_FORMAT", ns.WELL_FED_SPELL_ID),
 			order = 305,
-			width = ns.OPTIONS_LABEL_WIDTH,
+			width = "full",
 			hidden = NoPetBuffFoods,
 			get = function()
 				return PetBuffActive()
@@ -570,12 +655,7 @@ function ns.BuildMacrosOptions()
 				ns.RequestUpdate()
 			end,
 		},
-		petBuffFoodMode = FeatureModeSelect(
-			"petBuffFoodMode",
-			ModeDescription(L["OPTIONS_PET_HEADER"]),
-			PetBuffActive,
-			306
-		),
+		petBuffFoodLevel = ModeSubRow("petBuffFood", ModeDescription(L["OPTIONS_PET_HEADER"]), PetBuffActive, 306),
 		spacePetTypes0 = Spacer(307, function()
 			return not PetBuffActive()
 		end),
@@ -618,6 +698,12 @@ function ns.BuildMacrosOptions()
 			end,
 		},
 	}
+
+	-- Each When to Use's group context checkboxes, under its level filter.
+	UseWhenGroups(args, "buffFood", BuffFoodActive, 26.5)
+	UseWhenGroups(args, "scrolls", ScrollsActive, 29.5)
+	UseWhenGroups(args, "conjuredFirst", ConjuredFirstActive, 34.5)
+	UseWhenGroups(args, "petBuffFood", PetBuffActive, 306.5)
 
 	return {
 		type = "group",

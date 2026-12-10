@@ -1,10 +1,14 @@
 local _, ns = ...
 
 --[[
-    The player's own bags, read by the merchant restock to refuse a purchase with
-    nowhere to put it. The bank orderings below are only ever walked in here.
+    The player's own bags. ns.restockPlayerBags are the places an item may be put:
+    the merchant run's bag budget and the bank run's pulls. ns.restockCountedBags
+    adds Forever's reagent bag, which holds only reagents and so is never a
+    destination, for everything that counts, locks or stashes what the player
+    carries. The bank orderings below are only ever walked in here.
 ]]
 ns.restockPlayerBags = {}
+ns.restockCountedBags = {}
 
 local BagDefinition = {}
 BagDefinition.__index = BagDefinition
@@ -94,6 +98,16 @@ function ns.InitializeRestockBagDefinitions()
 	ns.LoadRestockBankBags()
 
 	ns.restockPlayerBags = { CreateBackpack(), CreateBag(1), CreateBag(2), CreateBag(3), CreateBag(4) }
+	ns.restockCountedBags = { unpack(ns.restockPlayerBags) }
+	local reagentBagID = ns.GetReagentBagID()
+	if reagentBagID then
+		ns.restockCountedBags[#ns.restockCountedBags + 1] = CreateBag(reagentBagID)
+	end
+end
+
+-- Rebuilt at every bank visit, so callers ask for it each time rather than keeping one.
+function ns.GetRestockBankBags()
+	return bankBags
 end
 
 --[[
@@ -190,13 +204,13 @@ local function AnyRestockItemLocked(bags, list)
 end
 
 function ns.IsRestockItemLocked(list)
-	return AnyRestockItemLocked(ns.restockPlayerBags, list) or AnyRestockItemLocked(bankBagsReversed, list)
+	return AnyRestockItemLocked(ns.restockCountedBags, list) or AnyRestockItemLocked(bankBagsReversed, list)
 end
 
 function ns.GetRestockItemsInBags(predicate)
 	local result = ns.NewRestockInventory()
 
-	for _, bag in ipairs(ns.restockPlayerBags) do
+	for _, bag in ipairs(ns.restockCountedBags) do
 		for slot = 1, C_Container.GetContainerNumSlots(bag.bagID) do
 			local itemInfo = C_Container.GetContainerItemInfo(bag.bagID, slot)
 
@@ -228,7 +242,7 @@ end
 ]]
 function ns.GetRestockBagItems()
 	local items, seen = {}, {}
-	for _, bag in ipairs(ns.restockPlayerBags) do
+	for _, bag in ipairs(ns.restockCountedBags) do
 		for slot = 1, C_Container.GetContainerNumSlots(bag.bagID) do
 			local containerItemInfo = GetRestockContainerItemInfo(bag.bagID, slot)
 			if containerItemInfo and containerItemInfo.itemID and not seen[containerItemInfo.itemID] then
@@ -593,7 +607,7 @@ function ns.MoveRestockItemToBank(bankInventory, moveItemID, moveAmount)
 	    even when a later bag held a loose stack of exactly the excess that a whole-stack
 	    UseContainerItem -- the reliable, server-side deposit -- could have moved instead.
 	]]
-	local moveCandidates = ScanBagsFor(ns.restockPlayerBags, moveItemID)
+	local moveCandidates = ScanBagsFor(ns.restockCountedBags, moveItemID)
 
 	table.sort(moveCandidates, ns.CompareByStackSizeAscending)
 

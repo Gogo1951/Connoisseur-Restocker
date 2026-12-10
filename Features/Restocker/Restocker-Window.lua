@@ -14,7 +14,7 @@ local L = ns.L
     they are the sum of two things that each have their own floor:
 
       the category pane   its widest ALLOWED width (180) plus the gap (8)
-      the table           591, which holds the item name at its readable floor
+      the table           639, which holds the item name at its readable floor
       window chrome       the inset (2 + 4), its padding (8), the scroll bar (26)
 
     which is where MIN_WIDTH comes from. (The name has 14 pixels over that floor,
@@ -25,7 +25,7 @@ local L = ns.L
     long. Raising that cap means raising this. The list bar's own floor (the
     selector and the Manage Lists button, with the line between them free to truncate)
     sits well under it. The control row's (three fields and two buttons) sits
-    under it by about 65 pixels in English, which is the room a longer Pick
+    under it by about 113 pixels in English, which is the room a longer Pick
     Staples caption has before the bag menu meets the filter.
 
     DEFAULT_WIDTH is a step above the floor so a fresh window opens with room for
@@ -34,9 +34,9 @@ local L = ns.L
 
     Both height numbers include the list bar's own span at the top of the window.
 ]]
-local DEFAULT_WIDTH = 870
+local DEFAULT_WIDTH = 918
 local DEFAULT_HEIGHT = 430
-local MIN_WIDTH = 819
+local MIN_WIDTH = 867
 local MIN_HEIGHT = 290
 local MAX_WIDTH = 1600
 local MAX_HEIGHT = 1200
@@ -49,13 +49,20 @@ local function Clamp(value, minimum, maximum, fallback)
 	return math.max(minimum, math.min(maximum, value))
 end
 
--- Written whole: AceDB can clear an empty framePosition at logout before this runs.
-function ns.SaveRestockWindowGeometry()
+--[[
+    Written whole: AceDB can clear an empty framePosition at logout before this runs. sizeOnly keeps the
+    saved spot as it is, so a window that was never dragged still has none.
+]]
+function ns.SaveRestockWindowGeometry(sizeOnly)
 	local frame = ns.restockWindow
 	if not frame then
 		return
 	end
 	local point, _, relativePoint, xOffset, yOffset = frame:GetPoint(frame:GetNumPoints())
+	if sizeOnly then
+		local saved = ns.restockSettings.framePosition or {}
+		point, relativePoint, xOffset, yOffset = saved.point, saved.relativePoint, saved.xOffset, saved.yOffset
+	end
 	ns.restockSettings.framePosition = {
 		point = point,
 		relativePoint = relativePoint,
@@ -64,6 +71,31 @@ function ns.SaveRestockWindowGeometry()
 		width = math.floor(frame:GetWidth() + 0.5),
 		height = math.floor(frame:GetHeight() + 0.5),
 	}
+end
+
+-- The screen's center until dragged.
+local function PlaceFrame(frame)
+	local position = ns.restockSettings.framePosition
+	frame:ClearAllPoints()
+	if position.point then
+		frame:SetPoint(position.point, UIParent, position.relativePoint, position.xOffset, position.yOffset)
+	else
+		frame:SetPoint("CENTER")
+	end
+end
+
+function ns.HasSavedRestockWindowPosition()
+	local settings = ns.restockSettings
+	return settings ~= nil and settings.framePosition.point ~= nil
+end
+
+-- Restock List Position (Options-Restocker.lua): forgets the spot, keeps the size, and moves an open window back.
+function ns.ResetRestockWindowPosition()
+	local position = ns.restockSettings.framePosition
+	ns.restockSettings.framePosition = { width = position.width, height = position.height }
+	if ns.restockWindow then
+		PlaceFrame(ns.restockWindow)
+	end
 end
 
 --[[
@@ -78,13 +110,7 @@ local function CreateAddonFrame()
 	addonFrame.width = Clamp(settings.framePosition.width, MIN_WIDTH, MAX_WIDTH, DEFAULT_WIDTH)
 	addonFrame.height = Clamp(settings.framePosition.height, MIN_HEIGHT, MAX_HEIGHT, DEFAULT_HEIGHT)
 	addonFrame:SetSize(addonFrame.width, addonFrame.height)
-	addonFrame:SetPoint(
-		settings.framePosition.point or "RIGHT",
-		UIParent,
-		settings.framePosition.relativePoint or "RIGHT",
-		settings.framePosition.xOffset or -5,
-		settings.framePosition.yOffset or 0
-	)
+	PlaceFrame(addonFrame)
 	addonFrame:SetFrameStrata("HIGH")
 	-- A saved position from another resolution or UI scale must not open off-screen.
 	addonFrame:SetClampedToScreen(true)

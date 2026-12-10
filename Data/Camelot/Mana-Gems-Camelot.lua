@@ -18,12 +18,12 @@ ns.MANA_RUNES = {
 How We Got the Data
 
 Last Validated
-	2026-10-16, WoW Forever 1.60.1.70450
+	2026-12-10, wago.tools, WoW Forever 1.60.1.71346
 
 Notes
 	- ns.MANA_GEMS holds the mage's mana gems, read by the item cache (Features/Item-Cache.lua) for the Mana Gem macro and by the Readiness Report. Mana Amount is the low end of the restore.
 	- ns.MANA_RUNES holds the Demonic and Dark Runes, which restore mana at the cost of life and share the mana gems' cooldown. The Mana Gem macro ranks them in with the gems when the player opts in (Features/Macros/Mana-Gem.lua). The mana column is the low end, as for the gems. The two restore the same amount, so the selection ladder's isSoulbound step burns the soulbound Demonic Rune before the tradeable Dark Rune.
-	- WoW Forever raised the gems: Agate 375 to 425, Jade 550 to 650, Citrine 775 to 925, Ruby 1000 to 1200.
+	- Each gem restores a range on this client: Agate 375 to 425, Jade 550 to 650, Citrine 775 to 925, Ruby 1000 to 1200 (the base points times one plus or minus half the variance). The runes restore 900 to 1500.
 
 SQL (CMaNGOS)
 	ns.MANA_GEMS, database not recorded:
@@ -60,14 +60,12 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/Item?build=1.60.1.70450
-	https://wago.tools/db2/ItemSparse?build=1.60.1.70450
-	https://wago.tools/db2/ItemEffect?build=1.60.1.70450
-	https://wago.tools/db2/ItemXItemEffect?build=1.60.1.70450
-	https://wago.tools/db2/Spell?build=1.60.1.70450
-	https://wago.tools/db2/SpellEffect?build=1.60.1.70450
-	https://wago.tools/db2/SpellMisc?build=1.60.1.70450
-	https://wago.tools/db2/SpellDuration?build=1.60.1.70450
+	https://wago.tools/db2/Item?build=1.60.1.71346
+	https://wago.tools/db2/ItemSparse?build=1.60.1.71346
+	https://wago.tools/db2/ItemEffect?build=1.60.1.71346
+	https://wago.tools/db2/ItemXItemEffect?build=1.60.1.71346
+	https://wago.tools/db2/Spell?build=1.60.1.71346
+	https://wago.tools/db2/SpellEffect?build=1.60.1.71346
 
 QuestieDB
 	None.

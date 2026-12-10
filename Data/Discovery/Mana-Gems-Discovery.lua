@@ -22,12 +22,13 @@ ns.MANA_RUNES = {
 How We Got the Data
 
 Last Validated
-	2026-10-16, Season of Discovery 1.15.9.70003
+	2026-12-10, wago.tools, Season of Discovery 1.15.9.71313
 
 Notes
 	- ns.MANA_GEMS holds the mage's mana gems, read by the item cache (Features/Item-Cache.lua) for the Mana Gem macro and by the Readiness Report. Mana Amount is the low end of the restore.
 	- ns.MANA_RUNES holds the Demonic and Dark Runes, which restore mana at the cost of life and share the mana gems' cooldown. The Mana Gem macro ranks them in with the gems when the player opts in (Features/Macros/Mana-Gem.lua). The mana column is the low end, as for the gems. The two restore the same amount, so the selection ladder's isSoulbound step burns the soulbound Demonic Rune before the tradeable Dark Rune.
 	- The gem amounts follow the Season of Discovery report (Agate 375, Jade 550, Citrine 775, Ruby 1000), which replaced the TBC figures this folder had carried.
+	- The family is the items in the healthstone cooldown category (1153) whose use spell restores mana outright. Beyond these rows that is only Night Dragon's Breath (11952), which also heals and is left out with the healthstones' oddballs (Healthstones-Discovery.lua).
 
 SQL (CMaNGOS)
 	ns.MANA_GEMS, database not recorded:
@@ -64,11 +65,13 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/Item?build=1.15.9.70003
-	https://wago.tools/db2/ItemSparse?build=1.15.9.70003
-	https://wago.tools/db2/ItemEffect?build=1.15.9.70003
-	https://wago.tools/db2/Spell?build=1.15.9.70003
-	https://wago.tools/db2/SpellEffect?build=1.15.9.70003
-	https://wago.tools/db2/SpellMisc?build=1.15.9.70003
-	https://wago.tools/db2/SpellDuration?build=1.15.9.70003
+	https://wago.tools/db2/Item?build=1.15.9.71313
+	https://wago.tools/db2/ItemSparse?build=1.15.9.71313
+	https://wago.tools/db2/ItemEffect?build=1.15.9.71313
+	https://wago.tools/db2/Spell?build=1.15.9.71313
+	https://wago.tools/db2/SpellName?build=1.15.9.71313
+	https://wago.tools/db2/SpellEffect?build=1.15.9.71313
+
+QuestieDB
+	None.
 ]]

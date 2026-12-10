@@ -56,6 +56,7 @@ ns.CONJURE_SPELLS = {
 	},
 }
 
+-- [messageKey] = spellID, -- Spell Name
 ns.MISSING_SPELL_MESSAGE_IDS = {
 	-- Mage conjures
 	noConjureWater = 5504, -- Conjure Water (rank 1)
@@ -72,7 +73,7 @@ ns.MISSING_SPELL_MESSAGE_IDS = {
 How We Got the Data
 
 Last Validated
-	2026-10-23, Classic Era 1.15.9.70003
+	2026-12-10, wago.tools, Classic Era 1.15.9.71313
 
 Notes
 	- The mage and warlock conjure spells the macros cast, one list per conjure, read by Features/Macros/Smart-Spell.lua (GetSmartSpell), the Food and Water macros, the class tools, the Readiness Report and the mini-map tooltip. Smart-Spell sorts each list by its level column, highest first, at load, so row order carries no meaning.
@@ -90,12 +91,13 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/SpellName?build=1.15.9.70003
-	https://wago.tools/db2/Spell?build=1.15.9.70003
-	https://wago.tools/db2/SpellEffect?build=1.15.9.70003
-	https://wago.tools/db2/SpellLevels?build=1.15.9.70003
-	https://wago.tools/db2/SkillLineAbility?build=1.15.9.70003
-	https://wago.tools/db2/SpellTargetRestrictions?build=1.15.9.70003
+	https://wago.tools/db2/SpellName?build=1.15.9.71313
+	https://wago.tools/db2/Spell?build=1.15.9.71313
+	https://wago.tools/db2/SpellEffect?build=1.15.9.71313
+	https://wago.tools/db2/SpellLevels?build=1.15.9.71313
+	https://wago.tools/db2/SkillLineAbility?build=1.15.9.71313
+	https://wago.tools/db2/SpellTargetRestrictions?build=1.15.9.71313
+	https://wago.tools/db2/ItemSparse?build=1.15.9.71313
 
 QuestieDB
 	None.

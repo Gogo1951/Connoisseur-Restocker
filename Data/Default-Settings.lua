@@ -70,6 +70,35 @@ local _, ns = ...
     (Features/Restocker/Restocker-Saved-Lists.lua) gives a profile without one
     a list named for the character's class.
 ]]
+
+--[[
+    Which scroll types start ticked: the ones the character's class gets use
+    from, by each type's classes in Data/{Game}/Scrolls-{Game}.lua ("ALL" or
+    class tokens). Stamina and Protection suit everyone; the rest go by class,
+    never by spec. Read once at load, so the defaults are the logged-in
+    character's: a profile only stores the types its player changed, and every
+    other type follows the class of whoever is playing it. Every type in
+    ns.SCROLL_DATA gets a key, so an untouched off type reads false rather
+    than nil.
+]]
+local function DefaultScrollTypes()
+	local _, classToken = UnitClass("player")
+	local types = {}
+	for scrollType, data in pairs(ns.SCROLL_DATA) do
+		local classes = data.classes
+		local useful = classes == "ALL"
+		if type(classes) == "table" then
+			for _, token in ipairs(classes) do
+				if token == classToken then
+					useful = true
+				end
+			end
+		end
+		types[scrollType] = useful
+	end
+	return types
+end
+
 ns.DATABASE_DEFAULTS = {
 	profile = {
 		--[[
@@ -83,14 +112,19 @@ ns.DATABASE_DEFAULTS = {
 		    Use Conjured Food & Water First: the Food and Water macros rank
 		    conjured items above anything that restores more (buff food still
 		    comes first). Off by default like every opt-in here, and while on
-		    it applies only while leveling ("leveling", below max level) unless
-		    the player picks another mode from the shared list: leveling is when
-		    free conjured food matters, solo or in a dungeon with a Mage friend,
-		    while at max level a raider wants the best. Per-character like the
-		    other consumable choices.
+		    it applies in every group context but only while leveling (level
+		    filter "leveling", below max level): leveling is when free conjured
+		    food matters, solo or in a dungeon with a Mage friend, while at max
+		    level a raider wants the best. Per-character like the other
+		    consumable choices.
+
+		    Every consumable's When to Use is a pair: <prefix>In, ticked per
+		    group context (ns.GROUP_CONTEXTS), and <prefix>Level, one of
+		    ns.LEVEL_FILTER_ORDER. ns.IsUseWhenActive reads both.
 		]]
 		useConjuredFirst = false,
-		conjuredFirstMode = "leveling",
+		conjuredFirstIn = { solo = true, party = true, raid = true, battleground = true },
+		conjuredFirstLevel = "leveling",
 		--[[
 		    Use Restock List Food & Water Last: between two items that restore
 		    the same amount, the Food and Water macros pick the one not on the
@@ -115,17 +149,13 @@ ns.DATABASE_DEFAULTS = {
 		earlyReapply = false,
 		earlyReapplyThreshold = 120,
 		useBuffFood = false,
-		buffFoodMode = "always",
+		buffFoodIn = { solo = true, party = true, raid = true, battleground = true },
+		buffFoodLevel = "any",
 		useScrolls = false,
-		scrollsMode = "always",
-		scrollTypes = {
-			Agility = true,
-			Intellect = true,
-			Protection = true,
-			Spirit = true,
-			Stamina = true,
-			Strength = true,
-		},
+		scrollsIn = { solo = true, party = true, raid = true, battleground = true },
+		scrollsLevel = "any",
+		-- The scroll types the Scroll Buffs check offers: the ones the class can use (DefaultScrollTypes above).
+		scrollTypes = DefaultScrollTypes(),
 		--[[
 		    Off by default, like every other opt-in feature here. Pet buff food
 		    is a min-maxer's tool -- it needs level 55+, a live pet, and a
@@ -133,11 +163,14 @@ ns.DATABASE_DEFAULTS = {
 		    should never meet it uninvited. Leave this false.
 		]]
 		usePetBuffFood = false,
-		petBuffFoodMode = "always",
+		petBuffFoodIn = { solo = true, party = true, raid = true, battleground = true },
+		petBuffFoodLevel = "any",
 		petBuffTypes = {
 			KiblersBits = true,
 			SporelingSnacks = true,
 		},
+		-- Avoid Crafting Reagents: Feed Pet skips foods a profession recipe takes. Only WoW Forever's data marks any.
+		petFoodAvoidReagents = true,
 		--[[
 		    Explosive macro click layout: "atplayer" fires [@player] on
 		    left-click and the standard toss on right-click; "toss" swaps
@@ -163,6 +196,14 @@ ns.DATABASE_DEFAULTS = {
 		]]
 		enableCannibalizeEating = false,
 		enableCannibalizeDrinking = false,
+		--[[
+		    Troll Rapid Regeneration (Features/Macros/Tools-Troll.lua): the Food
+		    macro casts it in combat, where eating can't happen, and the
+		    Bandage macro casts it out of combat while it is off cooldown.
+		    Only WoW Forever has the spell (ns.RAPID_REGENERATION_SPELL_ID).
+		]]
+		enableRapidRegenerationEating = true,
+		enableRapidRegenerationBandage = true,
 		--[[
 		    Rogue poison groups per weapon slot, keyed by ns.POISON_GROUP_BASE_ITEMS
 		    group IDs (4 = Instant Poison). See ns.POISON_GROUPS in Data/Data.lua.
@@ -195,6 +236,9 @@ ns.DATABASE_DEFAULTS = {
 		    The two reminder modes differ on purpose: in town you are away from
 		    your bags and the detail is the whole point, while at a merchant or
 		    a bank you are already looking at the window that fixes it.
+		    restockLowThreshold is the share of a row's Keep amount below which
+		    the reminders call it low (ns.RESTOCK_LOW_THRESHOLDS); rows at or
+		    above it are not mentioned.
 
 		    The Gold Reserve ships on at 1 gold, a floor low enough that nobody
 		    notices it until a merchant run would otherwise leave them broke. It
@@ -213,6 +257,7 @@ ns.DATABASE_DEFAULTS = {
 			merchantReminderMode = "simple",
 			bankReminder = true,
 			bankReminderMode = "simple",
+			restockLowThreshold = 80,
 			autoOpenAtBank = false,
 			autoOpenAtMerchant = false,
 			goldReserve = true,

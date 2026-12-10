@@ -10,9 +10,9 @@ ns.FOOD_AND_WATER = {
 	[17199] = { 1, 0, 61, 0, 0 }, -- Bad Egg Nog
 	[13935] = { 0, 0, 2148, 0, 0 }, -- Baked Salmon
 	[4457] = { 1, 0, 874, 0, 0 }, -- Barbecued Buzzard Wing
-	[33030] = { 1, 0, 0, 0, 151 }, -- Barleybrew Clear
-	[33029] = { 1, 0, 0, 0, 835 }, -- Barleybrew Dark
-	[33028] = { 1, 0, 0, 0, 437 }, -- Barleybrew Light
+	[33030] = { 0, 0, 0, 0, 151 }, -- Barleybrew Clear
+	[33029] = { 0, 0, 0, 0, 835 }, -- Barleybrew Dark
+	[33028] = { 0, 0, 0, 0, 437 }, -- Barleybrew Light
 	[27636] = { 1, 0, 243, 0, 0 }, -- Bat Bites
 	[16166] = { 0, 0, 61, 0, 0 }, -- Bean Soup
 	[2888] = { 1, 0, 61, 0, 0 }, -- Beer Basted Boar Ribs
@@ -28,16 +28,16 @@ ns.FOOD_AND_WATER = {
 	[29449] = { 0, 0, 7500, 0, 0 }, -- Bladespire Bagel
 	[17404] = { 0, 0, 0, 0, 437 }, -- Blended Bean Brew
 	[13810] = { 1, 0, 1933, 0, 0 }, -- Blessed Sunfruit
-	-- Blessed Sunfruit Juice (13813) is deliberately absent; its Well Fed buff is still recognized via ns.WELL_FED_BUFF_IDS in Well-Fed-Buffs-TBC.lua.
+	[13813] = { 0, 0, 0, 0, 4410 }, -- Blessed Sunfruit Juice
 	[3220] = { 1, 0, 243, 0, 0 }, -- Blood Sausage
 	[13546] = { 0, 0, 1392, 0, 0 }, -- Bloodbelly Fish
 	[20516] = { 1, 2, 0, 0, 0 }, -- Bobbing Apple
 	[5525] = { 1, 0, 243, 0, 0 }, -- Boiled Clams
 	[29293] = { 1, 0, 2148, 0, 0 }, -- Bonestripper Buzzard Hotwings
-	-- Bottled Alterac Spring Water (19318) is deliberately absent; its Well Fed buff is still recognized via ns.WELL_FED_BUFF_IDS in Well-Fed-Buffs-TBC.lua.
+	[19318] = { 0, 0, 0, 0, 4410 }, -- Bottled Alterac Spring Water
 	[1119] = { 0, 0, 552, 0, 0 }, -- Bottled Spirits
 	[19300] = { 0, 0, 0, 0, 1992 }, -- Bottled Winterspring Water
-	[34021] = { 1, 0, 0, 0, 1992 }, -- Brewdoo Magic
+	[34021] = { 0, 0, 0, 0, 1992 }, -- Brewdoo Magic
 	[6290] = { 0, 0, 61, 0, 0 }, -- Brilliant Smallfish
 	[4593] = { 0, 0, 552, 0, 0 }, -- Bristle Whisker Catfish
 	[33867] = { 1, 0, 4320, 0, 0 }, -- Broiled Bloodfin
@@ -154,7 +154,7 @@ ns.FOOD_AND_WATER = {
 	[4539] = { 0, 0, 874, 0, 0 }, -- Goldenbark Apple
 	[10841] = { 0, 0, 0, 0, 1344 }, -- Goldthorn Tea
 	[3666] = { 1, 0, 552, 0, 0 }, -- Gooey Spider Cake
-	[33034] = { 1, 0, 0, 0, 4200 }, -- Gordok Grog
+	[33034] = { 0, 0, 0, 0, 4200 }, -- Gordok Grog
 	[724] = { 1, 0, 243, 0, 0 }, -- Goretusk Liver Pie
 	[17407] = { 0, 0, 874, 0, 0 }, -- Graccu's Homemade Meat Pie
 	[21215] = { 0, 5, 0, 5, 0 }, -- Graccu's Mince Meat Fruitcake
@@ -185,7 +185,7 @@ ns.FOOD_AND_WATER = {
 	[8950] = { 0, 0, 2148, 0, 0 }, -- Homemade Cherry Pie
 	[20857] = { 0, 0, 61, 0, 0 }, -- Honey Bread
 	[34410] = { 1, 0, 7500, 0, 0 }, -- Honeyed Holiday Ham
-	[34411] = { 1, 0, 0, 0, 7200 }, -- Hot Apple Cider
+	[34411] = { 0, 0, 0, 0, 7200 }, -- Hot Apple Cider
 	[33053] = { 0, 0, 7500, 0, 7200 }, -- Hot Buttered Trout
 	[3727] = { 1, 0, 552, 0, 0 }, -- Hot Lion Chops
 	[13929] = { 1, 0, 874, 0, 0 }, -- Hot Smoked Bass
@@ -196,7 +196,7 @@ ns.FOOD_AND_WATER = {
 	[29412] = { 0, 0, 4320, 0, 0 }, -- Jessen's Special Slop
 	[29402] = { 0, 0, 4320, 0, 0 }, -- Jessen's Special Slop OLD
 	[35565] = { 1, 0, 1933, 0, 0 }, -- Juicy Bear Burger
-	[34020] = { 1, 0, 0, 0, 1344 }, -- Jungle River Water
+	[34020] = { 0, 0, 0, 0, 1344 }, -- Jungle River Water
 	[12212] = { 1, 0, 874, 0, 0 }, -- Jungle Stew
 	[5472] = { 1, 0, 61, 0, 0 }, -- Kaldorei Spider Kabob
 	[4696] = { 0, 0, 0, 0, 1992 }, -- Lapidis Tankard of Tidesippe
@@ -208,7 +208,7 @@ ns.FOOD_AND_WATER = {
 	[6316] = { 0, 0, 243, 0, 0 }, -- Loch Frenzy Delight
 	[20388] = { 0, 3, 0, 3, 0 }, -- Lollipop
 	[7806] = { 1, 0, 61, 0, 0 }, -- Lollipop
-	[34018] = { 1, 0, 0, 0, 437 }, -- Long Stride Brew
+	[34018] = { 0, 0, 0, 0, 437 }, -- Long Stride Brew
 	[4592] = { 0, 0, 243, 0, 0 }, -- Longjaw Mud Snapper
 	[27635] = { 1, 0, 61, 0, 0 }, -- Lynx Steak
 	[29394] = { 0, 0, 7500, 0, 0 }, -- Lyribread
@@ -228,21 +228,21 @@ ns.FOOD_AND_WATER = {
 	[18632] = { 0, 0, 874, 0, 0 }, -- Moonbrook Riot Taffy
 	[8766] = { 0, 0, 0, 0, 2934 }, -- Morning Glory Dew
 	[28486] = { 0, 0, 4320, 0, 0 }, -- Moser's Magnificent Muffin
-	[33036] = { 1, 0, 0, 0, 7200 }, -- Mudder's Milk
+	[33036] = { 0, 0, 0, 0, 7200 }, -- Mudder's Milk
 	[4544] = { 0, 0, 874, 0, 0 }, -- Mulgore Spice Bread
 	[3663] = { 1, 0, 552, 0, 0 }, -- Murloc Fin Soup
 	[3770] = { 0, 0, 552, 0, 0 }, -- Mutton Chop
 	[12214] = { 1, 0, 874, 0, 0 }, -- Mystery Stew
 	[34780] = { 0, 0, 7500, 0, 7200 }, -- Naaru Ration
 	[13931] = { 1, 0, 874, 0, 0 }, -- Nightfin Soup
-	[33035] = { 1, 0, 0, 0, 7200 }, -- Ogre Mead
+	[33035] = { 0, 0, 0, 0, 7200 }, -- Ogre Mead
 	[32685] = { 0, 0, 7500, 0, 0 }, -- Ogri'la Chicken Fingers
 	[6458] = { 0, 0, 61, 0, 0 }, -- Oil Covered Fish
 	[30358] = { 1, 0, 7500, 0, 0 }, -- Oronok's Tuber of Agility
 	[30357] = { 1, 0, 7500, 0, 0 }, -- Oronok's Tuber of Healing
 	[30361] = { 1, 0, 7500, 0, 0 }, -- Oronok's Tuber of Spell Power
 	[30359] = { 1, 0, 7500, 0, 0 }, -- Oronok's Tuber of Strength
-	[34019] = { 1, 0, 0, 0, 835 }, -- Path of Brew
+	[34019] = { 0, 0, 0, 0, 835 }, -- Path of Brew
 	[38427] = { 0, 0, 4320, 0, 0 }, -- Pickled Egg
 	[19305] = { 0, 0, 552, 0, 0 }, -- Pickled Kodo Foot
 	[33024] = { 1, 0, 2148, 0, 0 }, -- Pickled Sausage
@@ -275,7 +275,7 @@ ns.FOOD_AND_WATER = {
 	[19224] = { 0, 0, 874, 0, 0 }, -- Red Hot Wings
 	[4605] = { 0, 0, 243, 0, 0 }, -- Red-speckled Mushroom
 	[1082] = { 1, 0, 552, 0, 0 }, -- Redridge Goulash
-	[23172] = { 0, 4, 0, 4, 0 }, -- Refreshing Red Apple
+	[23172] = { 0, 4, 0, 3, 0 }, -- Refreshing Red Apple
 	[159] = { 0, 0, 0, 0, 151 }, -- Refreshing Spring Water
 	[5057] = { 0, 0, 61, 0, 0 }, -- Ripe Watermelon
 	[12210] = { 1, 0, 874, 0, 0 }, -- Roast Raptor
@@ -299,11 +299,11 @@ ns.FOOD_AND_WATER = {
 	[6299] = { 0, 0, 30, 0, 0 }, -- Sickly Looking Fish
 	[29454] = { 0, 0, 0, 0, 5100 }, -- Silverwine
 	[27856] = { 0, 0, 4320, 0, 0 }, -- Skethyl Berries
-	-- Skullfish Soup (33825) is deliberately absent; an oddity of a buff drink we leave out of the running.
+	[33825] = { 0, 0, 0, 0, 7200 }, -- Skullfish Soup
 	[32721] = { 1, 0, 6000, 0, 0 }, -- Skyguard Rations
 	[787] = { 0, 0, 61, 0, 0 }, -- Slitherskin Mackerel
 	[4656] = { 0, 0, 61, 0, 0 }, -- Small Pumpkin
-	[34017] = { 1, 0, 0, 0, 151 }, -- Small Step Brew
+	[34017] = { 0, 0, 0, 0, 151 }, -- Small Step Brew
 	[6890] = { 0, 0, 243, 0, 0 }, -- Smoked Bear Meat
 	[30610] = { 0, 0, 4320, 0, 0 }, -- Smoked Black Bear Meat
 	[20452] = { 1, 0, 2148, 0, 0 }, -- Smoked Desert Dumplings
@@ -312,7 +312,7 @@ ns.FOOD_AND_WATER = {
 	[4538] = { 0, 0, 552, 0, 0 }, -- Snapvine Watermelon
 	[4601] = { 0, 0, 1392, 0, 0 }, -- Soft Banana Bread
 	[3729] = { 1, 0, 874, 0, 0 }, -- Soothing Turtle Bisque
-	[34412] = { 1, 0, 0, 0, 1992 }, -- Sparkling Apple Cider
+	[34412] = { 0, 0, 0, 0, 1992 }, -- Sparkling Apple Cider
 	[29401] = { 0, 0, 0, 0, 7200 }, -- Sparkling Southshore Cider
 	[11109] = { 0, 0, 30, 0, 0 }, -- Special Chicken Feed
 	[30816] = { 0, 0, 61, 0, 0 }, -- Spice Bread
@@ -336,7 +336,7 @@ ns.FOOD_AND_WATER = {
 	[16170] = { 0, 0, 552, 0, 0 }, -- Steamed Mandu
 	[33048] = { 0, 0, 7500, 0, 0 }, -- Stewed Trout
 	[1707] = { 0, 0, 874, 0, 0 }, -- Stormwind Brie
-	[34022] = { 1, 0, 0, 0, 2934 }, -- Stout Shrunken Head
+	[34022] = { 0, 0, 0, 0, 2934 }, -- Stout Shrunken Head
 	[23585] = { 0, 0, 0, 0, 2934 }, -- Stouthammer Lite
 	[5477] = { 1, 0, 243, 0, 0 }, -- Strider Stew
 	[21552] = { 0, 0, 1392, 0, 0 }, -- Striped Yellowtail
@@ -353,9 +353,9 @@ ns.FOOD_AND_WATER = {
 	[18045] = { 1, 0, 1392, 0, 0 }, -- Tender Wolf Steak
 	[33043] = { 1, 0, 61, 0, 0 }, -- The Essential Brewfest Pretzel
 	[33026] = { 1, 0, 7500, 0, 0 }, -- The Golden Link
-	[33031] = { 1, 0, 0, 0, 1344 }, -- Thunder 45
-	[33032] = { 1, 0, 0, 0, 1992 }, -- Thunderbrew Ale
-	[33033] = { 1, 0, 0, 0, 2934 }, -- Thunderbrew Stout
+	[33031] = { 0, 0, 0, 0, 1344 }, -- Thunder 45
+	[33032] = { 0, 0, 0, 0, 1992 }, -- Thunderbrew Ale
+	[33033] = { 0, 0, 0, 0, 2934 }, -- Thunderbrew Stout
 	[7228] = { 0, 0, 552, 0, 0 }, -- Tigule's Strawberry Ice Cream
 	[4540] = { 0, 0, 61, 0, 0 }, -- Tough Hunk of Bread
 	[117] = { 0, 0, 61, 0, 0 }, -- Tough Jerky
@@ -387,7 +387,7 @@ ns.FOOD_AND_WATER = {
 How We Got the Data
 
 Last Validated
-	2026-10-23, TBC Anniversary 2.5.6.70006
+	2026-12-10, wago.tools, TBC Anniversary 2.5.6.71321
 
 Notes
 	- Every food and drink this client knows that restores health or mana while seated, read by the item cache (Features/Item-Cache.lua) for the Food and Water macros and the buff-food choices.
@@ -395,9 +395,9 @@ Notes
 	- Allowed Zones are uiMapIDs: 1460 Warsong Gulch and 1461 Arathi Basin. Each zone-locked ration's text says where it works.
 	- Arena (column 7) is a fixed per-item property: 1 = offered ONLY inside a PvP Arena (Star's Tears, Star's Lament). They work anywhere, but they are expensive and ordinary food and water serve better outside one. 2 = a conjured item the client flags usable in arenas too (the item's arena flag). Harvest Bread and Winter Veil Loaf say Conjured Item but lack the flag, so they carry no arena value and are never offered in one. Whether an item is actually offered is gated live on IsInInstance() at scan time (ns.CacheItemData and ns.ScanBags); no arena zone IDs are kept.
 	- Left out on purpose: Scorpid Surprise (5473) and Green Tea Leaf (1401), oddballs that share the food cooldown, and items that share it but restore nothing (alcohol, Deviate fish, holiday novelties, feasts that place a table).
-	- Blessed Sunfruit Juice (13813) and Bottled Alterac Spring Water (19318) are left out; their Well Fed buffs are still recognized through ns.WELL_FED_BUFF_IDS.
-	- Skullfish Soup (33825) is left out, an oddity of a buff drink.
-	- Tasty Summer Treat (23175, an iCoke promotion) and Filled Yellow Brewfest Stein (32915) are left out: nothing drops, sells or rewards them, and no spell makes them. So are the placeholders the client names Deprecated or UNUSED (761, 1321, 2071, 3773, 4418, 21238).
+	- A drink that restores only mana keeps Buff Food 0 even when it gives a buff (Bottled Alterac Spring Water, Blessed Sunfruit Juice, Skullfish Soup, the brews and ciders), so the Water macro ranks it by mana like any other water. The maintainer's call (2026-12-01): players who'd rather save one set it to Ignore. Its buff is still recognized through ns.WELL_FED_BUFF_IDS.
+	- Tasty Summer Treat (23175, an iCoke promotion) and Filled Yellow Brewfest Stein (32915) are left out: nothing drops, sells or rewards them, and no spell makes them. So are the placeholders the client names Deprecated or UNUSED (761, 1267, 1268, 1321, 2071, 3773, 4418, 21238).
+	- Grilled Picnic Treat (32563) shares the food cooldown but its use spell restores nothing (a zero-point aura). Five IDs on the food cooldown (19063, 22323, 28036, 32669, 33822) appear only in ItemEffect, with no Item or ItemSparse row on this client, so the client doesn't know them as items, and are left out.
 	- Season of Discovery items are left out; this client doesn't know them. They live only in Data/Discovery/.
 
 SQL (CMaNGOS)
@@ -407,16 +407,16 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/Item?build=2.5.6.70006
-	https://wago.tools/db2/ItemSparse?build=2.5.6.70006
-	https://wago.tools/db2/ItemEffect?build=2.5.6.70006
-	https://wago.tools/db2/Spell?build=2.5.6.70006
-	https://wago.tools/db2/SpellEffect?build=2.5.6.70006
-	https://wago.tools/db2/SpellMisc?build=2.5.6.70006
-	https://wago.tools/db2/SpellDuration?build=2.5.6.70006
-	https://wago.tools/db2/SpellCastingRequirements?build=2.5.6.70006
-	https://wago.tools/db2/AreaGroupMember?build=2.5.6.70006
-	https://wago.tools/db2/UiMapAssignment?build=2.5.6.70006
+	https://wago.tools/db2/Item?build=2.5.6.71321
+	https://wago.tools/db2/ItemSparse?build=2.5.6.71321
+	https://wago.tools/db2/ItemEffect?build=2.5.6.71321
+	https://wago.tools/db2/Spell?build=2.5.6.71321
+	https://wago.tools/db2/SpellEffect?build=2.5.6.71321
+	https://wago.tools/db2/SpellMisc?build=2.5.6.71321
+	https://wago.tools/db2/SpellDuration?build=2.5.6.71321
+	https://wago.tools/db2/SpellCastingRequirements?build=2.5.6.71321
+	https://wago.tools/db2/AreaGroupMember?build=2.5.6.71321
+	https://wago.tools/db2/UiMapAssignment?build=2.5.6.71321
 
 QuestieDB
 	https://raw.githubusercontent.com/Questie/QuestieDB/master/data/TBC/tbcItemDB.lua

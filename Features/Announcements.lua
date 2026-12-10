@@ -29,6 +29,17 @@ function ns.PrintMessage(text)
 	print(ns.BuildPrintLine(text))
 end
 
+local warned = {}
+
+-- Prints a problem once per session for each key.
+function ns.WarnOnce(text, key)
+	if warned[key] then
+		return
+	end
+	warned[key] = true
+	ns.PrintMessage(text)
+end
+
 --------------------------------------------------------------------------------
 -- Welcome Message
 --------------------------------------------------------------------------------

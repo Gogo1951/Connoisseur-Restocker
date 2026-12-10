@@ -98,11 +98,14 @@ Data/Default-Settings.lua
 # Connoisseur
 Features/Core.lua
 Features/Utilities.lua
+Features/Handover-Kit.lua
 Features/Announcements.lua
 # MIGRATION (remove after 2026-10-30)
 Features/Default-Profile-Migration.lua
 # MIGRATION (remove after 2026-10-30)
 Features/Character-Key-Migration.lua
+# MIGRATION (no remove-after date: kept in the final release)
+Features/Group-Context-Migration.lua
 Features/Item-Cache.lua
 Features/Scanner-Character.lua
 Features/Scanner-Auras.lua
@@ -119,6 +122,7 @@ Features/Macros/Tools-Rogues.lua
 Features/Macros/Tools-Hunters.lua
 Features/Macros/Tools-Hunters-Pet-Food.lua
 Features/Macros/Tools-Forsaken.lua
+Features/Macros/Tools-Troll.lua
 Features/Macros/Bandage.lua
 Features/Macros/Explosive.lua
 Features/Macros/Food.lua
@@ -141,6 +145,7 @@ Features/Restocker/Restocker-Inventory-Model.lua
 Features/Restocker/Restocker-Bags.lua
 Features/Restocker/Restocker-Bank.lua
 Features/Restocker/Restocker-Merchant.lua
+Features/Restocker/Restocker-Merchant-Report.lua
 Features/Restocker/Restocker-Crafting-Reagents.lua
 Features/Restocker/Restocker-Upgrade.lua
 Features/Restocker/Restocker-Window-Widgets.lua
@@ -156,6 +161,8 @@ Features/Restocker/Restocker-Starter-List.lua
 Features/Restocker/Restocker-Reminders.lua
 Features/Restocker/Restocker-Events.lua
 Features/Restocker/Restocker-Slash-Command.lua
+Features/Menu-Kit.lua
+Features/Minimap-Menu.lua
 Features/Minimap-Button.lua
 
 # Diagnostics

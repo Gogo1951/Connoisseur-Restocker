@@ -33,7 +33,7 @@
 ]]
 
 local ROW_INSET = 6
-local ICON_SIZE = 18
+local ICON_SIZE = 20
 local ICON_TEXT_GAP = 4
 local NAME_INSET = ROW_INSET + ICON_SIZE + ICON_TEXT_GAP
 local NAME_COLUMN_GAP = 10
@@ -55,7 +55,7 @@ local COLUMNS = {
 	{ key = "upgrade", gapBefore = true },
 }
 
-local ENGLISH = { withdraw = 38, deposit = 42, buy = 32, extra = 40, reputation = 54, upgrade = 60 }
+local ENGLISH = { withdraw = 44, deposit = 49, buy = 37, extra = 47, reputation = 64, upgrade = 71 }
 
 --[[
   The category pane sizes itself to the longest type name it has to draw, so the
@@ -165,8 +165,8 @@ local function alignmentScenario(label, rowWidth, widths)
 end
 
 print("HEADER AND ROWS AGREE")
-alignmentScenario("English captions, minimum window", rowWidthFor(819), ENGLISH)
-alignmentScenario("English captions, default window", rowWidthFor(870), ENGLISH)
+alignmentScenario("English captions, minimum window", rowWidthFor(867), ENGLISH)
+alignmentScenario("English captions, default window", rowWidthFor(918), ENGLISH)
 alignmentScenario("English captions, wide window", rowWidthFor(1390), ENGLISH)
 
 --------------------------------------------------------------------------------
@@ -180,7 +180,7 @@ alignmentScenario("English captions, wide window", rowWidthFor(1390), ENGLISH)
 ]]
 print("\nGROUP BANDS")
 
-local cells = layout(rowWidthFor(870), ENGLISH)
+local cells = layout(rowWidthFor(918), ENGLISH)
 local covered = {}
 for i, col in ipairs(COLUMNS) do
 	if col.group then
@@ -242,9 +242,9 @@ print("\nITEM NAME WIDTH")
   window leaves 164, over the floor by the 14 pixels the Keep box gave back when its heading
   shortened from "Amount".
 ]]
-nameScenario("minimum window (819)", 819, ENGLISH, 150)
-nameScenario("default window (870)", 870, ENGLISH, 215)
-nameScenario("wide window (1190)", 1190, ENGLISH, 500)
+nameScenario("minimum window (867)", 867, ENGLISH, 150)
+nameScenario("default window (918)", 918, ENGLISH, 215)
+nameScenario("wide window (1238)", 1238, ENGLISH, 500)
 
 --[[
   What full-length captions ("Withdraw", "Deposit", "Automatic") would cost. Kept as a
@@ -255,9 +255,9 @@ nameScenario("wide window (1190)", 1190, ENGLISH, 500)
   readable name -- and nothing stronger. It lands well under the 150px minimum even at
   the minimum window, and it was worse still before the gaps were tightened.
 ]]
-local FULL_LENGTH = { withdraw = 62, deposit = 56, buy = 34, extra = 42, reputation = 58, upgrade = 58 }
+local FULL_LENGTH = { withdraw = 73, deposit = 66, buy = 40, extra = 49, reputation = 68, upgrade = 68 }
 local MIN_NAME = 150
-local wasWidth = nameWidth(rowWidthFor(819), FULL_LENGTH)
+local wasWidth = nameWidth(rowWidthFor(867), FULL_LENGTH)
 assert(
 	wasWidth < MIN_NAME,
 	("full-length captions leave %dpx, which is not under the %dpx floor they were rejected for"):format(
@@ -291,10 +291,10 @@ for key, w in pairs(ENGLISH) do
 	LONGER[key] = w + 18 -- every caption noticeably wider than English
 end
 
-alignmentScenario("wider captions, default window", rowWidthFor(870), LONGER)
+alignmentScenario("wider captions, default window", rowWidthFor(918), LONGER)
 
-local englishName = nameWidth(rowWidthFor(870), ENGLISH)
-local longerName = nameWidth(rowWidthFor(870), LONGER)
+local englishName = nameWidth(rowWidthFor(918), ENGLISH)
+local longerName = nameWidth(rowWidthFor(918), LONGER)
 local lost = englishName - longerName
 assert(
 	lost == 18 * #COLUMNS,

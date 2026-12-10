@@ -13,11 +13,11 @@ ns.QUESTIONABLE_EQUIPMENT = {
 How We Got the Data
 
 Last Validated
-	2026-10-23, Classic Era 1.15.9.70003
+	2026-12-10, wago.tools, Classic Era 1.15.9.71313
 
 Notes
 	- Items that are fine to own and wrong to be wearing when a pull starts, read by the Non-combat Gear Equipped check in Features/Readiness-Report-Probes.lua.
-	- This table is the exceptions, not the list. Nearly everything worth catching is a whole weapon subclass (every fishing pole, mining pick and skinning knife, the tournament lances), and the check answers those from the equipped item's own class and subclass, so they need no rows here and a pole added later is covered the day it ships. What is left is the handful that share a subclass with real gear: trinkets. No property tells a mount-speed trinket from a raid trinket, so those are named.
+	- This table is the exceptions, not the list. Nearly everything worth catching is a whole weapon subclass (every fishing pole, mining pick and skinning knife, the tournament lances), and the check answers those from the equipped item's own class and subclass, so they need no rows here and a pole added later is covered the day it ships. What is left is the handful that share a subclass with real gear: trinkets. No property tells a mount-speed trinket from a raid trinket, so those are named. On this client the only trinket whose equip spell raises mounted speed is Carrot on a Stick; Nifty Stopwatch's speed is an on-use combat effect, and the other speed trinkets the client knows are Season of Discovery's.
 
 SQL (CMaNGOS)
 	TODO: Add SQL Query
@@ -26,7 +26,10 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/ItemSparse?build=1.15.9.70003
+	https://wago.tools/db2/Item?build=1.15.9.71313
+	https://wago.tools/db2/ItemSparse?build=1.15.9.71313
+	https://wago.tools/db2/ItemEffect?build=1.15.9.71313
+	https://wago.tools/db2/SpellEffect?build=1.15.9.71313
 
 QuestieDB
 	None.

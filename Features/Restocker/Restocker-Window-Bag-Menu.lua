@@ -1,6 +1,5 @@
 local _, ns = ...
 local L = ns.L
-local AceGUI = LibStub("AceGUI-3.0")
 
 --------------------------------------------------------------------------------
 -- Add Item From Bags
@@ -21,16 +20,12 @@ local AceGUI = LibStub("AceGUI-3.0")
     Built on every open rather than kept, from the bags as they are then and
     the list in use, so nothing has to be kept in step with either.
 
-    A field and a pullout, like the list selector above it: the field is the
-    window's own (ns.CreateRestockMenuField in Restocker-Window-Widgets.lua), and
-    Restocker-Window-List-Bar.lua says why the menu is an AceGUI pullout.
+    A field and a menu, like the list selector above it: the field is the
+    window's own (ns.CreateRestockMenuField in Restocker-Window-Widgets.lua),
+    and the menu is the window's kit menu (ns.RestockMenu, in the same file).
     Restocker-Window.lua places the field on the row and sizes it.
 ]]
 local ARROW_SIZE = 16 -- two under the row's 18px fields
-local MENU_WIDTH = 280 -- an icon and an item's whole name
-local MENU_MAX_HEIGHT = 360 -- about twenty items, and the pullout scrolls past that
-local ICON_SIZE = 14
-local UNKNOWN_ICON = "Interface\\ICONS\\INV_Misc_QuestionMark" -- the list's own stand-in for an icon it cannot name
 
 --------------------------------------------------------------------------------
 -- Items
@@ -63,65 +58,44 @@ end
 --------------------------------------------------------------------------------
 
 --[[
-    One pullout, built on first use and reused, like the list bar's two and for
-    the same reason: an Execute item closes its own pullout from inside its
-    OnClick, so items are cleared at the next open, never at close.
+    Hangs under the field and grows to fit every item, scrolling only past the
+    screen. Each row is the kit's item row: its icon, its name in its quality
+    color, and how many the bags hold; hovering one shows the item's own
+    tooltip. A pick adds the item and closes the menu.
 ]]
-local bagPullout
-local bagPulloutOpen = false
+local bagField
 
 local function CloseBagMenu()
-	if bagPullout and bagPulloutOpen then
-		bagPulloutOpen = false
-		bagPullout:Close()
+	if bagField and ns.RestockMenu:IsOpenFor(bagField) then
+		ns.RestockMenu:Close()
 	end
 end
 
 ns.CloseRestockBagMenu = CloseBagMenu
 
-local function OpenBagMenu(anchor)
-	if not bagPullout then
-		bagPullout = AceGUI:Create("Dropdown-Pullout")
-		bagPullout:SetMaxHeight(MENU_MAX_HEIGHT)
-		bagPullout:SetCallback("OnClose", function()
-			bagPulloutOpen = false
-		end)
+local function BagEntries()
+	local entries = {}
+	for _, item in ipairs(ItemsToAdd()) do
+		local itemID = item.itemID
+		entries[#entries + 1] = {
+			kind = "item",
+			itemID = itemID,
+			link = item.link,
+			count = C_Item.GetItemCount(itemID, false, false) or 0,
+			onClick = function()
+				ns.AddRestockItem(itemID)
+			end,
+		}
 	end
-	bagPullout:Clear()
-	--[[
-	    A reused pullout keeps its scroll position, and this one opens on a
-	    different list of items every time, so each open starts at the top. The
-	    slider is what AceGUI itself scrolls a pullout through.
-	]]
-	bagPullout.slider:SetValue(0)
-
-	local items = ItemsToAdd()
-	for _, item in ipairs(items) do
-		local entry = AceGUI:Create("Dropdown-Item-Execute")
-		-- The item's icon and its name in its quality color, without the link's brackets, as the orders tooltip shows one.
-		local name = ns.UnbracketItemLink(item.link)
-		entry:SetText(string.format("|T%s:%d:%d|t %s", item.icon or UNKNOWN_ICON, ICON_SIZE, ICON_SIZE, name))
-		entry:SetCallback("OnClick", function()
-			ns.AddRestockItem(item.itemID)
-		end)
-		bagPullout:AddItem(entry)
-	end
-
 	--[[
 	    Empty bags, or bags holding nothing the list lacks. The menu still opens,
 	    on one line that cannot be picked, so the click is answered instead of
 	    looking like a control that did not work.
 	]]
-	if #items == 0 then
-		local nothing = AceGUI:Create("Dropdown-Item-Execute")
-		nothing:SetText(L["RESTOCKER_ADD_FROM_BAGS_NONE"])
-		nothing:SetDisabled(true)
-		bagPullout:AddItem(nothing)
+	if not entries[1] then
+		entries[1] = { kind = "note", left = L["RESTOCKER_ADD_FROM_BAGS_NONE"] }
 	end
-
-	bagPulloutOpen = true
-	bagPullout:SetWidth(MENU_WIDTH)
-	bagPullout:Open("TOPLEFT", anchor, "BOTTOMLEFT", 0, 0)
+	return entries
 end
 
 --[[
@@ -130,13 +104,14 @@ end
     itself takes (ns.CreateRestockMenuField).
 ]]
 local function ToggleBagMenu(anchor)
-	if bagPulloutOpen then
-		CloseBagMenu()
+	if ns.RestockMenu:IsOpenFor(anchor) then
+		ns.RestockMenu:Close()
 		return
 	end
-	-- One menu at a time: none of them closes on a click elsewhere, so each open clears the rest.
+	-- One menu at a time: each open clears the rest.
 	ns.CloseRestockMenus()
-	OpenBagMenu(anchor)
+	bagField = anchor
+	ns.RestockMenu:Open(anchor, BagEntries())
 end
 
 --------------------------------------------------------------------------------

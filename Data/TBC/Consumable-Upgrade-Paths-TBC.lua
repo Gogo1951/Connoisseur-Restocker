@@ -393,7 +393,7 @@ ns.CONSUMABLE_UPGRADE_CHAINS = {
 How We Got the Data
 
 Last Validated
-	2026-10-23, TBC Anniversary 2.5.6.70006
+	2026-12-10, wago.tools, TBC Anniversary 2.5.6.71321
 
 Notes
 	- The staple ladders, read by Features/Restocker/Restocker-Upgrade.lua and the Starter List (Restocker-Starter-List.lua). Each family goes up in fixed steps, so a Restock List entry can follow the player instead of going stale: at level 45 "Soft Banana Bread" is what you want, at 55 it is not.
@@ -407,9 +407,9 @@ Notes
 	- Reputation and token ammo is left out. The intended filter, npc_vendor's condition_id, is empty in the source database, so vendor count separates them instead, and cleanly: the staples sit on 54 to 120 vendors and every rep, token or quartermaster line on 1 to 4. Left out on that basis: Scout's Arrow, Halaani Razorshaft, Halaani Grimshot, Warden's Arrow, Hellfire Shot, Felbane Slugs, Mysterious Arrow, Mysterious Shell, Timeless Arrow, Timeless Shell. A player who switches to rep ammo holds something with no chain entry, so its Upgrade button greys out and Connoisseur leaves it alone.
 	- The poison ladders mirror ns.POISON_DATA (Poisons-TBC.lua), which the Poisons macro ships: keep the two in step. group is ns.POISON_GROUPS' numbering (Data/Data.lua), which is how the Starter List finds each ladder. Poisons are crafted, never sold, so the Restocker buys the reagents for a listed rank instead (Restocker-Crafting-Reagents.lua). Which folders hold a rank is decided by hand from release history: Anesthetic is TBC's new poison, so the Classic Era folders hold its chain empty; the 22xxx ranks came with TBC, and the 43xxx ranks are Wrath's, carried by the Wrath folder alone.
 	- The class reagent chains are one per Starter List reagent checkbox, keyed by the reagent string. Single-tier chains are deliberate: a one-rung ladder gives a reagent the same level gate every real ladder gets (its Upgrade toggle is active but inert). Seeds (Rebirth by rank), Wilds (Gift of the Wild by rank) and Candles (Prayer of Fortitude by rank) upgrade like the food ladders. TBC's prayers reuse the Sacred Candle, so no TBC candle tier exists.
-	- Every reagent minLevel is an estimate of the level the reagent's spell is first trainable, awaiting hand-adjustment, and is NOT the item's required level: reagents carry none of their own, the spell is the gate. Light Feather opens at 12 for Slow Fall (the priest's Levitate trains at 34; one chain serves both). Blinding Powder left the game after Classic (Blind lost its reagent), so only the Classic Era folders carry its tier. Corpse Dust is Wrath vendor stock, so only the Wrath folder carries its tier.
+	- Every reagent minLevel is the level the reagent's spell is first learned, and is NOT the item's required level: reagents carry none of their own, the spell is the gate. Each is the SpellLevels level of the lowest player spell (a SkillLineAbility row) whose SpellReagents or SpellTotems names the reagent, or of that rank's spell on a ladder; all match on this build. The one the tables don't settle is Thieves' Tools: SpellLevels lists Pick Lock at level 1, so it keeps its earlier estimate of 16. Light Feather opens at 12 for Slow Fall (the priest's Levitate trains at 34; one chain serves both). Blinding Powder left the game after Classic (Blind lost its reagent), so only the Classic Era folders carry its tier. Corpse Dust is Wrath vendor stock, so only the Wrath folder carries its tier.
 	- The Hearthstone chain is the worked example offered to every class: nothing sells it and everyone owns one, so it shows that the Restock List tracks anything at all. Like it, Soul Shards and the Alchemy potions have no vendor, so their Buy toggle has nothing to buy while the bank half of the Restocker still moves them.
-	- The potion ladders are hand-curated from ns.POTIONS, whose amounts confirm the order (healing 70/140/280/455/700/1050/1500, mana 140/280/455/700/900/1350/1800). Every non-standard potion there is left out: the Combat, Auchenai, Crystal, Ogre Brew, Nethergon, Salve, Draught and Injector variants are zone-locked, quest-locked or reward items. The two ladders don't step together (healing at 1/3/12/21/35/45/55/70, mana at 5/14/22/31/41/49/55/70), so a character carrying both often upgrades one and not the other at the same level; that is correct. Runic Healing and Runic Mana are Wrath items, carried only by the Wrath folder's ladders.
+	- The potion ladders are hand-curated from ns.POTIONS, whose amounts confirm the order (healing 70/140/280/455/700/1050/1500, mana 140/280/455/700/900/1350/1800). Every non-standard potion there is left out: the Combat, Auchenai, Crystal, Ogre Brew, Nethergon, Salve, Draught and Injector variants are zone-locked, quest-locked or reward items. The two ladders don't step together (healing at 1/3/12/21/35/45/55, mana at 5/14/22/31/41/49/55), so a character carrying both often upgrades one and not the other at the same level; that is correct. Runic Healing and Runic Mana are Wrath items, carried only by the Wrath folder's ladders.
 
 SQL (CMaNGOS)
 	Food and water, wotlk-db (CMaNGOS). Ammo is the same query with
@@ -455,7 +455,13 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/ItemSparse?build=2.5.6.70006
+	https://wago.tools/db2/Item?build=2.5.6.71321
+	https://wago.tools/db2/ItemSparse?build=2.5.6.71321
+	https://wago.tools/db2/SpellName?build=2.5.6.71321
+	https://wago.tools/db2/SpellReagents?build=2.5.6.71321
+	https://wago.tools/db2/SpellTotems?build=2.5.6.71321
+	https://wago.tools/db2/SpellLevels?build=2.5.6.71321
+	https://wago.tools/db2/SkillLineAbility?build=2.5.6.71321
 
 QuestieDB
 	None.

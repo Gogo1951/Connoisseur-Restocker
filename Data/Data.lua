@@ -33,9 +33,10 @@ ns.PALETTE = {
 	HELP = "CCCCCC", -- Silver: Pro Tips, Helper Text
 	TEXT = "FFFFFF", -- White: Messages, Values, Spell Names
 	ON = "33CC33", -- Green: On
-	OFF = "CC3333", -- Red: Off
+	OFF = "CC3333", -- Red: Off (menus show Off in MUTED, never red)
 	SEPARATOR = "AAAAAA", -- Gray: Separators, Dividers
 	MUTED = "808080", -- Dark Gray: Meta-data, Version Numbers
+	VALUE = "FFFF99", -- Light Yellow: What a Setting Is Set To, in a Menu
 }
 
 --------------------------------------------------------------------------------
@@ -94,6 +95,13 @@ ns.LINKS = {
 	WAGO = "https://addons.wago.io/addons/connoisseur",
 }
 
+-- The add-on Connoisseur & Restocker's final release points players to (Handover-Kit's PointTo).
+ns.HANDOVER_TARGET = {
+	folder = "Good-to-Go",
+	title = "Good to Go",
+	url = "https://www.curseforge.com/wow/addons/good-to-go",
+}
+
 --------------------------------------------------------------------------------
 -- AceConfig Registry Names
 --------------------------------------------------------------------------------
@@ -139,7 +147,7 @@ ns.QUESTION_MARK_ICON = 134400
     A toggle with a dropdown that tunes it is the same row, the toggle standing
     in for the label: it takes ns.OPTIONS_LABEL_WIDTH and the dropdown
     ns.OPTIONS_CONTROL_WIDTH, on every panel. The dropdown carries no caption,
-    so its values must read on their own beside the toggle ("When in a Raid",
+    so its values must read on their own beside the toggle ("Verbose",
     "20%"), and like every sub-option it hides until the toggle is on.
 ]]
 ns.OPTIONS_ROW_WIDTH = 3.4
@@ -303,11 +311,23 @@ ns.TIP_MESSAGES = {
 }
 
 --------------------------------------------------------------------------------
--- Mode Order
+-- Group Contexts and Level Filters
 --------------------------------------------------------------------------------
 
--- The one when-to-use list every mode dropdown offers: Always, then by group size, then by level.
-ns.MODE_ORDER = { "always", "solo", "party", "raid", "leveling", "maxlevel" }
+--[[
+    The four places a group setting can tick, in the order every panel draws
+    them: Solo, Party, Raid, Battleground (ns.GetGroupContext says which one
+    the player is in). A setting saves one boolean per context under these
+    keys, and its labels are GROUP_CONTEXT_<KEY> in the locale.
+]]
+ns.GROUP_CONTEXTS = { "solo", "party", "raid", "battleground" }
+
+--[[
+    The level filter a consumable's When to Use adds beside its checkboxes:
+    any level, below the client's max level, or at it. It can only switch off
+    a context the checkboxes leave on (ns.IsUseWhenActive).
+]]
+ns.LEVEL_FILTER_ORDER = { "any", "leveling", "maxlevel" }
 
 --------------------------------------------------------------------------------
 -- Restock Reminders
@@ -321,6 +341,16 @@ ns.MODE_ORDER = { "always", "solo", "party", "raid", "leveling", "maxlevel" }
 ]]
 ns.REMINDER_SIMPLE = "simple"
 ns.REMINDER_VERBOSE = "verbose"
+
+--[[
+    What "low" means to the reminders, as a percentage of a row's Keep amount:
+    an item counts as low while the bags hold less than this share of it, and
+    as out at none. Anything at or above the line is left out of the reminders
+    entirely, so a list that is merely topped-off-short stays quiet. 100 counts
+    any shortfall at all. The merchant restock ignores it and still buys every
+    row up to its full amount. Ships at 80 (Data/Default-Settings.lua).
+]]
+ns.RESTOCK_LOW_THRESHOLDS = { 50, 60, 70, 80, 90, 100 }
 
 --[[
     Alert played when you reach an inn or city with something left to restock.

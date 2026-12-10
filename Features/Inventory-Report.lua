@@ -4,21 +4,19 @@ local GetColor = ns.GetColor
 
 --[[
     Inventory Report -- the block item tooltips gain under the game's own lines:
-    the total across every character on the realm, this character on top, then
-    one line per other character holding some, each with its bags and bank
-    apart.
+    this character on top when it holds some, then one line per other character
+    holding some, each with its bags and bank apart, then the total across
+    every character on the realm.
 
-        C & R // Inventory Report                 Total 82
-         Gogodruid                         Bag 7, Bank 18
+        Inventory Report // C & R
+         Gogodruid                         7 Bag, 18 Bank
+         Coinpurse                                30 Bank
+         Thornhoof                          7 Bag, 20 Bank
+         Total                                         82
 
-         Coinpurse                                Bank 30
-         Thornhoof                          Bag 7, Bank 20
-
-    The shape is the house one for a branded block: the add-on's short name, the
-    separator and a title in the chat prints' own colors (Announcements.lua),
+    The title is gold with "//" and the add-on's short name in gray after it,
     then double lines, each a space in from the header so the rows read as the
-    block's own. The total rides on the header's right, so the block costs one
-    line per character and one spacer, and every name wears its class color.
+    block's own. Every name wears its class color, and "Total" is gold.
 
     Two halves. The recording half keeps a snapshot of every character's bags
     and bank on ns.db.global.inventory, so an alt's counts can show while it is
@@ -98,12 +96,9 @@ end
 -- Containers
 --------------------------------------------------------------------------------
 
+-- The bags the player carries, Forever's reagent bag included (ns.CARRIED_BAG_IDS in Utilities).
 local function PlayerBagIDs()
-	local bagIDs = {}
-	for bagID = 0, NUM_BAG_SLOTS do
-		bagIDs[#bagIDs + 1] = bagID
-	end
-	return bagIDs
+	return ns.CARRIED_BAG_IDS
 end
 
 --[[
@@ -168,7 +163,8 @@ local bankIsOpen = false
 
 --[[
     The other characters on this realm, unpacked once on first use. They are
-    logged out, so nothing can change them during this session.
+    logged out, so nothing in game can change them during this session; the
+    panel's Forget drops the list (ns.ForgetRecordedCharacter).
 ]]
 local others
 
@@ -197,7 +193,9 @@ local HookTooltips
     keeps, is dropped here; a record saved before the GUID was stored goes only
     once its character logs in under the old key again. The name is the whole
     one, a Forever character's surname included (ns.GetPlayerFullName in
-    Utilities).
+    Utilities). A record under this key with another GUID belonged to a
+    deleted character of the same name, so its bags and bank are dropped, and
+    a bank this character hasn't seen yet counts as 0.
 
     The class is read by the Restock List as well, which colors the characters
     on a list by it (Features/Restocker/Restocker-Saved-Lists.lua).
@@ -215,6 +213,10 @@ function ns.InitializeInventoryReport()
 
 	local guid = UnitGUID("player")
 	if guid and not ns.IsSecretValue(guid) then
+		if record.guid and record.guid ~= guid then
+			record.bags = nil
+			record.bank = nil
+		end
 		record.guid = guid
 		for otherKey, entry in pairs(inventory) do
 			if otherKey ~= key and entry.guid == guid then
@@ -229,6 +231,45 @@ function ns.InitializeInventoryReport()
 	others = nil
 
 	C_Timer.After(TOOLTIP_HOOK_DELAY, HookTooltips)
+end
+
+--[[
+    The Restock List choice of the profile a forgotten character is on, so its
+    name stops reserving list names and it leaves the list's users. Only a
+    profile the character has to itself: one it shares with other characters
+    keeps its choice, which is theirs too.
+]]
+local function ClearListChoice(profileKey)
+	local sv = ns.db.sv
+	local profileName = sv and sv.profileKeys and sv.profileKeys[profileKey]
+	local profile = profileName and sv.profiles and sv.profiles[profileName]
+	if type(profile) ~= "table" then
+		return
+	end
+	for otherKey, otherName in pairs(sv.profileKeys) do
+		if otherKey ~= profileKey and otherName == profileName then
+			return
+		end
+	end
+	profile.restockList = nil
+end
+
+--[[
+    Drops another character's record, for the Restocker panel's Forget: its
+    bags and bank leave every tooltip, and its Restock List choice goes with
+    it. Logging in on it records it again.
+]]
+function ns.ForgetRecordedCharacter(key)
+	local inventory = ns.db.global.inventory
+	local forgotten = inventory[key]
+	if key == ns.GetCharacterKey() or type(forgotten) ~= "table" then
+		return
+	end
+	inventory[key] = nil
+	if forgotten.name and forgotten.realm then
+		ClearListChoice(ns.ProfileNameForCharacter(forgotten.name, forgotten.realm))
+	end
+	others = nil
 end
 
 --[[
@@ -344,33 +385,25 @@ end
 local TEXT_COLOR = GetColor("TEXT")
 
 --[[
-    The header line, built once: it says the same thing on every tooltip. It is
-    the chat prints' branded shape (ns.PrintMessage): tooltips carry the
-    add-on's short name.
+    The counts put their words (Bag, Bank) in gray and every number in white,
+    so the numbers stand out. The gray picks up again after each number, for
+    the words behind it.
 ]]
-local REPORT_HEADER = GetColor("INFO")
-	.. L["ADDON_SHORT_NAME"]
-	.. "|r "
-	.. GetColor("SEPARATOR")
-	.. "//"
-	.. "|r "
-	.. TEXT_COLOR
-	.. L["INVENTORY_REPORT_TITLE"]
-	.. "|r"
+local LABEL_COLOR = GetColor("MUTED")
 
 --[[
-    The right-hand values put their words (Total, Bag, Bank) in the header's
-    separator gray and every count in white, so the numbers stand out. The gray
-    picks up again after each count, for a locale that puts more words behind
-    it.
+    The header line, built once: it says the same thing on every tooltip. The
+    title in gold, then "//" and the add-on's short name in gray.
 ]]
-local LABEL_COLOR = GetColor("SEPARATOR")
+local REPORT_HEADER = {
+	GetColor("TITLE") .. L["INVENTORY_REPORT_TITLE"] .. "|r " .. LABEL_COLOR .. "// " .. L["ADDON_SHORT_NAME"] .. "|r",
+}
 
 local function Count(value)
 	return TEXT_COLOR .. value .. "|r" .. LABEL_COLOR
 end
 
--- Only the places holding some: "Bag 7, Bank 18", "Bag 7" or "Bank 18", and nil when both are 0.
+-- Only the places holding some: "7 Bag, 18 Bank", "7 Bag" or "18 Bank", and nil when both are 0.
 local function Counts(bags, bank)
 	if bags > 0 and bank > 0 then
 		return format(L["INVENTORY_REPORT_COUNTS"], Count(bags), Count(bank))
@@ -402,11 +435,10 @@ end
 
     Each line is { left, right }. A line with both goes in as a double line, a
     label with its count at the tooltip's right edge; one with only a left is a
-    plain line (a spacer).
+    plain line.
 
-    This character always leads, holding any or not, so the list reads top to
-    bottom against the total; the others follow under a spacer, and only those
-    holding some.
+    This character leads when it holds some, the others follow, only those
+    holding some, and "Total … 37" is the last row.
 
     Published for the tooltip hooks below and the headless test.
 ]]
@@ -434,16 +466,21 @@ function ns.GetInventoryReportLines(itemID)
 		return nil
 	end
 
-	local lines = { { REPORT_HEADER, LABEL_COLOR .. format(L["INVENTORY_REPORT_TOTAL"], Count(total)) .. "|r" } }
+	local lines = { REPORT_HEADER }
 
-	lines[#lines + 1] = CharacterRow(record.name, record.class, bags, bank)
-
-	if #holders > 0 then
-		lines[#lines + 1] = { " " }
-		for _, holder in ipairs(holders) do
-			lines[#lines + 1] = CharacterRow(holder.character.name, holder.character.class, holder.bags, holder.bank)
-		end
+	-- Your own row only when you hold some, or when nobody does, so the block still names someone.
+	if bags + bank > 0 or #holders == 0 then
+		lines[#lines + 1] = CharacterRow(record.name, record.class, bags, bank)
 	end
+
+	for _, holder in ipairs(holders) do
+		lines[#lines + 1] = CharacterRow(holder.character.name, holder.character.class, holder.bags, holder.bank)
+	end
+
+	lines[#lines + 1] = {
+		ROW_INDENT .. GetColor("TITLE") .. L["INVENTORY_REPORT_TOTAL"] .. "|r",
+		TEXT_COLOR .. total .. "|r",
+	}
 
 	return lines
 end
@@ -483,6 +520,8 @@ local function AddReport(tooltip, itemID)
 			tooltip:AddLine(line[1], 1, 1, 1)
 		end
 	end
+	-- Resizes the tooltip to fit the lines just added.
+	tooltip:Show()
 end
 
 local function OnTooltipCleared(tooltip)

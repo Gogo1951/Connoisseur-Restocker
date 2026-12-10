@@ -106,8 +106,8 @@ end
     happily eat level-70 meat. The fallback ranks by lowest food level first,
     so the *least* wasteful option still wins when multiple are available.
 
-    Every food's own facts (itemLevel, dietID, sellPrice, questIDs) come from
-    the stored ns.PET_FOOD_DATA table, and what is in the bags comes from
+    Every food's own facts (itemLevel, dietID, sellPrice, questIDs, isReagent)
+    come from the stored ns.PET_FOOD_DATA table, and what is in the bags comes from
     ns.scannedItemCounts / ns.scannedItemLinks -- the walk ns.ScanBags just
     finished in this same update pass. Walking the containers again here would
     cost a second full pass per rebuild on every Hunter with a pet out. No
@@ -115,13 +115,18 @@ end
 
     Quest objective foods are skipped whenever the player has that quest in
     their log (including completed-but-not-turned-in), since turn-in consumes
-    the items.
+    the items. While Avoid Crafting Reagents is on, foods marked isReagent are
+    skipped too.
 ]]
 
 function ns.ScanPetFood()
 	ns.bestPetFoodID = nil
 	ns.bestPetFoodLink = nil
 
+	-- An arena blocks ordinary food, so the macro drops its food line there.
+	if select(2, IsInInstance()) == "arena" then
+		return
+	end
 	if not UnitExists("pet") or UnitIsDead("pet") or UnitIsGhost("pet") then
 		return
 	end
@@ -163,6 +168,9 @@ function ns.ScanPetFood()
 	]]
 	ns.PetFoodQuestsChanged()
 
+	local settings = ns.db and ns.db.profile
+	local avoidReagents = settings and settings.petFoodAvoidReagents
+
 	-- Both halves of the Ignore List hide an item from every macro's selection.
 	local characterIgnoreList = ns.GetIgnoreList() or {}
 	local globalIgnoreList = ns.GetGlobalIgnoreList() or {}
@@ -184,7 +192,11 @@ function ns.ScanPetFood()
 	for id, totalCount in pairs(ns.scannedItemCounts) do
 		local foodData = ns.PET_FOOD_DATA[id]
 
-		if foodData and not (characterIgnoreList[id] or globalIgnoreList[id]) then
+		if
+			foodData
+			and not (characterIgnoreList[id] or globalIgnoreList[id])
+			and not (avoidReagents and foodData[5])
+		then
 			local foodLevel = foodData[1]
 			local foodDiet = foodData[2]
 			local sellPrice = foodData[3]

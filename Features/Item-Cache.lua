@@ -413,7 +413,7 @@ function ns.GetItemHyperlink(itemID, fallbackName)
 	end
 
 	if itemID then
-		local label = (fallbackName and fallbackName ~= "") and fallbackName or ("item:" .. itemID)
+		local label = (fallbackName and fallbackName ~= "") and fallbackName or ns.L["LOADING_ITEM"]:format(itemID)
 		return GetColor("TEXT") .. "|Hitem:" .. itemID .. "|h[" .. label .. "]|h|r"
 	end
 

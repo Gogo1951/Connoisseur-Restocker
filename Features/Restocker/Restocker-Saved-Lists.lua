@@ -421,8 +421,20 @@ function ns.SwitchRestockList(newListName)
 		ns.OnRestockerBankOpen()
 	end
 
+	--[[
+	    Buys for the new list once the previous run's buys have landed (or timed out), since
+	    a run counts only what is already in the bags and would buy the in-flight items again.
+	    Not through ns.OnRestockerMerchantShow, whose doubled-MERCHANT_SHOW throttle and Shift
+	    check would swallow a switch made just after the merchant opened, or with Shift held
+	    while clicking.
+	]]
 	if ns.merchantIsOpen and not ns.merchantBuyingSkipped then
-		ns.OnRestockerMerchantShow()
+		ns.AfterMerchantBuysLand(function()
+			if ns.merchantIsOpen and not ns.merchantBuyingSkipped then
+				ns.ResetMerchantRestockThrottle()
+				ns.RestockFromMerchant()
+			end
+		end)
 	end
 end
 
@@ -471,8 +483,15 @@ function ns.UseRestockList(name)
 	    create, switch, clone, delete-with-fallback, login init -- passes
 	    through here. (A rename lands here too and clears; a note about "what
 	    I just added" does not outrank keeping this the single choke point.)
+	    Every list opens on All, scrolled to the top: a category or scroll
+	    position picked on the last list says nothing about this one.
 	]]
 	ns.ClearRestockNewItems()
+	ns.ClearRestockGroupSelection()
+	local scrollFrame = ns.restockWindow and ns.restockWindow.scrollFrame
+	if scrollFrame then
+		scrollFrame:SetVerticalScroll(0)
+	end
 	local settings = ns.restockSettings
 	settings.currentList = name
 	ns.db.profile.restockList = name

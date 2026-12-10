@@ -19,7 +19,6 @@ ns.WELL_FED_BUFF_IDS = {
 	[29040] = true, -- Fizzy Energy Drink
 }
 
--- Icons the Well Fed buffs show, matched on the aura's icon when its spell ID is in no table.
 -- { [iconFileID] = true }
 ns.WELL_FED_ICON_IDS = {
 	[136000] = true, -- Well Fed
@@ -30,13 +29,14 @@ ns.WELL_FED_ICON_IDS = {
 How We Got the Data
 
 Last Validated
-	2026-10-16, Season of Discovery 1.15.9.70003
+	2026-12-10, wago.tools, Season of Discovery 1.15.9.71313
 
 Notes
 	- ns.WELL_FED_BUFF_IDS lists food buffs Features/Scanner-Auras.lua must count as Well Fed although they aren't named "Well Fed" or show another icon, so the buff-food check doesn't nag a player who already has one.
 	- ns.WELL_FED_ICON_IDS lists the icons Well Fed buffs show (136000, and 133943 for the reworked foods), matched on the aura's icon when its spell ID is in no table.
 	- Fizzy Energy Drink's buff (29040) shows icon 132489, which no icon entry matches, so it is listed by ID.
 	- Increased Stamina (25661) and Fizzy Energy Drink (29040) are Classic Era buffs the Classic Era report confirms, copied in. Season of Discovery's own buff foods show icon 136000 or 133943 and need no rows.
+	- The family is the final buff of every Buff Food row in ns.FOOD_AND_WATER (Food-and-Water-Discovery.lua), followed through the spells its food triggers, plus the two mana drinks' buffs. On this build every one either shows icon 136000 or 133943 or is listed here; the in-between spells a few foods trigger along the way (Smoked Sagefish's and Sagefish Delight's Food and Brain Food, Fizzy Energy Drink's first two) aren't the lasting buff, so they need no rows.
 
 SQL (CMaNGOS)
 	TODO: Add SQL Query
@@ -45,8 +45,12 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/SpellName?build=1.15.9.70003
-	https://wago.tools/db2/SpellMisc?build=1.15.9.70003
-	https://wago.tools/db2/SpellEffect?build=1.15.9.70003
-	https://wago.tools/db2/ItemEffect?build=1.15.9.70003
+	https://wago.tools/db2/SpellName?build=1.15.9.71313
+	https://wago.tools/db2/Spell?build=1.15.9.71313
+	https://wago.tools/db2/SpellMisc?build=1.15.9.71313
+	https://wago.tools/db2/SpellEffect?build=1.15.9.71313
+	https://wago.tools/db2/ItemEffect?build=1.15.9.71313
+
+QuestieDB
+	None.
 ]]

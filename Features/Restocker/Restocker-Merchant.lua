@@ -8,10 +8,18 @@ local L = ns.L
 ns.merchantIsOpen = false
 ns.merchantBuyingSkipped = false
 
--- Restock throttle: the client can fire MERCHANT_SHOW more than once per visit.
-local lastTimeRestocked = GetTime()
+--[[
+    Restock throttle: the client can fire MERCHANT_SHOW more than once per visit.
+    Closing the merchant resets it, so the next visit restocks however soon it opens.
+]]
+local lastTimeRestocked = -math.huge
+
+function ns.ResetMerchantRestockThrottle()
+	lastTimeRestocked = -math.huge
+end
 
 local COPPER_PER_GOLD = 10000
+ns.COPPER_PER_GOLD = COPPER_PER_GOLD
 
 -- Defined just above ns.RestockFromMerchant; forward-declared for the order builders that call it first.
 local NewPurchaseOrder
@@ -107,22 +115,13 @@ end
 --------------------------------------------------------------------------------
 
 --[[
-    What the current list is short of right now: the same shortfall
-    BuildPurchaseOrder computes, minus the vendor. Used by the mini-map tooltip,
-    the entering-town reminder and the reminders after a merchant or bank window
-    closes, none of which reads a vendor's stock.
-
-    Two differences from a real purchase order, both because there is no vendor:
-    the required-reputation gate is skipped (it depends on which vendor you walk
-    up to), and crafting reagents are left out (ns.BuildCraftingPurchaseOrder
-    resolves those against the merchant's stock). So this answers "what am I low on", which is
-    what a shopping list is, rather than "what will this vendor sell me".
-
-    Counts are bags only -- C_Item.GetItemCount(id, false, false) -- matching what the
-    merchant restock compares against, so the list agrees with what would
-    actually be bought.
+    The rows of the current list the bags are short of right now, sorted by
+    name: every short row, or with buyOnly only those with Buy on. Each is
+    {itemID, itemName, have, wanted, needed}; have and wanted ride along for
+    the reminders, whose low/out split reads the ratio
+    (ns.SplitRestockShortfall) and whose Verbose mode prints it.
 ]]
-function ns.BuildGroceryList()
+local function BuildShortRows(buyOnly)
 	local settings = ns.restockSettings
 	local restockList = settings and settings.lists and settings.lists[settings.currentList]
 	local list = {}
@@ -134,14 +133,11 @@ function ns.BuildGroceryList()
 		local wanted = record.amount or 0
 		local key = record.itemID or record.itemName
 		-- nil buyFromMerchant defaults to true, the same rule ns.RestockFromMerchant uses
-		if key and wanted > 0 and (record.buyFromMerchant == nil or record.buyFromMerchant) then
+		local buys = record.buyFromMerchant == nil or record.buyFromMerchant
+		if key and wanted > 0 and (buys or not buyOnly) then
 			local have = C_Item.GetItemCount(key, false, false) or 0
 			local short = wanted - have
 			if short > 0 then
-				--[[
-				    have/wanted ride along for the verbose town reminder, which reports
-				    the ratio rather than the shortfall.
-				]]
 				list[#list + 1] = {
 					itemID = record.itemID,
 					itemName = record.itemName,
@@ -160,6 +156,36 @@ function ns.BuildGroceryList()
 end
 
 --[[
+    Every row the current list is short of right now, Buy on or off, as the
+    Restock window's Keep marks show them: a row the bank is meant to fill
+    still counts when the bank had none. Used by the entering-town reminder,
+    the reminders after a merchant or bank window closes, and the Restock
+    window's status-line tooltip.
+]]
+function ns.BuildRestockShortfallList()
+	return BuildShortRows(false)
+end
+
+--[[
+    What the current list is short of right now with Buy on: the same shortfall
+    BuildPurchaseOrder computes, minus the vendor. Used by the mini-map menu
+    and Diagnostics, neither of which reads a vendor's stock.
+
+    Two differences from a real purchase order, both because there is no vendor:
+    the required-reputation gate is skipped (it depends on which vendor you walk
+    up to), and crafting reagents are left out (ns.BuildCraftingPurchaseOrder
+    resolves those against the merchant's stock). So this answers "what am I low on", which is
+    what a shopping list is, rather than "what will this vendor sell me".
+
+    Counts are bags only -- C_Item.GetItemCount(id, false, false) -- matching what the
+    merchant restock compares against, so the list agrees with what would
+    actually be bought.
+]]
+function ns.BuildGroceryList()
+	return BuildShortRows(true)
+end
+
+--[[
     Do the bags hold fewer of this row's item than its Keep amount? The grocery
     list's own shortfall, asked of one row and without its Buy gate: the Restock
     window marks every short row, not only the ones a merchant would be asked
@@ -175,6 +201,26 @@ function ns.IsRestockItemShort(record)
 	return key ~= nil and wanted > 0 and (C_Item.GetItemCount(key, false, false) or 0) < wanted
 end
 
+--[[
+    The grocery list's length and how many rows are short at all, Buy or not,
+    in one pass and without building either list: the window's status line asks
+    on every redraw and every bag change while it is open. Counts by the same
+    rules as ns.BuildGroceryList and ns.IsRestockItemShort, so short is
+    ns.BuildRestockShortfallList's length.
+]]
+function ns.CountRestockOrders(restockList)
+	local orders, short = 0, 0
+	for _, record in pairs(restockList) do
+		if ns.IsRestockItemShort(record) then
+			short = short + 1
+			if record.buyFromMerchant == nil or record.buyFromMerchant then
+				orders = orders + 1
+			end
+		end
+	end
+	return orders, short
+end
+
 local function UpdatePurchaseOrdersWithCraftingReagents(purchaseOrders, reagentID, toBuy)
 	if not purchaseOrders[reagentID] then
 		purchaseOrders[reagentID] = NewPurchaseOrder(toBuy, reagentID)
@@ -185,10 +231,14 @@ local function UpdatePurchaseOrdersWithCraftingReagents(purchaseOrders, reagentI
 	end
 end
 
--- The item a merchant slot sells, read off its link; nil until the client has resolved the slot.
+--[[
+    The item a merchant slot sells, and its link. The ID is read straight off the slot where the client
+    can, since a slot's link is nil until the client has resolved its item; the link can still be nil.
+]]
 local function MerchantSlotItemID(index)
 	local link = GetMerchantItemLink(index)
-	return link and tonumber(link:match("item:(%d+)")), link
+	local itemID = ns.GetMerchantItemID(index)
+	return itemID or (link and tonumber(link:match("item:(%d+)"))), link
 end
 
 --------------------------------------------------------------------------------
@@ -265,10 +315,9 @@ end
     A merchant can list one item in more than one slot, and orders are keyed by
     itemID, so every such slot reads the same order. Each slot therefore
     buys from remaining, not from the order's whole amount, or a second slot
-    would buy the order again. Whether an order was filled is decided once,
-    after the last slot (ns.RestockFromMerchant): the order is the only place
-    that knows what was asked for and what arrived, and bag counts cannot
-    settle it, since they do not update until BAG_UPDATE.
+    would buy the order again. Whether an order was filled is decided once
+    its buys have landed (ns.AwaitMerchantRun), from what reached the bags:
+    bag counts do not update until the server answers, after the whole run.
 
     budget is the run's money and bag space (ns.RestockFromMerchant), spent down
     chunk by chunk: a chunk the player cannot pay for or carry is never sent, so
@@ -292,9 +341,22 @@ local function PurchaseMerchantItem(i, purchaseOrders, budget)
 	local unitsOrdered = 0
 
 	if buyItem then
-		-- The cached record can lag the link, so fall back to single-unit buys, which BuyMerchantItem accepts for anything.
-		local itemInfo = ns.GetItemData(itemLink)
+		--[[
+		    The cached record can lag the link. Until it arrives, the merchant slot's own
+		    stack size stands in, with a bare record so bag space still counts room in
+		    partial stacks; failing both, single-unit buys, which BuyMerchantItem accepts
+		    for anything.
+		]]
+		local itemInfo = ns.GetItemData(itemLink or itemID)
+		local slotMaxStack = GetMerchantItemMaxStack(i)
+		if not itemInfo and slotMaxStack and slotMaxStack > 0 then
+			itemInfo = { itemID = itemID, itemStackCount = slotMaxStack }
+		end
 		local stackCount = itemInfo and itemInfo.itemStackCount or 1
+		-- One call buys at most what the slot itself allows, which can be less than the item's stack.
+		if slotMaxStack and slotMaxStack > 0 then
+			stackCount = math.min(stackCount, slotMaxStack)
+		end
 		if stackCount < 1 then
 			stackCount = 1
 		end
@@ -353,10 +415,16 @@ local function PurchaseMerchantItem(i, purchaseOrders, budget)
 				end
 				BuyMerchantItem(i, chunk)
 				budget.money = budget.money - cost
+				buyItem.spent = buyItem.spent + cost
 				unitsOrdered = unitsOrdered + chunk
 			end
 		end
 
+		-- The summary lists items in the order the vendor sold them.
+		if unitsOrdered > 0 and not buyItem.sequence then
+			budget.sequence = (budget.sequence or 0) + 1
+			buyItem.sequence = budget.sequence
+		end
 		buyItem.remaining = math.max(0, buyItem.remaining - unitsOrdered)
 		buyItem.bought = buyItem.bought + unitsOrdered
 	end
@@ -365,14 +433,18 @@ end
 --[[
     One vendor's worth of an item to buy. Transient: a purchase order lives for
     the length of one merchant visit and is never saved. remaining is what it
-    still owes as its slots are bought, and bought is what they delivered.
+    still owes as its slots are bought, bought is what the run sent for and
+    spent what that cost; startCount is what the bags held before, so what
+    actually arrived is read against it once the server has answered.
 ]]
 function NewPurchaseOrder(amount, itemID)
 	return {
 		amount = amount,
 		remaining = amount,
 		bought = 0,
+		spent = 0,
 		itemID = itemID,
+		startCount = C_Item.GetItemCount(itemID, false, false) or 0,
 	}
 end
 
@@ -387,6 +459,9 @@ function ns.RestockFromMerchant()
 	end
 
 	lastTimeRestocked = GetTime()
+
+	-- A run still waiting on its buys reports now, so its counts aren't read against this run's.
+	ns.ReportPendingMerchantRun()
 
 	if settings.autoOpenAtMerchant then
 		ns.ShowRestockWindowForVisit()
@@ -431,19 +506,18 @@ function ns.RestockFromMerchant()
 	    out. That is what keeps the run from ordering what the player cannot pay for or
 	    carry, and then counting it as bought.
 	]]
-	local budget = { money = GetMoney(), space = ns.NewBagSpace(ns.restockPlayerBags) }
+	local startingMoney = GetMoney()
+	local budget = { money = startingMoney, space = ns.NewBagSpace(ns.restockPlayerBags) }
 
 	--[[
 	    The Gold Reserve comes off the top, so the run can spend only what sits
 	    above it, at every level. A purse already at or below the reserve leaves
 	    nothing, which pauses buying at every vendor until the player is richer, while the bank
-	    restock, which costs nothing, carries on. Either way the shortfall reads
-	    as running out of gold, so one chat line covers the reserve and the
-	    empty purse alike.
+	    restock, which costs nothing, carries on.
 	]]
+	local reserveCopper = (settings.goldReserveAmount or 0) * COPPER_PER_GOLD
 	if settings.goldReserve then
-		local reserve = (settings.goldReserveAmount or 0) * COPPER_PER_GOLD
-		budget.money = math.max(0, budget.money - reserve)
+		budget.money = math.max(0, budget.money - reserveCopper)
 	end
 
 	-- Loop through vendor items
@@ -451,64 +525,12 @@ function ns.RestockFromMerchant()
 		PurchaseMerchantItem(i, purchaseOrders, budget)
 	end
 
-	--[[
-	    Each order counts once, however many slots it bought from. The > 0 half
-	    matters for a zero-amount order, which both the crafting-reagent path and a
-	    fully stocked Extra row can create: nothing bought must never read as an
-	    order filled. An Extra row that did clear a slot passes on the same test,
-	    since anything at all covers a zero target.
-	]]
-	local ordersFilled = 0
-	local ordersPartlyFilled = 0
-	for _, order in pairs(purchaseOrders) do
-		if order.bought > 0 then
-			if order.bought >= order.amount then
-				ordersFilled = ordersFilled + 1
-			else
-				ordersPartlyFilled = ordersPartlyFilled + 1
-			end
-		end
-	end
-
-	--[[
-	    Report what happened, and nothing more. Anything this vendor did not stock
-	    is still outstanding, but the mini-map's Restocker Report already says so --
-	    the chat line covers the event, the tooltip covers the outstanding state,
-	    and neither repeats the other.
-
-	    Filled and partly filled are counted apart and printed apart, so a mixed run
-	    needs no combined string and a clean one never mentions partials. Both are
-	    silent at zero, which keeps a vendor that stocked nothing on our list quiet.
-	]]
-	if ordersFilled == 1 then
-		ns.PrintMessage(L["RESTOCKER_RESTOCKED_ONE"])
-	elseif ordersFilled > 1 then
-		ns.PrintMessage(string.format(L["RESTOCKER_RESTOCKED_MANY"], ordersFilled))
-	end
-
-	if ordersPartlyFilled == 1 then
-		ns.PrintMessage(L["RESTOCKER_RESTOCKED_PARTIAL_ONE"])
-	elseif ordersPartlyFilled > 1 then
-		ns.PrintMessage(string.format(L["RESTOCKER_RESTOCKED_PARTIAL_MANY"], ordersPartlyFilled))
-	end
-
-	--[[
-	    Silent unless gold actually turned a chunk away, so a vendor that stocks
-	    nothing on the list says nothing however poor the player is. With the
-	    Gold Reserve on, the line goes on to say buying waits on the reserve,
-	    naming it, so a player who forgot setting it knows why the vendor was
-	    skipped.
-	]]
-	if budget.outOfGold then
-		if settings.goldReserve then
-			local reserve = (settings.goldReserveAmount or 0) .. ns.GOLD_ICON
-			ns.PrintMessage(string.format(L["RESTOCKER_OUT_OF_GOLD_RESERVE"], reserve))
-		else
-			ns.PrintMessage(L["RESTOCKER_OUT_OF_GOLD"])
-		end
-	end
-
-	if budget.outOfSpace then
-		ns.PrintMessage(L["RESTOCKER_BAGS_FULL_PARTIAL"])
-	end
+	ns.AwaitMerchantRun({
+		orders = purchaseOrders,
+		outOfGold = budget.outOfGold,
+		outOfSpace = budget.outOfSpace,
+		settings = settings,
+		startingMoney = startingMoney,
+		waiters = {},
+	})
 end

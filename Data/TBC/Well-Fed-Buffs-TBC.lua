@@ -36,13 +36,14 @@ ns.WELL_FED_ICON_IDS = {
 How We Got the Data
 
 Last Validated
-	2026-10-23, TBC Anniversary 2.5.6.70006
+	2026-12-10, wago.tools, TBC Anniversary 2.5.6.71321
 
 Notes
 	- ns.WELL_FED_BUFF_IDS lists food buffs Features/Scanner-Auras.lua must count as Well Fed although they aren't named "Well Fed" or show another icon, so the buff-food check doesn't nag a player who already has one.
 	- ns.WELL_FED_ICON_IDS lists the icons Well Fed buffs show (136000, and 133943 for the reworked foods), matched on the aura's icon when its spell ID is in no table.
 	- Fizzy Energy Drink's buff (29040) shows icon 132489, which no icon entry matches, so it is listed by ID.
 	- The Brewfest drinks apply a separate buff named "Well Fed" (with quotes) on icon 133696, which "Completely Hammered" also uses, so they are listed by ID rather than matched by icon.
+	- Checked on this build against every buff a row of ns.FOOD_AND_WATER leaves (its use spell's triggered auras): each one either shows icon 136000 or 133943 or is listed here.
 
 SQL (CMaNGOS)
 	TODO: Add SQL Query
@@ -51,10 +52,10 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/SpellName?build=2.5.6.70006
-	https://wago.tools/db2/SpellMisc?build=2.5.6.70006
-	https://wago.tools/db2/SpellEffect?build=2.5.6.70006
-	https://wago.tools/db2/ItemEffect?build=2.5.6.70006
+	https://wago.tools/db2/SpellName?build=2.5.6.71321
+	https://wago.tools/db2/SpellMisc?build=2.5.6.71321
+	https://wago.tools/db2/SpellEffect?build=2.5.6.71321
+	https://wago.tools/db2/ItemEffect?build=2.5.6.71321
 
 QuestieDB
 	None.

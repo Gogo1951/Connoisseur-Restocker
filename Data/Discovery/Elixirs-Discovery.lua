@@ -30,7 +30,7 @@ ns.ELIXIR_BUFF_IDS = {
 	[10692] = true, -- Cerebral Cortex Compound
 	[15231] = true, -- Crystal Force
 	[15233] = true, -- Crystal Ward
-	[11328] = true, -- Deprecated Alchemy Elixir Template
+	[11328] = true, -- Elixir of Agility
 	[17537] = true, -- Elixir of Brute Force
 	[3220] = true, -- Elixir of Defense
 	[11406] = true, -- Elixir of Demonslaying
@@ -92,7 +92,7 @@ ns.ELIXIR_BUFF_IDS = {
 How We Got the Data
 
 Last Validated
-	2026-10-16, Season of Discovery 1.15.9.70003
+	2026-12-10, wago.tools, Season of Discovery 1.15.9.71313
 
 Notes
 	- What counts as being flasked, for the Readiness Report's Flask or 2x Elixirs check (Features/Readiness-Report-Probes.lua): a flask, OR two different elixirs. Two different elixirs is the whole test, and it is enough because the client enforces the rest: from TBC on, a character may carry one battle and one guardian elixir at a time, so any two elixir auras up together are already one of each. Nothing here needs to know which kind an elixir is, which is why neither table carries that column; it can't be read off an aura at runtime.
@@ -101,6 +101,8 @@ Notes
 	- Flasks are masks 3, 7 and 11 (plain, Unstable, Shattrath), unioned with the flask items the item pass found. The union errs toward silence on purpose: an ID here that isn't really a flask only keeps the report quiet, while a missing one nags a player who IS flasked, the failure that gets a switch turned off for good.
 	- Season of Discovery's own flasks and elixirs (the Nightmare and Old Gods flasks, the Atal'ai Mojos, the Honey Badger, Mage-Lord and Ironside elixirs, Lesser Arcane Elixir), plus Flask of Petrification and the three Permanent Zanza buffs, came from the Classic Era tables on wago.tools (build 1.15.9.70003): each is the use spell of an item in the elixir spell category (79). They await the next Season of Discovery Validate Data run. The Mojos, like the Zanza buffs, allow one of their kind at a time.
 	- Elixir of Alacrity (1213922, run speed only) and the two Draughts of the Sands (1217084, 1218485, damage against creatures in four zones) share that category but are left out: neither is a stat elixir the Flask or 2x Elixirs check is about.
+	- Buff 11328 is the Elixir of Agility's (8949). This client names the spell Agility, so its row is named by the item, like the rest.
+	- Rechecked on this build: the other items in the elixir spell category are utility elixirs (Water Breathing, Detect Undead, Dream Vision and the like), Naxxramas and quest items, deprecated or placeholder items, and the three left out above; none raises a stat, so none is added.
 
 SQL (CMaNGOS)
 	Database not recorded.
@@ -114,12 +116,12 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/Item?build=1.15.9.70003
-	https://wago.tools/db2/ItemSparse?build=1.15.9.70003
-	https://wago.tools/db2/ItemEffect?build=1.15.9.70003
-	https://wago.tools/db2/Spell?build=1.15.9.70003
-	https://wago.tools/db2/SpellEffect?build=1.15.9.70003
-	https://wago.tools/db2/SpellMisc?build=1.15.9.70003
-	https://wago.tools/db2/SpellDuration?build=1.15.9.70003
-	https://wago.tools/db2/SpellCategories?build=1.15.9.70003
+	https://wago.tools/db2/ItemSparse?build=1.15.9.71313
+	https://wago.tools/db2/ItemEffect?build=1.15.9.71313
+	https://wago.tools/db2/SpellName?build=1.15.9.71313
+	https://wago.tools/db2/Spell?build=1.15.9.71313
+	https://wago.tools/db2/SpellEffect?build=1.15.9.71313
+
+QuestieDB
+	None.
 ]]

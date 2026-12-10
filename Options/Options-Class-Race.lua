@@ -30,6 +30,11 @@ local function NoCannibalizeDrinking()
 	return not ns.CANNIBALIZE_RESTORES_MANA
 end
 
+-- Rapid Regeneration is the Troll racial on WoW Forever only, so the Troll section shows there alone.
+local function NoRapidRegeneration()
+	return not ns.RAPID_REGENERATION_SPELL_ID
+end
+
 --------------------------------------------------------------------------------
 -- Shared Widget Factories
 --------------------------------------------------------------------------------
@@ -111,10 +116,11 @@ end
 
 --[[
     The macro options that belong to one class or race, nested under Macros
-    (Options/Options.lua): the Druid, Rogue, Forsaken and Night Elf sections,
-    alphabetical within class and within race. Every character sees every
-    section, the maintainer's choice, so nothing here is gated on the
-    character playing; the only gate is a flavor one (Cannibalize drinking).
+    (Options/Options.lua): the Druid, Rogue, Forsaken, Night Elf and Troll
+    sections, alphabetical within class and within race. Every character sees
+    every section, the maintainer's choice, so nothing here is gated on the
+    character playing; the only gates are flavor ones (Cannibalize drinking,
+    and the Troll section, which only WoW Forever has).
 
     Order values are spaced blocks so a section can be reordered or extended
     without renumbering its neighbors. Registered as this builder function
@@ -124,6 +130,7 @@ end
 ]]
 
 function ns.BuildClassRaceOptions()
+	local trollName = ns.TROLL_RACE_ID and C_CreatureInfo.GetRaceInfo(ns.TROLL_RACE_ID).raceName or ""
 	local args = {
 		descIntro = Desc(L["OPTIONS_CLASS_RACE_DESCRIPTION"], 1),
 		spaceIntro = Spacer(2),
@@ -244,6 +251,37 @@ function ns.BuildClassRaceOptions()
 			L["OPTIONS_STEALTH_EATING"],
 			SpellDescription("OPTIONS_STEALTH_EATING_SPELL_DESCRIPTION", ns.SHADOWMELD_SPELL_ID),
 			56
+		),
+
+		-- Trolls -- Rapid Regeneration in the Food and Bandage macros, on WoW Forever only.
+		spaceTroll0 = Spacer(60, NoRapidRegeneration),
+		headerTroll = Header(L["OPTIONS_RACE_HEADER_FORMAT"]:format(trollName), 61, NoRapidRegeneration),
+		spaceTroll1 = Spacer(62, NoRapidRegeneration),
+		descRapidRegeneration = {
+			type = "description",
+			name = function()
+				return GetColor("BODY")
+					.. SpellDescription("OPTIONS_RAPID_REGENERATION_DESCRIPTION", ns.RAPID_REGENERATION_SPELL_ID)()
+					.. "|r"
+			end,
+			fontSize = "medium",
+			order = 63,
+			hidden = NoRapidRegeneration,
+		},
+		spaceTroll2 = Spacer(64, NoRapidRegeneration),
+		toggleRapidRegenerationEating = MacroSettingToggle(
+			"enableRapidRegenerationEating",
+			SpellDescription("OPTIONS_RAPID_REGENERATION_EATING", ns.RAPID_REGENERATION_SPELL_ID),
+			SpellDescription("OPTIONS_RAPID_REGENERATION_EATING_DESCRIPTION", ns.RAPID_REGENERATION_SPELL_ID),
+			65,
+			NoRapidRegeneration
+		),
+		toggleRapidRegenerationBandage = MacroSettingToggle(
+			"enableRapidRegenerationBandage",
+			SpellDescription("OPTIONS_RAPID_REGENERATION_BANDAGE", ns.RAPID_REGENERATION_SPELL_ID),
+			SpellDescription("OPTIONS_RAPID_REGENERATION_BANDAGE_DESCRIPTION", ns.RAPID_REGENERATION_SPELL_ID),
+			66,
+			NoRapidRegeneration
 		),
 	}
 

@@ -29,11 +29,9 @@ ns.MEND_PET_SPELL_ID = 136
 ns.REVIVE_PET_SPELL_ID = 982
 
 -- Well Fed Buff
--- A "Well Fed" food buff, read for the buff's name; it is named Well Fed in every locale on every client.
 ns.WELL_FED_SPELL_ID = 19705
 
 -- Mana Runes
--- The two runes the Mana Gem panel names, read for their names.
 ns.DEMONIC_RUNE_ITEM_ID = 12662
 ns.DARK_RUNE_ITEM_ID = 20520
 
@@ -45,20 +43,18 @@ ns.PET_BUFF_FOODS = {
 }
 
 -- Professions
--- The profession skill lines the usability gates read ranks from. Each is found
--- in the skill list by the name the client gives its ID.
 ns.FIRST_AID_SKILL_LINE_ID = 129
 ns.ALCHEMY_SKILL_LINE_ID = 171
 ns.ENGINEERING_SKILL_LINE_ID = 202
 
--- The Engineering specialization Diagnostics checks the player for.
+-- Engineering Specialization
 ns.GOBLIN_ENGINEER_SPELL_ID = 20222
 
 --[[
 How We Got the Data
 
 Last Validated
-	2026-10-23, TBC Anniversary 2.5.6.70006
+	2026-12-10, wago.tools, TBC Anniversary 2.5.6.71321
 
 Notes
 	- Single spell, item, race and skill-line IDs the feature code reads by name, grouped by use. The client supplies every name the player sees from these IDs.
@@ -76,8 +72,15 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/SpellName?build=2.5.6.70006
-	https://wago.tools/db2/ItemSparse?build=2.5.6.70006
+	https://wago.tools/db2/SpellName?build=2.5.6.71321
+	https://wago.tools/db2/Spell?build=2.5.6.71321
+	https://wago.tools/db2/SpellEffect?build=2.5.6.71321
+	https://wago.tools/db2/Item?build=2.5.6.71321
+	https://wago.tools/db2/ItemSparse?build=2.5.6.71321
+	https://wago.tools/db2/ItemEffect?build=2.5.6.71321
+	https://wago.tools/db2/SkillLine?build=2.5.6.71321
+	https://wago.tools/db2/ChrRaces?build=2.5.6.71321
+	https://wago.tools/db2/CreatureType?build=2.5.6.71321
 
 QuestieDB
 	None.

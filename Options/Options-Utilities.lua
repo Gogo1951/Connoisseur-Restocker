@@ -89,68 +89,179 @@ function ns.OptionsRowLabel(text, order, width)
 end
 
 --------------------------------------------------------------------------------
+-- Sub-Option Rows
+--------------------------------------------------------------------------------
+
+--[[
+    A sub-option is a control that only means anything while the toggle above it
+    is on. A toggle's one dropdown shares its toggle's line instead (the Options
+    Layout Grid in Data/Data.lua). What takes this row is a dependent checkbox
+    with no line to share, such as the Restock reminder's Play Sound, and each
+    setting of a toggle that has more than one, such as Buff Food's level
+    filter and its group checkboxes. Either is marked two ways at once.
+
+    The row leads with a blank indent cell, which moves the checkbox itself.
+    Padding the label instead would indent only the caption -- AceConfig pins a
+    checkbox at the left edge of its own widget -- leaving the box lined up with
+    its parent's and the words drifting away from it.
+
+    ns.OptionsSubLabel then colors the caption HELP silver against the parent's white, so
+    the row reads as subordinate rather than merely shifted.
+
+    The whole row is wrapped in an inline group with no name, which AceConfig
+    renders as a bare SimpleGroup -- no border, no title, no padding -- at
+    "fill" width. That wrapper is load-bearing, not decoration. Laid out flat,
+    the indent and its control are just two more widgets in the panel's flow,
+    kept together only by their widths happening to fill the line; the pair
+    after them then packs onto whatever space is left and its indent stops
+    indenting anything. A fill widget always gets a line to itself, so one group
+    per sub-option pins one row per sub-option no matter what the pane is doing.
+
+    Inside the group the controls need slack rather than an exact fit: a row
+    summing to the full pane width sits on the wrap boundary, where a pass that
+    measures a control before its width is applied tips the control onto its own
+    line and strands the indent above it.
+
+    Hiding belongs on the group, never on the controls inside it -- hiding only
+    the control would leave its indent cell behind as a blank line.
+]]
+function ns.OptionsSubRow(order, hidden, controls)
+	local args = {
+		indent = {
+			type = "description",
+			name = " ",
+			width = ns.OPTIONS_SUB_INDENT_WIDTH,
+			order = 1,
+		},
+	}
+
+	for index, control in ipairs(controls) do
+		control.order = index + 1
+		args["control" .. index] = control
+	end
+
+	return {
+		type = "group",
+		name = "",
+		inline = true,
+		order = order,
+		hidden = hidden,
+		args = args,
+	}
+end
+
+function ns.OptionsSubLabel(text)
+	return GetColor("HELP") .. text .. "|r"
+end
+
+--------------------------------------------------------------------------------
 -- Feature Switches
 --------------------------------------------------------------------------------
 
 --[[
-    Each feature's master switch, drawn twice: in the General panel's Features
-    section and on the feature's own panel. Both copies come from here and
-    share one setter, and a change repaints both panels, so neither shows a
-    stale box.
+    Every feature's on/off switch, the one list the mini-map menu and the
+    options panels both build from (Style Guide → MINIMAP MENU → Features
+    Mirror), in the menu's order: its blocks first, then More Features. Each
+    record:
+
+      key              the name the panels ask for it by (ns.OptionsFeatureSwitch)
+      store, setting   where the switch lives: ns.db[store][setting]
+      name             the feature's name key (the menu's title or row)
+      caption, desc    the Enable switch's caption and tooltip keys; none for
+                       a menu block with no Features switch of its own
+      block            true for a feature players flip mid-session
+      apply(value)     optional: writes the value and its side effects; default writes it
+
+    Buff Food & Scrolls is two profile switches the menu flips as one pair;
+    each keeps its own switch and When to Use on the Macros page.
 ]]
-local FEATURE_SWITCHES = {
-	Macros = {
-		key = "macrosEnabled",
-		name = "OPTIONS_MACROS_ENABLE",
+ns.FEATURES = {
+	{
+		key = "BuffFoodScrolls",
+		store = "profile",
+		setting = "useBuffFood",
+		name = "MINIMAP_BUFF_FOOD_SCROLLS",
+		block = true,
+		apply = function(value)
+			ns.ToggleMacroSetting("useBuffFood", value)
+			ns.ToggleMacroSetting("useScrolls", value)
+		end,
+	},
+	{
+		key = "Restocker",
+		store = "global",
+		setting = "restockerEnabled",
+		name = "TAB_RESTOCKER",
+		caption = "OPTIONS_RESTOCKER_ENABLE",
+		desc = "OPTIONS_RESTOCKER_ENABLE_DESCRIPTION",
+		block = true,
+		apply = function(value)
+			ns.SetRestockerEnabled(value)
+		end,
+	},
+	{
+		key = "Macros",
+		store = "global",
+		setting = "macrosEnabled",
+		name = "TAB_MACROS",
+		caption = "OPTIONS_MACROS_ENABLE",
 		desc = "OPTIONS_MACROS_ENABLE_DESCRIPTION",
-		registry = "Macros",
-		set = function(value)
+		apply = function(value)
 			ns.SetMacrosEnabled(value)
 		end,
 	},
-	Restocker = {
-		key = "restockerEnabled",
-		name = "OPTIONS_RESTOCKER_ENABLE",
-		desc = "OPTIONS_RESTOCKER_ENABLE_DESCRIPTION",
-		registry = "Restocker",
-		set = function(value)
-			ns.SetRestockerEnabled(value)
-			ns.UpdateMinimapIcon()
-		end,
-	},
-	ReadinessReport = {
-		key = "readinessReportEnabled",
-		name = "OPTIONS_READINESS_ENABLE",
+	{
+		key = "ReadinessReport",
+		store = "global",
+		setting = "readinessReportEnabled",
+		name = "TAB_READINESS_REPORT",
+		caption = "OPTIONS_READINESS_ENABLE",
 		desc = "OPTIONS_READINESS_ENABLE_DESCRIPTION",
-		registry = "ReadinessReport",
 	},
-	InventoryReport = {
-		key = "inventoryReport",
-		name = "OPTIONS_INVENTORY_REPORT",
+	{
+		key = "InventoryReport",
+		store = "global",
+		setting = "inventoryReport",
+		name = "INVENTORY_REPORT_TITLE",
+		caption = "OPTIONS_INVENTORY_REPORT",
 		desc = "OPTIONS_INVENTORY_REPORT_DESCRIPTION",
-		registry = "Restocker",
 	},
 }
 
-function ns.OptionsFeatureSwitch(feature, order, width)
-	local switch = FEATURE_SWITCHES[feature]
+-- An unknown key is a caller typo, so it errors.
+function ns.FindFeature(key)
+	for _, feature in ipairs(ns.FEATURES) do
+		if feature.key == key then
+			return feature
+		end
+	end
+	error("no ns.FEATURES entry for " .. tostring(key), 2)
+end
+
+--[[
+    A feature's master switch, drawn twice: in the General panel's Features
+    section and on the feature's own panel. Both copies share the record's
+    setter, and every change ends in ns.RefreshSettings, so no panel or menu
+    shows a stale state.
+]]
+function ns.OptionsFeatureSwitch(key, order, width)
+	local feature = ns.FindFeature(key)
 	return {
 		type = "toggle",
-		name = L[switch.name],
-		desc = L[switch.desc],
+		name = L[feature.caption],
+		desc = L[feature.desc],
 		order = order,
 		width = width or "full",
 		get = function()
-			return ns.db and ns.db.global[switch.key]
+			return ns.db and ns.db[feature.store][feature.setting]
 		end,
 		set = function(_, value)
-			if switch.set then
-				switch.set(value)
+			if feature.apply then
+				feature.apply(value)
 			else
-				ns.db.global[switch.key] = value
+				ns.db[feature.store][feature.setting] = value
 			end
-			AceConfigRegistry:NotifyChange(ns.OPTIONS_REGISTRY.General)
-			AceConfigRegistry:NotifyChange(ns.OPTIONS_REGISTRY[switch.registry])
+			ns.RefreshSettings()
 		end,
 	}
 end
@@ -160,20 +271,88 @@ end
 --------------------------------------------------------------------------------
 
 --[[
-    When-to-use mode labels, by group or by level, shared by every mode
-    dropdown: Buff Food, Scroll Buffs, Pet Food Buffs, and Use Conjured Food &
-    Water First. Every dropdown offers all six in this order, none trimmed per
-    feature even where one reads oddly, and one choice is one condition:
-    group and level never combine.
+    The level filter's labels, shared by every consumable's When to Use
+    (Buff Food, Scroll Buffs, Pet Food Buffs, and Use Conjured Food & Water
+    First), offered in ns.LEVEL_FILTER_ORDER. Each reads as a state on its own,
+    since the mini-map menu shows one in place of On while it is what
+    holds a switch back.
 ]]
-ns.MODE_VALUES = {
-	always = L["MODE_ALWAYS"],
-	solo = L["MODE_SOLO"],
-	party = L["MODE_PARTY"],
-	raid = L["MODE_RAID"],
-	leveling = L["MODE_LEVELING"],
-	maxlevel = L["MODE_MAX_LEVEL"],
+ns.LEVEL_FILTER_VALUES = {
+	any = L["LEVEL_FILTER_ANY"],
+	leveling = L["LEVEL_FILTER_LEVELING"],
+	maxlevel = L["LEVEL_FILTER_MAX_LEVEL"],
 }
+
+--------------------------------------------------------------------------------
+-- Group Context Checkboxes
+--------------------------------------------------------------------------------
+
+--[[
+    The one control for when a feature acts by group: a checkbox per group
+    context, always Solo, Party, Raid, Battleground (ns.GROUP_CONTEXTS), with
+    the same labels and hover text on every panel. `getTable` returns the
+    setting's { solo, party, raid, battleground } table; `onChange` runs after
+    a tick changes. The four sit in one sub-option row.
+]]
+
+-- Wide enough for the longest label (Battleground) in every locale, with slack under the row.
+local GROUP_CONTEXT_TOGGLE_WIDTH = 0.75
+
+local function GroupContextToggle(context, order, getTable, onChange)
+	local key = context:upper()
+	return {
+		type = "toggle",
+		name = L["GROUP_CONTEXT_" .. key],
+		desc = L["GROUP_CONTEXT_" .. key .. "_DESCRIPTION"],
+		width = GROUP_CONTEXT_TOGGLE_WIDTH,
+		order = order,
+		get = function()
+			return ns.IsGroupContextOn(getTable(), context)
+		end,
+		set = function(_, value)
+			getTable()[context] = value
+			onChange()
+		end,
+	}
+end
+
+function ns.OptionsGroupContextRow(order, hidden, getTable, onChange)
+	local toggles = {}
+	for index, context in ipairs(ns.GROUP_CONTEXTS) do
+		toggles[index] = GroupContextToggle(context, index, getTable, onChange)
+	end
+	return ns.OptionsSubRow(order, hidden, toggles)
+end
+
+-- Whether a group context table has no box ticked, so the feature it gates never acts.
+local function NoGroupContextTicked(showIn)
+	for _, context in ipairs(ns.GROUP_CONTEXTS) do
+		if ns.IsGroupContextOn(showIn, context) then
+			return false
+		end
+	end
+	return true
+end
+
+--[[
+    The warning under a set of group context checkboxes with none ticked: the
+    feature they gate never acts, and the line says so in red. `text` is the
+    feature's own sentence; it hides while any box is ticked or `hidden` holds.
+]]
+function ns.OptionsGroupContextNone(text, order, getTable, hidden)
+	return {
+		type = "description",
+		name = GetColor("OFF") .. text .. "|r",
+		fontSize = "medium",
+		order = order,
+		hidden = function()
+			if hidden and hidden() then
+				return true
+			end
+			return not NoGroupContextTicked(getTable())
+		end,
+	}
+end
 
 --------------------------------------------------------------------------------
 -- Item Cache Warming

@@ -105,7 +105,7 @@ ns.ELIXIR_BUFF_IDS = {
 How We Got the Data
 
 Last Validated
-	2026-10-16, WoW Forever 1.60.1.70450
+	2026-12-10, wago.tools, WoW Forever 1.60.1.71346
 
 Notes
 	- What counts as being flasked, for the Readiness Report's Flask or 2x Elixirs check (Features/Readiness-Report-Probes.lua): a flask, OR two different elixirs. Two different elixirs is the whole test, and it is enough because the client enforces the rest: from TBC on, a character may carry one battle and one guardian elixir at a time, so any two elixir auras up together are already one of each. Nothing here needs to know which kind an elixir is, which is why neither table carries that column; it can't be read off an aura at runtime.
@@ -114,6 +114,8 @@ Notes
 	- Flasks are masks 3, 7 and 11 (plain, Unstable, Shattrath), unioned with the flask items the item pass found. The union errs toward silence on purpose: an ID here that isn't really a flask only keeps the report quiet, while a missing one nags a player who IS flasked, the failure that gets a switch turned off for good.
 	- The buffs of WoW Forever's own elixirs and flasks (IDs above 1240000) are each item's use spell in this client's tables on wago.tools. Flask of Petrification (17624) is here because this client's text for it says only one flask works at a time. Elixir of Greater Firepower became Elixir of Holy Power (buff 1310077) on this client.
 	- Lesser Arcane Elixir (217398) is left out: it is a Season of Discovery item this client also knows.
+	- The Elixir of Endless line (289082 to 289087, 289321, 289329, 289334) is left out as likely unobtainable: level-1 items with stacking percentage buffs, in an ID block beside level-1 copies of Thunderfury and Sulfuras, with no source in QuestieDB's Forever items and no spell in this client's tables that creates them.
+	- Potion of Predatory Senses (250327) and Revealing Draught (250326) are left out: like Catseye Draught they are utility draughts (stealth detection, hidden gathering nodes), not battle or guardian elixirs.
 	- Season of Discovery items are left out even though this client knows many of their IDs (any ID of 200000 or more that the Classic Era tables also hold): they live only in Data/Discovery/. Where a table would otherwise pick one up, a deliberately-absent line in the table says so.
 
 SQL (CMaNGOS)
@@ -128,16 +130,17 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/Item?build=1.60.1.70450
-	https://wago.tools/db2/ItemSparse?build=1.60.1.70450
-	https://wago.tools/db2/ItemEffect?build=1.60.1.70450
-	https://wago.tools/db2/ItemXItemEffect?build=1.60.1.70450
-	https://wago.tools/db2/Spell?build=1.60.1.70450
-	https://wago.tools/db2/SpellEffect?build=1.60.1.70450
-	https://wago.tools/db2/SpellMisc?build=1.60.1.70450
-	https://wago.tools/db2/SpellDuration?build=1.60.1.70450
-	https://wago.tools/db2/SpellCategories?build=1.60.1.70450
+	https://wago.tools/db2/Item?build=1.60.1.71346
+	https://wago.tools/db2/ItemSparse?build=1.60.1.71346
+	https://wago.tools/db2/ItemEffect?build=1.60.1.71346
+	https://wago.tools/db2/ItemXItemEffect?build=1.60.1.71346
+	https://wago.tools/db2/SpellName?build=1.60.1.71346
+	https://wago.tools/db2/Spell?build=1.60.1.71346
+	https://wago.tools/db2/SpellEffect?build=1.60.1.71346
+	https://wago.tools/db2/SpellMisc?build=1.60.1.71346
+	https://wago.tools/db2/SpellDuration?build=1.60.1.71346
+	https://wago.tools/db2/SpellCategories?build=1.60.1.71346
 
 QuestieDB
-	None.
+	https://raw.githubusercontent.com/Questie/QuestieDB/master/src/corrections/Forever/generated/foreverBaseItem.lua
 ]]

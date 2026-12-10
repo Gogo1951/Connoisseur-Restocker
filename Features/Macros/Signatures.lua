@@ -38,8 +38,8 @@ ns.HasFriendlyPlayerTarget = HasFriendlyPlayerTarget
     other firehoses.
 
     GROUP_ROSTER_UPDATE fires on every raid roster change, yet the only group
-    state a written body reads is whether the player is grouped and whether that
-    group is a raid (the group-restricted modes, ns.IsModeActive). Hunters'
+    state a written body reads is the group context (ns.GetGroupContext, behind
+    every When to Use's checkboxes in ns.IsUseWhenActive). Hunters'
     QUEST_LOG_UPDATE fires on every objective tick and is diffed by
     ns.PetFoodQuestsChanged in Tools-Hunters-Pet-Food.lua.
 
@@ -51,12 +51,21 @@ ns.HasFriendlyPlayerTarget = HasFriendlyPlayerTarget
     it errors. While C_Secrets says the comparison is off, the self reading
     keeps its last value, so a restricted read counts as unchanged, never as a
     flip. The creature-type reading does the same when the client hides it.
+    When the whole target identity is hidden (Forever, in combat), nothing is
+    read and the readings are owed: ns.RereadTargetIfPending takes them once
+    combat ends, so a target changed mid-fight still counts after it.
 ]]
 local lastTargetFriendly, lastTargetIsSelf, lastTargetLevel, lastTargetCannibalizable
-local lastInGroup, lastInRaid
+local lastGroupContext
+local targetReadPending = false
 
 -- Records this firing's target readings and reports whether any of the four moved.
 function ns.TargetSignatureChanged()
+	if C_Secrets.ShouldUnitIdentityBeSecret("target") then
+		targetReadPending = true
+		return false
+	end
+	targetReadPending = false
 	local isFriendly = HasFriendlyPlayerTarget() and true or false
 	local isSelf = lastTargetIsSelf
 	if C_Secrets.CanCompareUnitTokens("target", "player") then
@@ -80,15 +89,23 @@ function ns.TargetSignatureChanged()
 	return changed
 end
 
--- Records this firing's group readings and reports whether either moved.
+function ns.RereadTargetIfPending()
+	if not targetReadPending then
+		return false
+	end
+	return ns.TargetSignatureChanged()
+end
+
+-- Records this firing's group context and reports whether it moved.
 function ns.GroupSignatureChanged()
-	local inGroup, inRaid = IsInGroup(), IsInRaid()
-	local changed = inGroup ~= lastInGroup or inRaid ~= lastInRaid
-	lastInGroup, lastInRaid = inGroup, inRaid
+	local context = ns.GetGroupContext()
+	local changed = context ~= lastGroupContext
+	lastGroupContext = context
 	return changed
 end
 
 function ns.ResetTargetTracking()
 	lastTargetFriendly, lastTargetIsSelf, lastTargetLevel, lastTargetCannibalizable = nil, nil, nil, nil
-	lastInGroup, lastInRaid = nil, nil
+	lastGroupContext = nil
+	targetReadPending = false
 end

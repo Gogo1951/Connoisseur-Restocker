@@ -76,7 +76,8 @@ end
 --------------------------------------------------------------------------------
 
 --[[
-    Every Readiness Report setting back to what a fresh install ships with.
+    Every Readiness Report category and threshold back to what a fresh
+    install ships with. The report's own on/off switch is left as it is.
 
     A control of its own, because these settings are account-wide, and nothing
     else reaches that scope -- ns.db:ResetProfile() clears the active profile
@@ -96,6 +97,22 @@ end
     AceDB stays the only owner of that table.
 ]]
 local READINESS_KEY_PATTERN = "^readiness"
+-- The report's own on/off switch shares the prefix, and the reset leaves it alone.
+local MASTER_SWITCH_KEY = "readinessReportEnabled"
+
+-- Whether every category already holds its default, so Reset has nothing to do and grays out.
+local function ReadinessAtDefaults()
+	local defaults = ns.DATABASE_DEFAULTS and ns.DATABASE_DEFAULTS.global
+	if not (ns.db and defaults) then
+		return true
+	end
+	for key, value in pairs(defaults) do
+		if key ~= MASTER_SWITCH_KEY and key:find(READINESS_KEY_PATTERN) and ns.db.global[key] ~= value then
+			return false
+		end
+	end
+	return true
+end
 
 local function ResetReadinessSettings()
 	local defaults = ns.DATABASE_DEFAULTS and ns.DATABASE_DEFAULTS.global
@@ -104,7 +121,7 @@ local function ResetReadinessSettings()
 	end
 
 	for key, value in pairs(defaults) do
-		if key:find(READINESS_KEY_PATTERN) then
+		if key ~= MASTER_SWITCH_KEY and key:find(READINESS_KEY_PATTERN) then
 			ns.db.global[key] = value
 		end
 	end
@@ -154,7 +171,7 @@ end
 --[[
     A row's optional dropdown: which key it writes, its hover text, the choices
     and their order. It has no caption: it sits on its switch's line, and the
-    switch's label reads straight into it ("Damaged Gear Below 20%"). The key's
+    switch's label sits right before it ("Damaged Gear 20%"). The key's
     default comes from Data/Default-Settings.lua.
 ]]
 local EXPIRING_THRESHOLD = {
@@ -193,6 +210,7 @@ local SECTIONS = {
 	{
 		key = "Buffs",
 		title = "OPTIONS_READINESS_BUFFS_HEADER",
+		summary = "OPTIONS_READINESS_BUFFS_SUMMARY",
 		rows = {
 			{
 				key = "readinessFlask",
@@ -216,7 +234,7 @@ local SECTIONS = {
 			},
 			{
 				key = "readinessScrolls",
-				name = "FEATURE_SCROLL_BUFFS",
+				name = "READINESS_SCROLLS",
 				description = "OPTIONS_READINESS_SCROLLS_DESCRIPTION",
 			},
 			{
@@ -227,7 +245,9 @@ local SECTIONS = {
 			{
 				key = "readinessMainHandBuff",
 				name = "OPTIONS_READINESS_MAIN_HAND",
-				description = "OPTIONS_READINESS_MAIN_HAND_DESCRIPTION",
+				-- WoW Forever's Windfury Totem leaves the weapon alone, so its text drops the Shaman sentence.
+				description = ns.FLAVOR == "Camelot" and "OPTIONS_READINESS_MAIN_HAND_DESCRIPTION_FOREVER"
+					or "OPTIONS_READINESS_MAIN_HAND_DESCRIPTION",
 			},
 			{
 				key = "readinessOffHandBuff",
@@ -245,6 +265,7 @@ local SECTIONS = {
 	{
 		key = "Items",
 		title = "OPTIONS_READINESS_ITEMS_HEADER",
+		summary = "OPTIONS_READINESS_ITEMS_SUMMARY",
 		rows = {
 			{
 				key = "readinessHealthstone",
@@ -283,6 +304,7 @@ local SECTIONS = {
 	{
 		key = "Character",
 		title = "OPTIONS_READINESS_CHARACTER_HEADER",
+		summary = "OPTIONS_READINESS_CHARACTER_SUMMARY",
 		rows = {
 			{
 				key = "readinessSpec",
@@ -309,10 +331,11 @@ local SECTIONS = {
 --------------------------------------------------------------------------------
 
 --[[
-    Opens a section: a break, its header, then a break under it -- the house
-    rhythm every other panel's sections open with. Every row already ends with
-    its own break, so only the first section, which follows the Reset button,
-    adds the break above its header. Returns the next order.
+    Opens a section: a break, its header, a break under it, then its one-line
+    summary and a break under that -- the house rhythm every other panel's
+    sections open with. Every row already ends with its own break, so only the
+    first section, which follows the Example, adds the break above its header.
+    Returns the next order.
 ]]
 local function AddSection(args, section, order, isFirst)
 	if isFirst then
@@ -320,7 +343,16 @@ local function AddSection(args, section, order, isFirst)
 	end
 	args["header" .. section.key] = Header(L[section.title], order + 1, ReportsHidden)
 	args["space" .. section.key .. "Under"] = Spacer(order + 2, ReportsHidden)
-	return order + 3
+	-- Inline rather than through Desc, which takes no `hidden`.
+	args["desc" .. section.key] = {
+		type = "description",
+		name = L[section.summary],
+		fontSize = "medium",
+		order = order + 3,
+		hidden = ReportsHidden,
+	}
+	args["space" .. section.key .. "Summary"] = Spacer(order + 4, ReportsHidden)
+	return order + 5
 end
 
 --[[
@@ -427,6 +459,7 @@ function ns.BuildReadinessReportOptions()
 		desc = L["OPTIONS_READINESS_RESET_DESCRIPTION"],
 		order = order,
 		width = "double",
+		disabled = ReadinessAtDefaults,
 		confirm = true,
 		confirmText = L["OPTIONS_READINESS_RESET_CONFIRM"],
 		func = ResetReadinessSettings,

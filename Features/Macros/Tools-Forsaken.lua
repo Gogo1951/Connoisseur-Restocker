@@ -24,8 +24,8 @@ local _, ns = ...
     What keeps the body current: the target's creature type is part of the
     target signature (Signatures.lua), the cast itself rebuilds through
     UNIT_SPELLCAST_SUCCEEDED (Core.lua), and the end of the cooldown rebuilds
-    through the timer set here. The target dying needs no rewrite, because
-    [dead] reads it as the press happens.
+    through ns.RacialSpellReady's timer (Engine.lua). The target dying needs
+    no rewrite, because [dead] reads it as the press happens.
 ]]
 
 --------------------------------------------------------------------------------
@@ -67,53 +67,6 @@ function ns.CannibalizeSwitchedOn()
 end
 
 --------------------------------------------------------------------------------
--- Cooldown
---------------------------------------------------------------------------------
-
--- When the pending rebuild timer fires, so a second read of the same cooldown never stacks another.
-local rebuildAt
-
-local function RebuildWhenReady(readyAt)
-	if rebuildAt == readyAt then
-		return
-	end
-	rebuildAt = readyAt
-	C_Timer.After(math.max(readyAt - GetTime(), 0) + 0.1, function()
-		if rebuildAt == readyAt then
-			rebuildAt = nil
-			ns.RequestUpdate()
-		end
-	end)
-end
-
---[[
-    True when Cannibalize is off cooldown. While it is on one, a rebuild is
-    timed for the moment it comes off, which is when the body should gain the
-    cast again. A hidden reading, asked of C_Secrets before the read, counts
-    as on cooldown: the usual body is always safe.
-]]
-local function CannibalizeReady()
-	if C_Secrets.ShouldSpellCooldownBeSecret(ns.CANNIBALIZE_SPELL_ID) then
-		return false
-	end
-	local cooldown = C_Spell.GetSpellCooldown(ns.CANNIBALIZE_SPELL_ID)
-	if not cooldown then
-		return true
-	end
-	local startTime, duration = cooldown.startTime, cooldown.duration
-	-- A global-cooldown reading counts as on cooldown, which only times the line for when the GCD ends: ready within one GCD is close enough.
-	if not duration or duration <= 0 then
-		return true
-	end
-	local readyAt = startTime + duration
-	if readyAt <= GetTime() then
-		return true
-	end
-	RebuildWhenReady(readyAt)
-	return false
-end
-
---------------------------------------------------------------------------------
 -- Cast
 --------------------------------------------------------------------------------
 
@@ -141,7 +94,7 @@ function ns.CannibalizeCast(settingKey, entry)
 	if not ns.TargetIsCannibalizable() then
 		return nil
 	end
-	if not CannibalizeReady() then
+	if not ns.RacialSpellReady(ns.CANNIBALIZE_SPELL_ID) then
 		return nil
 	end
 	return ns.cannibalizeSpellName

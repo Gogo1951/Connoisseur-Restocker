@@ -7,70 +7,8 @@ local Desc = ns.OptionsDesc
 local Spacer = ns.OptionsSpacer
 
 --------------------------------------------------------------------------------
--- Sub-Option Rows
+-- Sound Preview
 --------------------------------------------------------------------------------
-
---[[
-    A sub-option is a control that only means anything while the toggle above it
-    is on. A dropdown never takes this row: it shares its toggle's line instead
-    (the Options Layout Grid in Data/Data.lua). What remains is a dependent
-    checkbox with no line to share, such as the Restock reminder's Play Sound,
-    and it is marked two ways at once. This panel is the only one that builds
-    these rows; the helpers move to Options-Utilities.lua once a second does.
-
-    The row leads with a blank indent cell, which moves the checkbox itself.
-    Padding the label instead would indent only the caption -- AceConfig pins a
-    checkbox at the left edge of its own widget -- leaving the box lined up with
-    its parent's and the words drifting away from it.
-
-    SubLabel then colors the caption HELP silver against the parent's white, so
-    the row reads as subordinate rather than merely shifted.
-
-    The whole row is wrapped in an inline group with no name, which AceConfig
-    renders as a bare SimpleGroup -- no border, no title, no padding -- at
-    "fill" width. That wrapper is load-bearing, not decoration. Laid out flat,
-    the indent and its control are just two more widgets in the panel's flow,
-    kept together only by their widths happening to fill the line; the pair
-    after them then packs onto whatever space is left and its indent stops
-    indenting anything. A fill widget always gets a line to itself, so one group
-    per sub-option pins one row per sub-option no matter what the pane is doing.
-
-    Inside the group the controls need slack rather than an exact fit: a row
-    summing to the full pane width sits on the wrap boundary, where a pass that
-    measures a control before its width is applied tips the control onto its own
-    line and strands the indent above it.
-
-    Hiding belongs on the group, never on the controls inside it -- hiding only
-    the control would leave its indent cell behind as a blank line.
-]]
-local function SubRow(order, hidden, controls)
-	local args = {
-		indent = {
-			type = "description",
-			name = " ",
-			width = ns.OPTIONS_SUB_INDENT_WIDTH,
-			order = 1,
-		},
-	}
-
-	for index, control in ipairs(controls) do
-		control.order = index + 1
-		args["control" .. index] = control
-	end
-
-	return {
-		type = "group",
-		name = "",
-		inline = true,
-		order = order,
-		hidden = hidden,
-		args = args,
-	}
-end
-
-local function SubLabel(text)
-	return GetColor("HELP") .. text .. "|r"
-end
 
 --[[
     Speaker control beside the Play Sound toggle, matching Thanks for the Buff's
@@ -104,6 +42,36 @@ local SOUND_ICON_WIDTH = 0.15
 ]]
 local function GetRestockerSettings()
 	return ns.restockSettings
+end
+
+local function RestockerOff()
+	return not (ns.db and ns.db.global.restockerEnabled)
+end
+
+--[[
+    Hides every arg but those named in keep while isHidden says so, composed
+    with each arg's own hidden, so the Restocker switched off leaves only its
+    description and switch, beside the page's other features.
+]]
+local function HideAllExcept(args, isHidden, keep)
+	local kept = {}
+	for _, key in ipairs(keep) do
+		kept[key] = true
+	end
+	for key, arg in pairs(args) do
+		if not kept[key] then
+			local own = arg.hidden
+			arg.hidden = function(info)
+				if isHidden() then
+					return true
+				end
+				if type(own) == "function" then
+					return own(info)
+				end
+				return own
+			end
+		end
+	end
 end
 
 -- The sound row only means anything while the in-town reminder itself is on.
@@ -145,19 +113,36 @@ local function ReminderOff(enabledKey)
 	end
 end
 
--- A reminder's Example: its headline, the line every reminder opens with.
+--[[
+    A reminder's Example: its headline, the line every reminder opens with,
+    counting one item out and one low.
+]]
 local function ReminderExample(order, enabledKey, headlineFunction)
 	return ns.OptionsExample(order, function()
-		return { headlineFunction() }
+		return { headlineFunction(1, 1) }
 	end, ReminderOff(enabledKey))
 end
 
-local function TownHeadline()
-	return L["RESTOCKER_TOWN_REMINDER"]
+local function TownHeadline(outCount, lowCount)
+	return ns.RestockTownHeadline(outCount, lowCount)
 end
 
-local function ClosingHeadline()
-	return ns.RestockShortfallHeadline(1)
+local function ClosingHeadline(outCount, lowCount)
+	return ns.RestockClosingHeadline(outCount, lowCount)
+end
+
+-- The Low Means Under row means nothing while every reminder is off.
+local function AllRemindersOff()
+	local settings = GetRestockerSettings()
+	return not (settings and (settings.restockReminderChat or settings.merchantReminder or settings.bankReminder))
+end
+
+local function LowThresholds()
+	local values = {}
+	for _, percent in ipairs(ns.RESTOCK_LOW_THRESHOLDS) do
+		values[percent] = percent .. "%"
+	end
+	return values
 end
 
 -- The Gold Reserve amounts as the game writes money: the number and the gold coin.
@@ -224,17 +209,117 @@ local function ReminderModeSelect(settingKey, enabledKey, order)
 	}
 end
 
+--------------------------------------------------------------------------------
+-- Recorded Characters
+--------------------------------------------------------------------------------
+
+local function ReportOff()
+	return not (ns.db and ns.db.global.inventoryReport)
+end
+
+-- The item lists' own remove icon (Options-Utilities.lua), as an AceGUI Icon with its label in the hover text.
+local FORGET_ICON = "Interface/Buttons/UI-GroupLoot-Pass-Up"
+local FORGET_ICON_SIZE = 16
+
+--[[
+    Recorded Characters: one row per other character on this realm the
+    Inventory Report holds, A to Z, the name in its class color (no realm:
+    every row is on this one), with a remove icon that asks before it forgets
+    them (ns.ForgetRecordedCharacter). Only this realm's, the same characters
+    the tooltip reads: the saved table is account-wide, so it also holds
+    characters from the client's other realms, none of whom the tooltip can
+    show here. Added to args only while there is one, so the section isn't
+    there at all otherwise, and hidden while the report is off; the panel is
+    built afresh each time it draws. Returns the keys it added, which stay
+    when the Restocker is off, as the Inventory Report section does.
+]]
+local function AddRecordedCharacters(args, order)
+	local added = {}
+	local ownKey = ns.GetCharacterKey()
+	local realm = GetRealmName()
+	local inventory = ns.db.global.inventory
+	local keys = {}
+	for key, record in pairs(inventory) do
+		if key ~= ownKey and type(record) == "table" and record.name and record.realm == realm then
+			keys[#keys + 1] = key
+		end
+	end
+	if #keys == 0 then
+		return added
+	end
+	-- A to Z whatever the case, as the tooltip lists them; the key only settles two characters that share a name.
+	table.sort(keys, function(a, b)
+		local nameA, nameB = inventory[a].name:lower(), inventory[b].name:lower()
+		if nameA ~= nameB then
+			return nameA < nameB
+		end
+		return a < b
+	end)
+
+	local function Add(argKey, arg)
+		args[argKey] = arg
+		added[#added + 1] = argKey
+	end
+
+	Add("spaceRecorded0", Spacer(order, ReportOff))
+	Add("headerRecorded", Header(L["INVENTORY_REPORT_RECORDED_CHARACTERS_HEADER"], order + 0.1, ReportOff))
+	Add("spaceRecorded1", Spacer(order + 0.2, ReportOff))
+	for index, key in ipairs(keys) do
+		local record = inventory[key]
+		local name = (ns.GetClassColor(record.class) or GetColor("TEXT")) .. record.name .. "|r"
+		-- An inline group with no name gives the row a line of its own (Options-Utilities.lua's item rows).
+		Add("recorded_" .. index, {
+			type = "group",
+			name = "",
+			inline = true,
+			order = order + 0.3 + index / 1000,
+			hidden = ReportOff,
+			args = {
+				name = {
+					type = "description",
+					name = name,
+					fontSize = "medium",
+					width = ns.OPTIONS_ROW_WIDTH - ns.OPTIONS_REMOVE_ICON_WIDTH,
+					order = 1,
+				},
+				forget = {
+					type = "execute",
+					name = "",
+					desc = L["INVENTORY_REPORT_FORGET_CHARACTER"],
+					image = FORGET_ICON,
+					imageWidth = FORGET_ICON_SIZE,
+					imageHeight = FORGET_ICON_SIZE,
+					width = ns.OPTIONS_REMOVE_ICON_WIDTH,
+					order = 2,
+					confirm = true,
+					confirmText = L["INVENTORY_REPORT_FORGET_CHARACTER_CONFIRM"]:format(name),
+					func = function()
+						ns.ForgetRecordedCharacter(key)
+						ns.RefreshSettings()
+					end,
+				},
+			},
+		})
+	end
+	return added
+end
+
+--------------------------------------------------------------------------------
+-- Restocker Panel Builder
+--------------------------------------------------------------------------------
+
 --[[
     Page order: the Restocker's master switch, then the staples pop-up's toggle
     and the Gold Reserve straight under the description, then the Reminders section, then the window's auto-open
-    behavior, then the Inventory Report's switch, then Praise.
+    behavior and its position reset, then the Inventory Report's switch and its Recorded Characters, then Praise.
+    With the Restocker off, only its description and switch show above the Inventory Report.
 
     The three reminders are peers under their header, each a toggle with the
     dropdown choosing how much it reports on the same line; the in-town
     reminder adds a sub-row for its sound.
 ]]
 function ns.BuildRestockerOptions()
-	return {
+	local options = {
 		type = "group",
 		name = L["TAB_RESTOCKER"],
 		args = {
@@ -320,11 +405,47 @@ function ns.BuildRestockerOptions()
 			spaceReminders1 = Spacer(9),
 
 			--[[
+			    What counts as low, for all three reminders at once: one answer,
+			    so the three can never disagree about the same bags. Above the
+			    reminders it governs, and hidden with all three off.
+			]]
+			labelLowThreshold = {
+				type = "description",
+				name = GetColor("BODY") .. L["OPTIONS_RESTOCKER_LOW_THRESHOLD"] .. "|r",
+				fontSize = "medium",
+				width = ns.OPTIONS_LABEL_WIDTH,
+				order = 9.3,
+				hidden = AllRemindersOff,
+			},
+			lowThreshold = {
+				type = "select",
+				name = "",
+				desc = L["OPTIONS_RESTOCKER_LOW_THRESHOLD_DESCRIPTION"],
+				order = 9.4,
+				width = ns.OPTIONS_CONTROL_WIDTH,
+				hidden = AllRemindersOff,
+				values = LowThresholds,
+				sorting = ns.RESTOCK_LOW_THRESHOLDS,
+				get = function()
+					local settings = GetRestockerSettings()
+					return settings and settings.restockLowThreshold
+				end,
+				set = function(_, value)
+					local settings = GetRestockerSettings()
+					if settings then
+						settings.restockLowThreshold = value
+					end
+				end,
+			},
+			spaceLowThreshold = Spacer(9.5, AllRemindersOff),
+
+			--[[
 			    In-Town Reminders. Both the chat line and the sound fire on the
 			    same signal -- the game's resting status, which turns on in inns
-			    and cities -- and only when the Restock List is actually short
-			    of something. All three reminders ship on; this one defaults to
-			    Verbose and the other two to Simple (Data/Default-Settings.lua).
+			    and cities -- and only when something on the Restock List is low
+			    or out (Low Means Under). All three reminders ship on; this one
+			    defaults to Verbose and the other two to Simple
+			    (Data/Default-Settings.lua).
 			]]
 			toggleRestockerRemind = ReminderToggle(
 				"OPTIONS_RESTOCKER_REMIND",
@@ -346,10 +467,10 @@ function ns.BuildRestockerOptions()
 			    and bank reminders fire on a window you just closed, so you are
 			    already looking at the screen.
 			]]
-			soundRow = SubRow(12, RemindHidden, {
+			soundRow = ns.OptionsSubRow(12, RemindHidden, {
 				{
 					type = "toggle",
-					name = SubLabel(L["OPTIONS_RESTOCKER_REMIND_SOUND"]),
+					name = ns.OptionsSubLabel(L["OPTIONS_RESTOCKER_REMIND_SOUND"]),
 					desc = L["OPTIONS_RESTOCKER_REMIND_SOUND_DESCRIPTION"],
 					get = function()
 						local settings = GetRestockerSettings()
@@ -381,7 +502,7 @@ function ns.BuildRestockerOptions()
 			    of it -- each answers a different moment, and turning off the
 			    nudge you get walking into town should not silence the report
 			    you get walking away from a vendor. Both stay quiet unless
-			    something is actually short.
+			    something is low or out.
 			]]
 			spaceMerchant0 = Spacer(13),
 			toggleRestockerMerchantRemind = ReminderToggle(
@@ -450,6 +571,30 @@ function ns.BuildRestockerOptions()
 			},
 
 			--[[
+			    Restock List Position: forgets where the window was dragged and
+			    moves it back if open. Grayed while it has never been dragged.
+			]]
+			spaceWindow4 = Spacer(28),
+			labelResetPosition = ns.OptionsRowLabel(
+				GetColor("BODY") .. L["RESTOCKER_RESET_LIST_POSITION"] .. "|r",
+				28.1
+			),
+			resetPosition = {
+				type = "execute",
+				name = L["OPTIONS_RESET"],
+				desc = L["OPTIONS_RESET_POSITION_DESCRIPTION"],
+				order = 28.2,
+				width = ns.OPTIONS_CONTROL_WIDTH,
+				disabled = function()
+					return not ns.HasSavedRestockWindowPosition()
+				end,
+				func = function()
+					ns.ResetRestockWindowPosition()
+					ns.RefreshSettings()
+				end,
+			},
+
+			--[[
 			    Inventory Report: the counts Features/Inventory-Report.lua adds to
 			    item tooltips. It sits on this panel, as well as in the General panel's
 			    Features section, because the block carries
@@ -488,4 +633,24 @@ function ns.BuildRestockerOptions()
 			descPraise = Desc(GetColor("BODY") .. L["OPTIONS_RESTOCKER_PRAISE"] .. "|r", 903),
 		},
 	}
+	local keep = {
+		"descRestocker",
+		"spaceEnabled",
+		"toggleRestockerEnabled",
+		"spaceInventory0",
+		"headerInventory",
+		"spaceInventory1",
+		"descInventory",
+		"spaceInventory2",
+		"toggleInventoryReport",
+		"spacePraise0",
+		"headerPraise",
+		"spacePraise1",
+		"descPraise",
+	}
+	for _, key in ipairs(AddRecordedCharacters(options.args, 36)) do
+		keep[#keep + 1] = key
+	end
+	HideAllExcept(options.args, RestockerOff, keep)
+	return options
 end

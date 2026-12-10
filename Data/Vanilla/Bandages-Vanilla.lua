@@ -31,17 +31,17 @@ ns.BANDAGES = {
 	[19066] = { 2000, 225, 100, { 1460 } }, -- Warsong Gulch Runecloth Bandage
 	[19068] = { 640, 125, 50, { 1460 } }, -- Warsong Gulch Silk Bandage
 	[3530] = { 161, 50, 28 }, -- Wool Bandage
-	-- Dense Frostweave Bandage (38640) and Dalaran Bandage (44646) are deliberately absent; the query above excludes them too, so a regeneration will not bring them back.
+	-- Dense Frostweave Bandage (38640) and Dalaran Bandage (44646) are deliberately absent; the query below excludes them too, so a regeneration will not bring them back.
 }
 
 --[[
 How We Got the Data
 
 Last Validated
-	2026-10-23, Classic Era 1.15.9.70003
+	2026-12-10, wago.tools, Classic Era 1.15.9.71313
 
 Notes
-	- Every First Aid bandage on this client, read by the item cache (Features/Item-Cache.lua) to rank the Bandage macro's picks.
+	- Every First Aid bandage on this client, read by the item cache (Features/Item-Cache.lua) to rank the Bandage macro's picks. The family is every item on the bandage use category (ItemEffect SpellCategoryID 150) whose use spell heals over time.
 	- Bandage Amount is the whole heal over the channel, the per-tick heal times the ticks. First Aid Skill is the rank the tooltip requires (0 when it names none). Vendor Value is the sell price in copper.
 	- Allowed Zones are uiMapIDs: 1459 Alterac Valley, 1460 Warsong Gulch, 1461 Arathi Basin. Each battleground bandage's tooltip says where it works ("Usable only inside Arathi Basin"; Alterac's says "May only be used in Alterac Valley"), and the item is offered nowhere else.
 	- Dense Frostweave Bandage (38640) and Dalaran Bandage (44646) are Wrath items, left out; the query below excludes them too.
@@ -92,16 +92,16 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/Item?build=1.15.9.70003
-	https://wago.tools/db2/ItemSparse?build=1.15.9.70003
-	https://wago.tools/db2/ItemEffect?build=1.15.9.70003
-	https://wago.tools/db2/Spell?build=1.15.9.70003
-	https://wago.tools/db2/SpellEffect?build=1.15.9.70003
-	https://wago.tools/db2/SpellMisc?build=1.15.9.70003
-	https://wago.tools/db2/SpellDuration?build=1.15.9.70003
-	https://wago.tools/db2/SpellCastingRequirements?build=1.15.9.70003
-	https://wago.tools/db2/AreaGroupMember?build=1.15.9.70003
-	https://wago.tools/db2/UiMapAssignment?build=1.15.9.70003
+	https://wago.tools/db2/Item?build=1.15.9.71313
+	https://wago.tools/db2/ItemSparse?build=1.15.9.71313
+	https://wago.tools/db2/ItemEffect?build=1.15.9.71313
+	https://wago.tools/db2/Spell?build=1.15.9.71313
+	https://wago.tools/db2/SpellEffect?build=1.15.9.71313
+	https://wago.tools/db2/SpellMisc?build=1.15.9.71313
+	https://wago.tools/db2/SpellDuration?build=1.15.9.71313
+	https://wago.tools/db2/SpellCastingRequirements?build=1.15.9.71313
+	https://wago.tools/db2/AreaGroupMember?build=1.15.9.71313
+	https://wago.tools/db2/UiMapAssignment?build=1.15.9.71313
 
 QuestieDB
 	None.

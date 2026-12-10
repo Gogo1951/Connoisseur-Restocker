@@ -1,14 +1,16 @@
 -- luacheck: allow defined, ignore 121 122 131 143
 --[[
-    Headless test for the Forsaken Cannibalize lines (no WoW client needed).
+    Headless test for the Forsaken Cannibalize lines and the Troll Rapid
+    Regeneration lines (no WoW client needed).
 
     Run it with:   lua Tests/Cannibalize-Test.lua        (from the add-on root)
 
     Like the other headless tests, this does NOT model the feature. It loads the
     REAL Game-IDs and Macro-Default-Items files, Features/Macros/Signatures.lua,
-    Tools-Forsaken.lua, Body-Builder.lua, Engine.lua and the Food, Water, Health
-    Potion and Mana Potion definitions, then runs ns.UpdateMacros and reads the
-    bodies it writes. The scanner, the writer and the client are stubs.
+    Tools-Forsaken.lua, Tools-Troll.lua, Body-Builder.lua, Engine.lua and the
+    Food, Water, Health Potion, Mana Potion and Bandage definitions, then runs
+    ns.UpdateMacros and reads the bodies it writes. The scanner, the writer and
+    the client are stubs.
 
     WHAT IS PINNED HERE. With the option on, a Forsaken's Food macro casts
     Cannibalize on a dead target, ahead of eating, while the target is Humanoid
@@ -22,6 +24,11 @@
     Cannibalize lines first. The target signature moves with the creature type.
     With Macros switched off nothing is written, while the bag scan and the
     mini-map icon still run.
+
+    A Troll's Food macro casts Rapid Regeneration in combat, cooldown or not,
+    and its Bandage macro casts it out of combat while it is off cooldown, each
+    behind its own switch. The two racials share one cooldown timer, kept per
+    spell.
 ]]
 
 local ROOT = arg[1] or "."
@@ -48,6 +55,7 @@ end
 local now = 1000
 local target -- nil, or { creatureType = "Humanoid", secret = false }
 local cooldown -- { startTime, duration }
+local cooldownBySpell = {} -- [spellID] = { startTime, duration }, overriding cooldown for that spell
 local timers = {}
 local requests = 0
 
@@ -112,13 +120,14 @@ C_Secrets = {
 	ShouldUnitIdentityBeSecret = function()
 		return target ~= nil and target.secret == true
 	end,
-	ShouldSpellCooldownBeSecret = function()
-		return cooldown[1] == SECRET
+	ShouldSpellCooldownBeSecret = function(spellID)
+		return (cooldownBySpell[spellID] or cooldown)[1] == SECRET
 	end,
 }
 C_Spell = {
-	GetSpellCooldown = function()
-		return { startTime = cooldown[1], duration = cooldown[2], isEnabled = true, modRate = 1 }
+	GetSpellCooldown = function(spellID)
+		local reading = cooldownBySpell[spellID] or cooldown
+		return { startTime = reading[1], duration = reading[2], isEnabled = true, modRate = 1 }
 	end,
 }
 C_Timer = {
@@ -135,7 +144,7 @@ local ns = {}
 local written = {}
 
 ns.MACRO_CONFIG = {}
-for _, typeName in ipairs({ "Food", "Water", "Health Potion", "Mana Potion" }) do
+for _, typeName in ipairs({ "Food", "Water", "Health Potion", "Mana Potion", "Bandage" }) do
 	ns.MACRO_CONFIG[typeName] = { macro = typeName }
 end
 ns.MULTI_USE_MACRO_TYPES = { ["Health Potion"] = true, ["Mana Potion"] = true }
@@ -188,12 +197,14 @@ load("Data/Camelot/Game-IDs-Camelot.lua")
 load("Data/Camelot/Macro-Default-Items-Camelot.lua")
 load("Features/Macros/Signatures.lua")
 load("Features/Macros/Tools-Forsaken.lua")
+load("Features/Macros/Tools-Troll.lua")
 load("Features/Macros/Body-Builder.lua")
 load("Features/Macros/Engine.lua")
 load("Features/Macros/Food.lua")
 load("Features/Macros/Health-Potion.lua")
 load("Features/Macros/Mana-Potion.lua")
 load("Features/Macros/Water.lua")
+load("Features/Macros/Bandage.lua")
 
 --------------------------------------------------------------------------------
 -- Scenario Helpers
@@ -213,6 +224,7 @@ local function Reset()
 	ns.cannibalizeSpellName = "Cannibalize"
 	ns.isRogue, ns.stealthSpellName = false, nil
 	ns.isNightElf = false
+	ns.isTroll, ns.rapidRegenerationSpellName = false, nil
 	ns.CANNIBALIZE_RESTORES_MANA = true
 	ns.petBuffOverrideID = nil
 	ns.scrollOverrideIDs = nil
@@ -221,17 +233,21 @@ local function Reset()
 			enableCannibalizeEating = true,
 			enableCannibalizeDrinking = true,
 			potionsUseFoodAndWater = false,
+			enableRapidRegenerationEating = true,
+			enableRapidRegenerationBandage = true,
 		},
 		global = { macrosEnabled = true },
 	}
 	target = { creatureType = "Humanoid" }
 	cooldown = { 0, 0 }
+	wipe(cooldownBySpell)
 	conjure = nil
 	best = {
 		Food = Entry(8952),
 		Water = Entry(8766),
 		["Health Potion"] = { id = 13446, topIDs = { 13446 } },
 		["Mana Potion"] = { id = 13444, topIDs = { 13444 } },
+		Bandage = Entry(14530),
 	}
 	timers = {}
 	requests = 0
@@ -445,6 +461,108 @@ check("a Forsaken's own Cannibalize cast asks for a rebuild", ns.SpellCastChange
 check("... and an unrelated cast does not", ns.SpellCastChangesMacros(1), false)
 ns.isForsaken = false
 check("... nor another race's Cannibalize", ns.SpellCastChangesMacros(ns.CANNIBALIZE_SPELL_ID), false)
+
+--------------------------------------------------------------------------------
+-- Rapid Regeneration (Troll)
+--------------------------------------------------------------------------------
+
+print("Rapid Regeneration")
+
+local RAPID_REGENERATION = "Rapid Regeneration"
+
+local function Troll()
+	Reset()
+	ns.isForsaken, ns.cannibalizeSpellName = false, nil
+	ns.isTroll, ns.rapidRegenerationSpellName = true, RAPID_REGENERATION
+end
+
+Troll()
+Update()
+check(
+	"a Troll's Food casts Rapid Regeneration in combat, and eats out of it",
+	written.Food,
+	"#showtooltip [combat] Rapid Regeneration; item:8952\n"
+		.. "/cast [combat] Rapid Regeneration\n"
+		.. "/stopmacro [combat]\n"
+		.. "/run ConnoisseurFire(8952)\n"
+		.. "/use item:8952"
+)
+check(
+	"... and the Bandage macro casts it out of combat while it is ready",
+	written.Bandage,
+	"#showtooltip [nocombat] Rapid Regeneration; item:14530\n"
+		.. "/cast [nocombat] Rapid Regeneration\n"
+		.. "/stopmacro [nocombat]\n"
+		.. "/run ConnoisseurFire(14530)\n"
+		.. "/use item:14530"
+)
+contains("Water carries neither line", written.Water, RAPID_REGENERATION, false)
+
+Troll()
+best.Bandage = Entry(nil)
+Update()
+check(
+	"with no bandage it still casts out of combat, above the no-item line",
+	written.Bandage,
+	"#showtooltip [nocombat] Rapid Regeneration; item:"
+		.. ns.MACRO_DEFAULT_ITEM_IDS.Bandage
+		.. "\n/cast [nocombat] Rapid Regeneration\n"
+		.. "/stopmacro [nocombat]\n"
+		.. '/run ConnoisseurNoItem("Bandage")'
+)
+
+Troll()
+cooldownBySpell[ns.RAPID_REGENERATION_SPELL_ID] = { now - 50, 180 }
+Update()
+check(
+	"on cooldown the Bandage macro bandages as usual",
+	written.Bandage,
+	"#showtooltip item:14530\n/run ConnoisseurFire(14530)\n/use item:14530"
+)
+contains("... while Food keeps its combat line", written.Food, "/cast [combat] Rapid Regeneration\n", true)
+check("... and one rebuild is timed for the cooldown's end", timers[1] and timers[1].seconds, 130.1)
+
+Troll()
+ns.db.profile.enableRapidRegenerationEating = false
+Update()
+contains("Food's switch off leaves its usual body", written.Food, RAPID_REGENERATION, false)
+contains("... and Bandage keeps its own switch", written.Bandage, RAPID_REGENERATION, true)
+
+Troll()
+ns.db.profile.enableRapidRegenerationBandage = false
+Update()
+contains("Bandage's switch off leaves its usual body", written.Bandage, RAPID_REGENERATION, false)
+contains("... and Food keeps its own switch", written.Food, RAPID_REGENERATION, true)
+
+Reset()
+ns.rapidRegenerationSpellName = RAPID_REGENERATION
+Update()
+contains("another race never casts it in Food", written.Food, RAPID_REGENERATION, false)
+contains("... nor in Bandage", written.Bandage, RAPID_REGENERATION, false)
+
+Troll()
+ns.petBuffOverrideID = 33874
+Update()
+contains("the pet-buff override feeds the pet without it", written.Food, RAPID_REGENERATION, false)
+
+Troll()
+check(
+	"a Troll's own Rapid Regeneration cast asks for a rebuild",
+	ns.SpellCastChangesMacros(ns.RAPID_REGENERATION_SPELL_ID),
+	true
+)
+ns.isTroll = false
+check("... and another race's does not", ns.SpellCastChangesMacros(ns.RAPID_REGENERATION_SPELL_ID), false)
+
+Reset()
+-- Readings no earlier scenario timed, so each spell's timer starts fresh.
+cooldownBySpell[ns.CANNIBALIZE_SPELL_ID] = { now - 10, 120 }
+cooldownBySpell[ns.RAPID_REGENERATION_SPELL_ID] = { now - 20, 180 }
+check("the shared timer reads Cannibalize's cooldown", ns.RacialSpellReady(ns.CANNIBALIZE_SPELL_ID), false)
+check("... and Rapid Regeneration's", ns.RacialSpellReady(ns.RAPID_REGENERATION_SPELL_ID), false)
+check("... timing a rebuild for each spell", #timers, 2)
+ns.RacialSpellReady(ns.CANNIBALIZE_SPELL_ID)
+check("... and no second one for a cooldown already timed", #timers, 2)
 
 --------------------------------------------------------------------------------
 -- Potion Macros Out of Combat

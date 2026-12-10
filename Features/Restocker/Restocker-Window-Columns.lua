@@ -28,11 +28,11 @@ local function ReputationStandingByValue(value)
 	return REPUTATION_STANDINGS[1] -- default to "Any"
 end
 
--- Menu label, e.g. "Honored  (10% off)"
+-- A standings menu row's label and, for a standing with one, its discount on the right: "Honored", "10% Off".
 local function ReputationMenuText(standing)
 	local label = ns.GetStandingLabel(standing.value)
 	if standing.discount and standing.discount > 0 then
-		return string.format(L["RESTOCKER_REPUTATION_DISCOUNT_FORMAT"], label, standing.discount)
+		return label, string.format(L["RESTOCKER_REPUTATION_DISCOUNT"], standing.discount)
 	end
 	return label
 end
@@ -60,7 +60,7 @@ end
     and are recomputed by ns.RefreshRestockRowMetrics when the window is built. With the
     stock font the measurement lands back on exactly these numbers.
 ]]
-ns.restockRowHeight = 26
+ns.restockRowHeight = 28
 ns.restockButtonHeight = 22
 
 --[[
@@ -77,12 +77,13 @@ ns.restockButtonHeight = 22
     category pane so the two halves cannot drift apart. On ns rather than a
     file-local for that reason alone.
 ]]
-ns.RESTOCK_BUTTON_FONT = "GameFontNormalSmall"
+ns.RESTOCK_BUTTON_FONT = "GameFontNormal"
 local BUTTON_FONT = ns.RESTOCK_BUTTON_FONT
 local BUTTON_PAD_X = 16 -- caption to button edge, both sides together
 local BUTTON_PAD_Y = 8
 local BUTTON_MIN_WIDTH = 28
 local ROW_PAD_Y = 4 -- breathing room above and below the tallest control
+local ROW_MIN_HEIGHT = 28 -- the row's floor, the table row height; a larger font grows it past
 
 -- Scratch FontString used only to measure BUTTON_FONT; never shown.
 local measureFontString
@@ -192,16 +193,17 @@ local COLUMN_MIN_WIDTH = 24
     to hold what the caption names. A fixed width truncates a longer locale's
     heading, so this one is measured too.
 
-    The count is measured in the font the box DRAWS in, not the captions': an
-    InputBoxTemplate field writes in ChatFontNormal, a good deal larger than the
-    heading font, and "Keep" is too short a caption to cover for the difference
-    the way "Amount" once did. Four digits is what a hunter's ammunition needs.
-    The box's own padding is wider than a column's too: the template's border
-    art sits inside its right edge.
+    The count is measured in the font the box DRAWS in: the box is set to
+    GameFontHighlight (CreateAmountEditBox in Restocker-Window-Rows.lua) rather
+    than the template's larger chat font. Four digits is what a hunter's
+    ammunition needs. The box's own padding is wider than a column's too: the
+    template's border art sits inside its right edge.
 ]]
 ns.restockAmountWidth = 44
-local AMOUNT_DIGITS_SAMPLE = "8888"
-local AMOUNT_BOX_FONT = "ChatFontNormal"
+-- The Keep box takes at most this many digits, and is measured to show them all.
+ns.RESTOCK_KEEP_MAX_DIGITS = 4
+local AMOUNT_DIGITS_SAMPLE = string.rep("8", ns.RESTOCK_KEEP_MAX_DIGITS)
+local AMOUNT_BOX_FONT = "GameFontHighlight"
 local AMOUNT_BOX_PAD_X = 14 -- digits to box edge, both sides together
 
 --[[
@@ -212,12 +214,12 @@ local AMOUNT_BOX_PAD_X = 14 -- digits to box edge, both sides together
     takes to reflow the whole chain.
 ]]
 ns.restockColumnWidths = {
-	withdraw = 38,
-	deposit = 42,
-	buy = 32,
-	extra = 40,
-	reputation = 54,
-	upgrade = 60,
+	withdraw = 44,
+	deposit = 49,
+	buy = 37,
+	extra = 47,
+	reputation = 64,
+	upgrade = 71,
 }
 ns.restockColumnWidthSerial = 0 -- bumped when the widths change, so rows notice
 
@@ -313,7 +315,7 @@ end
 function ns.RefreshRestockRowMetrics()
 	local line = FontLineHeight()
 	ns.restockButtonHeight = math.max(22, math.ceil(line + BUTTON_PAD_Y))
-	ns.restockRowHeight = ns.restockButtonHeight + ROW_PAD_Y
+	ns.restockRowHeight = math.max(ROW_MIN_HEIGHT, ns.restockButtonHeight + ROW_PAD_Y)
 	ns.restockColumnHeaderHeight = ns.restockButtonHeight + math.ceil(line) + 2
 	ResolveColumns()
 end
@@ -365,7 +367,7 @@ local REMOVE_ICON_SIZE = 16
 -- The row's inset from both its edges: the icon on the left, this on the right.
 local ROW_INSET = 6
 
-local ICON_SIZE = 18
+local ICON_SIZE = 20
 local ICON_TEXT_GAP = 4
 local NAME_INSET = ROW_INSET + ICON_SIZE + ICON_TEXT_GAP
 local NAME_COLUMN_GAP = 10 -- name to the Keep box

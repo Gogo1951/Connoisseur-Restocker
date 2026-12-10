@@ -20,12 +20,12 @@ ns.FOOD_AND_WATER = {
 	[3726] = { 1, 0, 552, 0, 0 }, -- Big Bear Steak
 	[17404] = { 0, 0, 0, 0, 436 }, -- Blended Bean Brew
 	[13810] = { 1, 0, 1933, 0, 0 }, -- Blessed Sunfruit
-	-- Blessed Sunfruit Juice (13813) is deliberately absent; its Well Fed buff is still recognized via ns.WELL_FED_BUFF_IDS in Well-Fed-Buffs-Vanilla.lua.
+	[13813] = { 0, 0, 0, 0, 4410 }, -- Blessed Sunfruit Juice
 	[3220] = { 1, 0, 243, 0, 0 }, -- Blood Sausage
 	[13546] = { 0, 0, 1392, 0, 0 }, -- Bloodbelly Fish
 	[20516] = { 1, 2, 0, 0, 0 }, -- Bobbing Apple
 	[5525] = { 1, 0, 243, 0, 0 }, -- Boiled Clams
-	-- Bottled Alterac Spring Water (19318) is deliberately absent; its Well Fed buff is still recognized via ns.WELL_FED_BUFF_IDS in Well-Fed-Buffs-Vanilla.lua.
+	[19318] = { 0, 0, 0, 0, 4410 }, -- Bottled Alterac Spring Water
 	[1119] = { 0, 0, 552, 0, 0 }, -- Bottled Spirits
 	[19300] = { 0, 0, 0, 0, 1992 }, -- Bottled Winterspring Water
 	[6290] = { 0, 0, 61, 0, 0 }, -- Brilliant Smallfish
@@ -91,7 +91,7 @@ ns.FOOD_AND_WATER = {
 	[4791] = { 0, 0, 0, 0, 1344 }, -- Enchanted Water
 	[13724] = { 0, 0, 2148, 0, 4410 }, -- Enriched Manna Biscuit
 	[20031] = { 0, 0, 2550, 0, 4410 }, -- Essence Mango
-	[21537] = { 0, 4, 0, 4, 0 }, -- Festival Dumplings
+	[21537] = { 0, 4, 0, 3, 0 }, -- Festival Dumplings
 	[13930] = { 0, 0, 1392, 0, 0 }, -- Filet of Redgill
 	[5476] = { 1, 0, 243, 0, 0 }, -- Fillet of Frenzy
 	[3927] = { 0, 0, 1392, 0, 0 }, -- Fine Aged Cheddar
@@ -192,7 +192,7 @@ ns.FOOD_AND_WATER = {
 	[19224] = { 0, 0, 874, 0, 0 }, -- Red Hot Wings
 	[4605] = { 0, 0, 243, 0, 0 }, -- Red-speckled Mushroom
 	[1082] = { 1, 0, 552, 0, 0 }, -- Redridge Goulash
-	[23172] = { 0, 4, 0, 4, 0 }, -- Refreshing Red Apple
+	[23172] = { 0, 4, 0, 3, 0 }, -- Refreshing Red Apple
 	[159] = { 0, 0, 0, 0, 151 }, -- Refreshing Spring Water
 	[5057] = { 0, 0, 61, 0, 0 }, -- Ripe Watermelon
 	[12210] = { 1, 0, 874, 0, 0 }, -- Roast Raptor
@@ -209,7 +209,6 @@ ns.FOOD_AND_WATER = {
 	[16171] = { 0, 0, 2148, 0, 0 }, -- Shinsollo
 	[4536] = { 0, 0, 61, 0, 0 }, -- Shiny Red Apple
 	[6299] = { 0, 0, 30, 0, 0 }, -- Sickly Looking Fish
-	-- Skullfish Soup (33825) is deliberately absent; an oddity of a buff drink we leave out of the running.
 	[787] = { 0, 0, 61, 0, 0 }, -- Slitherskin Mackerel
 	[4656] = { 0, 0, 61, 0, 0 }, -- Small Pumpkin
 	[6890] = { 0, 0, 243, 0, 0 }, -- Smoked Bear Meat
@@ -265,7 +264,7 @@ ns.FOOD_AND_WATER = {
 How We Got the Data
 
 Last Validated
-	2026-10-23, Classic Era 1.15.9.70003
+	2026-12-10, wago.tools, Classic Era 1.15.9.71313
 
 Notes
 	- Every food and drink this client knows that restores health or mana while seated, read by the item cache (Features/Item-Cache.lua) for the Food and Water macros and the buff-food choices.
@@ -273,8 +272,9 @@ Notes
 	- Allowed Zones are uiMapIDs: 1460 Warsong Gulch and 1461 Arathi Basin. Each zone-locked ration's text says where it works.
 	- Arena (column 7) is a fixed per-item property: 1 = offered only inside a PvP Arena. 2 = a conjured item, so it also works inside an arena. Harvest Bread and Winter Veil Loaf say Conjured Item but carry no arena value, as on TBC, whose client doesn't flag them usable in arenas. Whether an item is actually offered is gated live on IsInInstance() at scan time (ns.CacheItemData and ns.ScanBags); no arena zone IDs are kept.
 	- Left out on purpose: Scorpid Surprise (5473) and Green Tea Leaf (1401), oddballs that share the food cooldown, and items that share it but restore nothing (alcohol, Deviate fish, holiday novelties, feasts that place a table).
-	- Blessed Sunfruit Juice (13813) and Bottled Alterac Spring Water (19318) are left out; their Well Fed buffs are still recognized through ns.WELL_FED_BUFF_IDS.
-	- Tasty Summer Treat (23175, an iCoke promotion) is left out: nothing drops, sells or rewards it, and no spell makes it. So are the placeholders the client names Deprecated or UNUSED (761, 1321, 2071, 3773, 4418, 21238).
+	- A drink that restores only mana keeps Buff Food 0 even when it gives a buff (Bottled Alterac Spring Water, Blessed Sunfruit Juice), so the Water macro ranks it by mana like any other water. The maintainer's call (2026-12-01): players who'd rather save one set it to Ignore. Its buff is still recognized through ns.WELL_FED_BUFF_IDS.
+	- Tasty Summer Treat (23175, an iCoke promotion) is left out: nothing drops, sells or rewards it, and no spell makes it. So are the placeholders the client names Deprecated or UNUSED (761, 1267, 1268, 1321, 2071, 3773, 4418, 21238).
+	- 19063 has an Item row and a food effect but no ItemSparse row or name, so it's left out.
 	- Season of Discovery items are left out even though this client knows their IDs: they live only in Data/Discovery/. Where a table would otherwise pick one up, a deliberately-absent line in the table says so.
 
 SQL (CMaNGOS)
@@ -284,16 +284,17 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/Item?build=1.15.9.70003
-	https://wago.tools/db2/ItemSparse?build=1.15.9.70003
-	https://wago.tools/db2/ItemEffect?build=1.15.9.70003
-	https://wago.tools/db2/Spell?build=1.15.9.70003
-	https://wago.tools/db2/SpellEffect?build=1.15.9.70003
-	https://wago.tools/db2/SpellMisc?build=1.15.9.70003
-	https://wago.tools/db2/SpellDuration?build=1.15.9.70003
-	https://wago.tools/db2/SpellCastingRequirements?build=1.15.9.70003
-	https://wago.tools/db2/AreaGroupMember?build=1.15.9.70003
-	https://wago.tools/db2/UiMapAssignment?build=1.15.9.70003
+	https://wago.tools/db2/Item?build=1.15.9.71313
+	https://wago.tools/db2/ItemSparse?build=1.15.9.71313
+	https://wago.tools/db2/ItemEffect?build=1.15.9.71313
+	https://wago.tools/db2/Spell?build=1.15.9.71313
+	https://wago.tools/db2/SpellName?build=1.15.9.71313
+	https://wago.tools/db2/SpellEffect?build=1.15.9.71313
+	https://wago.tools/db2/SpellMisc?build=1.15.9.71313
+	https://wago.tools/db2/SpellDuration?build=1.15.9.71313
+	https://wago.tools/db2/SpellCastingRequirements?build=1.15.9.71313
+	https://wago.tools/db2/AreaGroupMember?build=1.15.9.71313
+	https://wago.tools/db2/UiMapAssignment?build=1.15.9.71313
 
 QuestieDB
 	https://raw.githubusercontent.com/Questie/QuestieDB/master/data/Classic/classicItemDB.lua

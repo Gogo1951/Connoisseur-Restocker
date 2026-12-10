@@ -55,8 +55,8 @@ local _, ns = ...
     Era and TBC characters have the one name, so their keys do not change and
     this returns at once.
 
-    Called from InitializeSavedVariables in Features/Core.lua, after the
-    Restocker's saved-key rename and before ns.MoveCharactersOntoOwnProfiles
+    Called from InitializeSavedVariables in Features/Core.lua, after
+    ns.MoveGroupSettingsOntoCheckboxes and before ns.MoveCharactersOntoOwnProfiles
     reads listsByCharacter. Once it has run this character's first-name key is
     gone, so a second login changes nothing.
 ]]

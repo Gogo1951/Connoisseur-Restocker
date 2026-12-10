@@ -11,22 +11,23 @@ ns.HEALTHSTONES = {
 	[5511] = { 300, 12 }, -- Lesser Healthstone
 	[5512] = { 120, 1 }, -- Minor Healthstone
 	[5205] = { 86, 5 }, -- Sprouted Frond
-	-- The Improved Healthstone copies of each stone (19004 to 19013) are deliberately absent; Forever removed that talent and raised each base stone to its top copy's amount, though Validate Data still reports the copies OK.
+	-- The Improved Healthstone copies of each stone (19004 to 19013) are deliberately absent; Forever is held to have removed that talent, and each base stone already restores its top copy's amount, though Validate Data still reports the copies OK.
 }
 
 --[[
 How We Got the Data
 
 Last Validated
-	2026-10-16, WoW Forever 1.60.1.70450
+	2026-12-10, wago.tools, WoW Forever 1.60.1.71346
 
 Notes
-	- Every item that heals instantly on the healthstone cooldown, keyed by the cooldown category Charged Crystal Focus (32578) uses, read by the item cache (Features/Item-Cache.lua) for the Healthstone and Health Potion macros. Healthstone Amount is the low end of the heal; Required Level is the level the tooltip requires (0 for none).
+	- Every item that heals instantly on the healthstone cooldown, keyed by the cooldown category Charged Crystal Focus (32578) uses (1153 on this client, which lacks that TBC item, so the family is found through the healthstones' own category), read by the item cache (Features/Item-Cache.lua) for the Healthstone and Health Potion macros. Healthstone Amount is the low end of the heal; Required Level is the level the tooltip requires (0 for none).
 	- Alexander's Test Healthstone (30347) and Royal Guide of Escape Routes (43657) are left out, as the query below shows.
 	- Mana gems and runes share the category but restore mana; they live in Mana-Gems-Camelot.lua. The Minor and Major Recombobulators restore health as a side effect of dispelling Polymorph and are reusable devices, so they are left out.
 	- Night Dragon's Breath (11952) is left out on purpose, an oddball that shares the cooldown.
-	- WoW Forever has no Improved Healthstone talent, so the talent stones (19004-19013) are left out; their deliberately-absent line in the table says so.
-	- Lily Root (14894) is left out: its heal rose to 700 to 900, but its tooltip now says it needs Lei of Lillies equipped to be eaten, and the table has no column for that requirement. Lei of Lilies (1315) isn't in this client's item table on wago.tools (build 1.60.1.70425), so players almost certainly can't get it, and a macro offering Lily Root would do nothing. Every other folder keeps its Lily Root row; their clients state no such requirement.
+	- The Improved Healthstone talent stones (19004-19013) are left out; their deliberately-absent line in the table says so. WoW Forever is held to have removed the talent, and each base stone here restores what its top copy restores (Minor 120, Lesser 300, Healthstone 600, Greater 960, Major 1440), but this client's Talent table still lists Improved Healthstone (18692, 18693) in the Demonology tree, so whether the talent is live is for an in-game check.
+	- Two other heals on this cooldown are left out: Ankh of Life (1713), a reusable trinket with no ItemSparse row on this client, and Crystal Throat Lozenge (23683), which has no ItemSparse row and no source in QuestieDB.
+	- Lily Root (14894) is left out: its heal rose to 700 to 900, but its tooltip now says it needs Lei of Lillies equipped to be eaten, and the table has no column for that requirement. Lei of Lilies (1315) wasn't in this client's item table on wago.tools at build 1.60.1.70425; at build 1.60.1.71346 it has an Item row but still no ItemSparse row, and QuestieDB lists no source for it, so players almost certainly can't get it, and a macro offering Lily Root would do nothing. Lily Root's use spell is also on cooldown category 4 here, not the healthstone category, so the family test no longer picks it up. Every other folder keeps its Lily Root row; their clients state no such requirement.
 	- Sprouted Frond's heal scales with the player's level; its row holds the heal at the spell's base level, which on this client is the base points times one minus half the variance (wago.tools, build 1.60.1.70425).
 	- Season of Discovery items are left out even though this client knows many of their IDs (any ID of 200000 or more that the Classic Era tables also hold): they live only in Data/Discovery/. Where a table would otherwise pick one up, a deliberately-absent line in the table says so.
 
@@ -66,16 +67,15 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/Item?build=1.60.1.70450
-	https://wago.tools/db2/ItemSparse?build=1.60.1.70450
-	https://wago.tools/db2/ItemEffect?build=1.60.1.70450
-	https://wago.tools/db2/ItemXItemEffect?build=1.60.1.70450
-	https://wago.tools/db2/Spell?build=1.60.1.70450
-	https://wago.tools/db2/SpellEffect?build=1.60.1.70450
-	https://wago.tools/db2/SpellMisc?build=1.60.1.70450
-	https://wago.tools/db2/SpellDuration?build=1.60.1.70450
-	https://wago.tools/db2/SpellLevels?build=1.60.1.70450
+	https://wago.tools/db2/Item?build=1.60.1.71346
+	https://wago.tools/db2/ItemSparse?build=1.60.1.71346
+	https://wago.tools/db2/ItemEffect?build=1.60.1.71346
+	https://wago.tools/db2/ItemXItemEffect?build=1.60.1.71346
+	https://wago.tools/db2/Spell?build=1.60.1.71346
+	https://wago.tools/db2/SpellEffect?build=1.60.1.71346
+	https://wago.tools/db2/Talent?build=1.60.1.71346
 
 QuestieDB
-	None.
+	https://raw.githubusercontent.com/Questie/QuestieDB/master/data/Classic/classicItemDB.lua
+	https://raw.githubusercontent.com/Questie/QuestieDB/master/src/corrections/Forever/generated/foreverBaseItem.lua
 ]]

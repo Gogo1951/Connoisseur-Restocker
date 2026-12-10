@@ -7,29 +7,26 @@ local GetColor = ns.GetColor
 --------------------------------------------------------------------------------
 
 --[[
-    7 restocking orders outstanding.     Removed (icon) Major Mana Potion.  [Undo]
+    Short on 3 items, 2 to buy.     Removed (icon) Major Mana Potion.  [Undo]
 
     The window's bottom line, under the list. Two things live on it.
 
-    The left is the answer the list exists to give: how many restocking orders
-    are outstanding, in the words the merchant and bank reminders print
-    (ns.RestockShortfallHeadline). Hovering it lists the orders the way the
-    mini-map's Restocker Report does -- icon, name, have/wanted -- capped, so a
-    long list cannot run the tooltip off the screen.
+    The left is the answer the list exists to give: how many rows are short
+    in the bags, Buy on or off, and how many of those a merchant would be asked
+    for (ns.RestockShortfallHeadline); with none to buy, the rest come from the
+    bank. Hovering it lists every short item -- icon, name, have/keep --
+    capped, so a long list cannot run the tooltip off the screen.
 
-    It is read straight off ns.BuildGroceryList, like the mini-map tooltip and
-    every reminder, so none of them can disagree about what is outstanding. An
-    order is a row with Buy on that the bags are short of, and the count is
-    drawn in the yellow of the Keep marks it counts (KEEP_SHORT in
-    Data/Data.lua): the line is where a player learns what a yellow Keep
-    number means. Red is kept for errors, and being short of something is not
-    one.
-
-    The Keep marks in the list are every short row, Buy or not, so with Buy
-    off on a short row there is a mark and no order -- and the line says "no
-    orders", in plain white, rather than congratulating a list that is visibly
-    short of something. The congratulation is kept for a list with no mark on
-    it at all.
+    It counts the rows the Keep marks show, by the same rule
+    (ns.CountRestockOrders, ns.IsRestockItemShort), and the tooltip reads
+    ns.BuildRestockShortfallList, the list the reminders split, so none of
+    them can disagree about what is short. Every short row counts here,
+    whatever the reminders' Low Means Under threshold: the window is the full
+    picture, the reminders the nudge. The count is drawn in the yellow of the
+    Keep marks it counts (KEEP_SHORT in Data/Data.lua): the line is where a
+    player learns what a yellow Keep number means. Red is kept for errors, and
+    being short of something is not one. The congratulation is kept for a list
+    with no mark on it at all.
 
     An empty list says nothing here: the invitation in its place already does.
 
@@ -48,15 +45,15 @@ local FOOTER_ROW_HEIGHT = 22
 local STATUS_GAP = 24 -- the count to the undo offer
 local UNDO_GAP = 10 -- "Removed [item]." to the Undo button
 
--- The most orders the hover lists one per row; past it, one closing line counts the rest.
-local ORDERS_TOOLTIP_MAX_ROWS = 20
+-- The most short items the hover lists one per row; past it, one closing line counts the rest.
+local SHORT_TOOLTIP_MAX_ROWS = 20
 
 local TITLE = ns.COLORS_RGB.TITLE
--- The Keep marks' own color, as an escape for the orders count. Append |r at the point of use.
+-- The Keep marks' own color, as an escape for the short count. Append |r at the point of use.
 local SHORT = "|cff" .. ns.RESTOCKER_WINDOW_COLORS.KEEP_SHORT
 
 --------------------------------------------------------------------------------
--- Orders Tooltip
+-- Short Items Tooltip
 --------------------------------------------------------------------------------
 
 --[[
@@ -73,31 +70,30 @@ local function ItemWithIcon(itemID, itemName)
 end
 
 --[[
-    The orders themselves, in the mini-map Restocker Report's own form and under
-    its own title: the item, then have/wanted, the ratio the verbose reminder
-    prints.
+    Every short item, Buy on or off, under "Short Items": the item, then
+    have/keep, the ratio the verbose reminder prints.
 
     Built on hover rather than kept, so it is as current as the bags are.
     Nothing to list draws no tooltip: the line above has already said so.
 ]]
-local function ShowOrdersTooltip(owner)
-	local groceries = ns.BuildGroceryList()
+local function ShowShortItemsTooltip(owner)
+	local groceries = ns.BuildRestockShortfallList()
 	if #groceries == 0 then
 		return
 	end
 
 	GameTooltip:SetOwner(owner, "ANCHOR_TOPLEFT")
-	GameTooltip:SetText(L["MINIMAP_RESTOCKER_REPORT"], TITLE.r, TITLE.g, TITLE.b)
-	for index = 1, math.min(#groceries, ORDERS_TOOLTIP_MAX_ROWS) do
+	GameTooltip:SetText(L["RESTOCKER_SHORT_ITEMS_TITLE"], TITLE.r, TITLE.g, TITLE.b)
+	for index = 1, math.min(#groceries, SHORT_TOOLTIP_MAX_ROWS) do
 		local entry = groceries[index]
 		GameTooltip:AddDoubleLine(
 			ItemWithIcon(entry.itemID, entry.itemName),
-			GetColor("BODY") .. string.format(L["MINIMAP_RESTOCKER_ITEM_COUNT"], entry.have, entry.wanted) .. "|r"
+			GetColor("BODY") .. string.format(L["RESTOCKER_SHORT_ITEMS_COUNT"], entry.have, entry.wanted) .. "|r"
 		)
 	end
-	if #groceries > ORDERS_TOOLTIP_MAX_ROWS then
+	if #groceries > SHORT_TOOLTIP_MAX_ROWS then
 		GameTooltip:AddLine(
-			GetColor("MUTED") .. string.format(L["RESTOCKER_REPORT_MORE"], #groceries - ORDERS_TOOLTIP_MAX_ROWS) .. "|r"
+			GetColor("MUTED") .. string.format(L["RESTOCKER_REPORT_MORE"], #groceries - SHORT_TOOLTIP_MAX_ROWS) .. "|r"
 		)
 	end
 	GameTooltip:Show()
@@ -107,27 +103,15 @@ end
 -- Status Text
 --------------------------------------------------------------------------------
 
--- Is any row on the list short in the bags, Buy or not? The rows' Keep marks ask the same of each row.
-local function AnyRowShort(list)
-	for _, item in pairs(list) do
-		if ns.IsRestockItemShort(item) then
-			return true
-		end
-	end
-	return false
-end
-
+-- Every short row, Buy or not, as the rows' Keep marks show, and how many of them a merchant would be asked for.
 local function StatusText(list)
 	if next(list) == nil then
 		return ""
 	end
 
-	local orders = #ns.BuildGroceryList()
-	if orders > 0 then
-		return SHORT .. ns.RestockShortfallHeadline(orders) .. "|r"
-	end
-	if AnyRowShort(list) then
-		return L["RESTOCKER_NO_ORDERS"]
+	local orders, short = ns.CountRestockOrders(list)
+	if short > 0 then
+		return SHORT .. ns.RestockShortfallHeadline(short, orders) .. "|r"
 	end
 	return GetColor("ON") .. L["MINIMAP_RESTOCKER_STOCKED"] .. "|r"
 end
@@ -183,7 +167,7 @@ function ns.CreateRestockWindowFooter(addonFrame)
 	status:SetHeight(FOOTER_ROW_HEIGHT)
 	local statusText = status:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
 	statusText:SetPoint("LEFT", status, "LEFT", 0, 0)
-	status:SetScript("OnEnter", ShowOrdersTooltip)
+	status:SetScript("OnEnter", ShowShortItemsTooltip)
 	status:SetScript("OnLeave", function()
 		GameTooltip:Hide()
 	end)

@@ -16,9 +16,10 @@ local MACRO_CONFIG = ns.MACRO_CONFIG
     cascade at 12+), pet-spell resolution, dead-pet detection, and its own
     macro state, all in this file. The definition at the bottom scans pet food
     for every Hunter, then routes the engine's update to UpdateFeedPetMacro or
-    removes the macro when disabled; for non-Hunters it does nothing at all.
+    removes the macro when disabled; for non-Hunters it only deletes the macro
+    while Feed Pet is unticked, since the macro sits in the shared General tab.
     The scan sits outside that branch because ns.bestPetFoodID is read by the
-    mini-map tooltip and by Diagnostics whether or not the macro exists.
+    mini-map menu and by Diagnostics whether or not the macro exists.
 ]]
 
 --------------------------------------------------------------------------------
@@ -58,10 +59,33 @@ end
     Detect a dead-but-dismissed pet. When Call Pet fails because the pet is
     dead, the client shows the SPELL_FAILED_TARGETS_DEAD text; we match that
     text and flip the flag so the macro rebuilds with Revive Pet on the next
-    cycle. A spell aimed at a dead target shows the same text, so the error is
-    ignored while the target is dead. Core's dispatcher routes UI_ERROR_MESSAGE
-    here ahead of its combat-lockdown guard, so this still fires mid-fight.
+    cycle. Any spell aimed at a dead unit shows the same text, so the error
+    counts only within CALL_PET_ERROR_WINDOW seconds of sending Call Pet
+    (ns.OnHunterSpellcastSent), whatever is targeted or under the cursor. A
+    Call Pet or Revive Pet that works clears the flag again. Core's dispatcher
+    routes UI_ERROR_MESSAGE and both casts here ahead of its combat-lockdown
+    guard, so this still fires mid-fight.
 ]]
+local CALL_PET_ERROR_WINDOW = 1
+local callPetSentAt
+
+-- A secret spell ID (Forever) is treated as not Call Pet.
+function ns.OnHunterSpellcastSent(spellID)
+	if not ns.IsSecretValue(spellID) and spellID == ns.CALL_PET_SPELL_ID then
+		callPetSentAt = GetTime()
+	end
+end
+
+function ns.OnHunterSpellcastSucceeded(spellID)
+	if ns.IsSecretValue(spellID) or not ns.petDeadDismissed then
+		return
+	end
+	if spellID == ns.CALL_PET_SPELL_ID or spellID == ns.REVIVE_PET_SPELL_ID then
+		ns.petDeadDismissed = false
+		ns.RequestUpdate()
+	end
+end
+
 function ns.OnHunterUiErrorMessage(message)
 	if not ns.isHunter then
 		return
@@ -69,11 +93,12 @@ function ns.OnHunterUiErrorMessage(message)
 	if UnitExists("pet") or not message then
 		return
 	end
-	if UnitExists("target") and UnitIsDead("target") then
+	if not callPetSentAt or GetTime() - callPetSentAt > CALL_PET_ERROR_WINDOW then
 		return
 	end
 	local deadMessage = SPELL_FAILED_TARGETS_DEAD
 	if deadMessage and message == deadMessage then
+		callPetSentAt = nil
 		ns.petDeadDismissed = true
 		ns.RequestUpdate()
 	end
@@ -246,8 +271,10 @@ local function ComposeFeedPetBody(tier, itemID, includeDismiss, includeRevive)
 	return table.concat(lines, "\n")
 end
 
+-- Records which modifier branches the body kept, so the Feed Pet notes list only the clicks it answers.
 local function BuildFeedPetBody(tier, itemID)
 	if tier == "A" then
+		ns.feedPetKeepsDismiss, ns.feedPetKeepsRevive = false, false
 		return table.concat({
 			"#showtooltip",
 			'/run ConnoisseurTip("noPetSkills")',
@@ -260,11 +287,14 @@ local function BuildFeedPetBody(tier, itemID)
 	    ComposeFeedPetBody). #body is the byte length, matching the
 	    macro-length trims in Body-Builder.lua and Integration-Druid-Macro-Helper.lua.
 	]]
+	ns.feedPetKeepsDismiss, ns.feedPetKeepsRevive = true, true
 	local body = ComposeFeedPetBody(tier, itemID, true, true)
 	if #body > ns.MACRO_BODY_MAX_LENGTH then
+		ns.feedPetKeepsDismiss = false
 		body = ComposeFeedPetBody(tier, itemID, false, true)
 	end
 	if #body > ns.MACRO_BODY_MAX_LENGTH then
+		ns.feedPetKeepsRevive = false
 		body = ComposeFeedPetBody(tier, itemID, false, false)
 	end
 	return body
@@ -341,29 +371,32 @@ ns.RegisterMacroType({
 	typeName = "Feed Pet",
 
 	customUpdate = function(forced)
-		if not ns.isHunter then
-			return
+		--[[
+		    On a hunter, the scan runs ahead of the enabled check, because
+		    ns.bestPetFoodID and ns.bestPetFoodLink are published state with
+		    readers that stay live whether or not the macro is built -- the
+		    mini-map menu's pet-food row and two Diagnostics reports. Scanning
+		    only when the macro is on would freeze all three at whatever the last
+		    enabled pass left. It costs nothing extra: the scan reads
+		    ns.scannedItemCounts, which ns.ScanBags refilled earlier in this same
+		    update pass.
+		]]
+		if ns.isHunter then
+			ns.ScanPetFood()
 		end
 
-		--[[
-		    Ahead of the enabled check, because ns.bestPetFoodID and
-		    ns.bestPetFoodLink are published state with readers that stay live
-		    whether or not the macro is built -- the mini-map tooltip's pet-food
-		    row and two Diagnostics reports. Scanning only when the macro is on
-		    would freeze all three at whatever the last enabled pass left. It
-		    costs nothing extra: the scan reads ns.scannedItemCounts, which
-		    ns.ScanBags refilled earlier in this same update pass.
-		]]
-		ns.ScanPetFood()
-
-		if ns.IsMacroEnabled("Feed Pet") then
-			UpdateFeedPetMacro(forced)
-		else
+		-- Deleted on any class: it sits in the shared General tab.
+		if not ns.IsMacroEnabled("Feed Pet") then
 			local config = MACRO_CONFIG["Feed Pet"]
 			if config then
 				ns.DeleteMacroByName(config.macro)
 				ns.ResetHunterMacroState()
 			end
+			return
+		end
+
+		if ns.isHunter then
+			UpdateFeedPetMacro(forced)
 		end
 	end,
 })

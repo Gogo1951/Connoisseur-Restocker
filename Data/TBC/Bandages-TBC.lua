@@ -29,14 +29,14 @@ ns.BANDAGES = {
 	[19066] = { 2000, 225, 100, { 1460 } }, -- Warsong Gulch Runecloth Bandage
 	[19068] = { 640, 125, 50, { 1460 } }, -- Warsong Gulch Silk Bandage
 	[3530] = { 161, 50, 25 }, -- Wool Bandage
-	-- Dense Frostweave Bandage (38640) and Dalaran Bandage (44646) are deliberately absent; the query above excludes them too, so a regeneration will not bring them back.
+	-- Dense Frostweave Bandage (38640) and Dalaran Bandage (44646) are deliberately absent; the query below excludes them too, so a regeneration will not bring them back.
 }
 
 --[[
 How We Got the Data
 
 Last Validated
-	2026-10-23, TBC Anniversary 2.5.6.70006
+	2026-12-10, wago.tools, TBC Anniversary 2.5.6.71321
 
 Notes
 	- Every First Aid bandage on this client, read by the item cache (Features/Item-Cache.lua) to rank the Bandage macro's picks.
@@ -90,16 +90,16 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/Item?build=2.5.6.70006
-	https://wago.tools/db2/ItemSparse?build=2.5.6.70006
-	https://wago.tools/db2/ItemEffect?build=2.5.6.70006
-	https://wago.tools/db2/Spell?build=2.5.6.70006
-	https://wago.tools/db2/SpellEffect?build=2.5.6.70006
-	https://wago.tools/db2/SpellMisc?build=2.5.6.70006
-	https://wago.tools/db2/SpellDuration?build=2.5.6.70006
-	https://wago.tools/db2/SpellCastingRequirements?build=2.5.6.70006
-	https://wago.tools/db2/AreaGroupMember?build=2.5.6.70006
-	https://wago.tools/db2/UiMapAssignment?build=2.5.6.70006
+	https://wago.tools/db2/Item?build=2.5.6.71321
+	https://wago.tools/db2/ItemSparse?build=2.5.6.71321
+	https://wago.tools/db2/ItemEffect?build=2.5.6.71321
+	https://wago.tools/db2/Spell?build=2.5.6.71321
+	https://wago.tools/db2/SpellEffect?build=2.5.6.71321
+	https://wago.tools/db2/SpellMisc?build=2.5.6.71321
+	https://wago.tools/db2/SpellDuration?build=2.5.6.71321
+	https://wago.tools/db2/SpellCastingRequirements?build=2.5.6.71321
+	https://wago.tools/db2/AreaGroupMember?build=2.5.6.71321
+	https://wago.tools/db2/UiMapAssignment?build=2.5.6.71321
 
 QuestieDB
 	None.

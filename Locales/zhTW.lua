@@ -93,9 +93,10 @@ L["MESSAGE_MACRO_SLOTS_FULL"] =
 ]]
 L["MESSAGE_MACROS_READY"] =
 	'你的巨集已準備就緒。輸入 %s，開啟"一般巨集指令"標籤頁，然後把 - 食物、- 水 等巨集拖到你的快捷列上。'
--- The mini-map button's Right-Click and Middle-Click. %s is the item's link.
+-- The mini-map menu's Ignore row and its click-to-remove rows. %s is the item's link.
 L["MESSAGE_IGNORE_ADDED"] = "%s 已加入此角色的忽略列表。"
--- %d is how many items the Middle-Click took off the list: exactly one, or two or more.
+L["MESSAGE_IGNORE_REMOVED"] = "%s 已從此角色的忽略列表中移除。"
+-- %d is how many items Clear Ignore List took off the list: exactly one, or two or more.
 L["MESSAGE_IGNORE_CLEARED_ONE"] = "已從此角色的忽略列表中清除 1 件物品。"
 L["MESSAGE_IGNORE_CLEARED_MANY"] = "已從此角色的忽略列表中清除 %d 件物品。"
 
@@ -106,6 +107,22 @@ L["CHAT_END_OF_SUPPORT"] =
 	"停止支援：本插件現已成為 Good to Go 的一部分，這是它的最後一個版本。安裝 Good to Go 即可繼續獲得更新，之後你就可以移除 Connoisseur & Restocker 了。"
 
 L["CHAT_OPTIONS_IN_COMBAT"] = "基於安全考量，戰鬥中無法開啟選項介面。"
+L["CHAT_CONSUMABLE_MACRO_TOO_LONG"] =
+	'"%s"巨集長度為 %d 位元組，超過了巨集能容納的 %d 位元組，因此最後一行被截斷。'
+
+--------------------------------------------------------------------------------
+-- Handover (Handover-Kit's link popup)
+--------------------------------------------------------------------------------
+
+L["HANDOVER_TAKEN_OVER"] =
+	"{old} 現已成為 {new} 的一部分。你的所有設定都已轉移過去，{old} 已被停用。"
+L["HANDOVER_DISABLED_AGAIN"] = "{old} 現已成為 {new} 的一部分，因此已再次停用。"
+L["HANDOVER_RELOAD"] = "現在重新載入以完成嗎？"
+L["HANDOVER_RELOAD_NOW"] = "立即重新載入"
+L["HANDOVER_LATER"] = "稍後"
+L["HANDOVER_INSTALL"] = "{old} 現已成為 {new} 的一部分。安裝 {new} 即可繼續獲得更新。"
+L["HANDOVER_COPY_HINT"] = "按下 {keys} 複製連結。"
+L["HANDOVER_OKAY"] = "確定"
 
 --------------------------------------------------------------------------------
 -- Readiness Report
@@ -139,9 +156,8 @@ L["READINESS_QUESTIONABLE_GEAR"] = "裝備了非戰鬥裝備："
 --[[
     What the report calls each thing. The Readiness Report panel labels its
     switches with these same keys, so a switch names exactly the line it
-    controls; a switch that needs other words than its line (Main Hand Weapon
-    Buff, PvP Flag On) keeps an OPTIONS_READINESS_* label of its own, and
-    Scroll Buffs borrows FEATURE_SCROLL_BUFFS, the Macros feature it needs.
+    controls; a switch that needs other words than its line (Main Hand, Off
+    Hand, PvP Flag On) keeps an OPTIONS_READINESS_* label of its own.
     Well Fed, Main Hand and Off Hand are the client's own names (the buff,
     MAINHANDSLOT and SECONDARYHANDSLOT), so they have no keys here, and
     READINESS_PET_FORMAT puts Well Fed in the pet's line (%s is that name).
@@ -198,105 +214,78 @@ L["TIP_EMPTY_CONJURE"] = "你的背包裡沒有%s了。右鍵點擊 %s 製造更
 L["TIP_EMPTY_CREATE"] = "你的背包裡沒有%s了。右鍵點擊 %s 製造一顆。"
 
 --------------------------------------------------------------------------------
--- Minimap Tooltip
+-- Mini-map Menu
 --------------------------------------------------------------------------------
 
 --[[
-    The two Food macro features. Both names fill OPTIONS_MODE_DESCRIPTION's %s,
-    and Scroll Buffs labels the Readiness Report's switch. In every *_FORMAT key
-    that names the buff, here and below, %s is the client's name for "Well Fed".
+    The two Food macro features. Both names fill OPTIONS_MODE_DESCRIPTION's %s.
+    In every *_FORMAT key that names the buff, here and below, %s is the
+    client's name for "Well Fed".
 ]]
 L["FEATURE_BUFF_FOOD"] = "增益食物"
 L["FEATURE_SCROLL_BUFFS"] = "卷軸增益"
 
 --[[
-    The mini-map tooltip's two switches, each a block with a description line.
-    Buff Food and Scroll Buffs share one block and one click, which turns both
-    on or off together. The Readiness Report's block takes its title from
-    READINESS_TITLE.
+    The mini-map menu's Buff Food & Scrolls block: its title and the line
+    under it. Buff Food and Scroll Buffs share one block and one Toggle row,
+    which turns both on or off together.
 ]]
 L["MINIMAP_BUFF_FOOD_SCROLLS"] = "增益食物與卷軸"
 L["MINIMAP_BUFF_FOOD_SCROLLS_DESCRIPTION_FORMAT"] =
 	'使用提供"%s"的食物，並在進食前補上缺少的卷軸增益。'
-L["MINIMAP_READINESS_DESCRIPTION"] = "每次準備確認時列出需要處理的事項。"
 
 --[[
-    Item titles in the mini-map tooltip. A title sits alone on its row and its
-    item is right-aligned on the row beneath, so neither has to stay short;
-    with nothing to show, MESSAGE_NO_ITEM takes the item's row. Current Pet
-    Food opens the Hunter's class block, and the two poison titles open the
-    Rogue's.
+    The menu's Current Food heading, over the food the button's icon shows;
+    with nothing to show, MESSAGE_NO_ITEM takes the item's row.
 ]]
 L["MINIMAP_BEST_FOOD"] = "當前食物"
-L["MINIMAP_BEST_PET_FOOD"] = "當前寵物食物"
-L["MINIMAP_MAIN_HAND_POISON"] = "主手毒藥"
-L["MINIMAP_OFF_HAND_POISON"] = "副手毒藥"
 
--- The Ignore List block. The count stands in for a list too long to show, so it is never one and needs no singular.
+-- The Ignore List block's heading, the Ignore row under Current Food, and the row that empties the list.
 L["MINIMAP_IGNORE_LIST"] = "忽略列表"
-L["MINIMAP_IGNORE_COUNT"] = "%d 件物品"
 L["MENU_IGNORE"] = "忽略"
 L["MENU_CLEAR_IGNORE"] = "清除忽略列表"
 
 --[[
-    Restocker Report block in the mini-map tooltip. While the outstanding
-    restocking orders are few enough to fit, it lists them under the header,
-    one item per row; past that it shows only how many there are, beside the
-    header. An order is one Restock List row with Buy switched on that is still
-    short in your bags, so the count is of rows and not of missing units -- nine
-    outstanding orders can be nine single juices or nine full stacks. The header
-    beside it supplies the "restocking", so the count only needs the noun.
+    The Restocker's orders, in the mini-map menu's Restocker block. An order
+    is one Restock List row with Buy switched on that is still short in your
+    bags. ITEM_COUNT is the right-hand value of an order's row: { have,
+    wanted }, the ratio RESTOCKER_REMINDER_ITEM prints. Wordless, so there is
+    nothing to translate, but a key anyway for the same reason that one is.
 
-    The count only ever stands in for a list too long to show, so it is never
-    one and needs no singular.
-
-    The count sits in the tooltip's right column, beside the header, so it has
-    to stay short enough to read as a value rather than a sentence. The
-    all-stocked case has no header and no count: STOCKED replaces the whole
-    row, on a wrapping line of its own, so it can be a full sentence. EMPTY is
-    the line under the header when the list holds nothing at all, which is not
-    the same as being stocked.
-
-    ITEM_COUNT is the right-hand value of a listed row: { have, wanted }, the
-    ratio RESTOCKER_REMINDER_ITEM prints. Wordless, so there is nothing to
-    translate, but a key anyway for the same reason that one is.
+    STOCKED replaces the orders when nothing is short, so it can be a full
+    sentence. EMPTY is the line in their place when the list holds nothing at
+    all, which is not the same as being stocked.
 ]]
-L["MINIMAP_RESTOCKER_REPORT"] = "Restocker 報告"
-L["MINIMAP_RESTOCKER_NEEDED"] = "%d 項未完成訂單"
 L["MINIMAP_RESTOCKER_ITEM_COUNT"] = "%d/%d"
 L["MINIMAP_RESTOCKER_STOCKED"] = "恭喜，你的補給已全部備齊！"
 L["MINIMAP_RESTOCKER_EMPTY"] = "你的清單是空的。"
 
 --[[
-    The Restocker List block, above the class notes: its title, a line saying
-    what the list is for, and its click, which sits beside MINIMAP_OPEN. "Your
-    list" in the description and in MINIMAP_RESTOCKER_EMPTY is this list. The
-    Options entry is always the tooltip's last block and has no action label.
+    The Restocker block's line saying what the list is for. "Your list" in the
+    description and in MINIMAP_RESTOCKER_EMPTY is this list. MENU_OPTIONS is
+    the menu's last row.
 ]]
-L["MENU_RESTOCKER"] = "Restocker 清單"
 L["MENU_RESTOCKER_DESCRIPTION"] = "購買你清單上的物品，並在銀行存取。"
-L["MENU_RESTOCKER_KEYBIND"] = "Shift + 右鍵點擊"
 L["MENU_OPTIONS"] = "C & R 選項"
-L["MENU_OPTIONS_KEYBIND"] = "Shift + 中鍵點擊"
 
 --------------------------------------------------------------------------------
 -- Class Notes
 --------------------------------------------------------------------------------
 
 --[[
-    The class block of the mini-map tooltip: a class-colored header, which is
-    the client's name for the player's class and has no key here, the items
-    the class's own macro will use (a Hunter's pet food, a Rogue's two poisons,
-    titled in the Minimap Tooltip section above), then one group per macro.
+    The mini-map menu's [Class] Macros flyout. MENU_CLASS_MACROS, with the UI
+    Labels, titles it with the client's name for the player's class. The items
+    the class's own macros will use (a Hunter's pet food, a Rogue's two poisons)
+    list under that title in the menu, each beside the client's slot name or
+    LABEL_PET_FOOD.
 ]]
 
 --[[
-    A group is the macro's name, then one row per click: the click on the left
-    and what it does on the right. The right-hand column never wraps, so each
-    result stays a few words. A spell the row casts is named by the client
-    (Mend Pet, Ritual of Refreshment, Ritual of Souls) and has no key here, and
-    a plain click reuses MINIMAP_LEFT_CLICK, MINIMAP_RIGHT_CLICK or
-    MINIMAP_MIDDLE_CLICK.
+    A group is the macro's name, then one row per click: what it does on the
+    left and the click on the right. Neither side wraps, so each stays a few
+    words. A spell the row casts is named by the client (Mend Pet, Ritual of
+    Refreshment, Ritual of Souls) and has no key here, and a plain click
+    reuses MENU_CLICK_LEFT, MENU_CLICK_RIGHT or MENU_CLICK_MIDDLE.
 ]]
 L["NOTE_MACRO_FEED_PET"] = "餵養寵物巨集"
 L["NOTE_MACRO_FOOD_WATER"] = "食物與水巨集"
@@ -316,7 +305,8 @@ L["NOTE_PET_DISMISS"] = "解散"
 --[[
     Mage and Warlock. The verb tracks the real spell names, which differ by
     class: mages Conjure, warlocks Create. A second Right-Click makes the next
-    rank down, since the bags hold one of each rank.
+    rank down (NOTE_CONJURE_LOWER_RANK, NOTE_CREATE_LOWER_RANK), since the bags
+    hold one of each rank.
 
     Target downranking is per-macro, not block-wide: it applies only to the
     mage's Food and Water and the warlock's Healthstone, so each line closes
@@ -325,12 +315,15 @@ L["NOTE_PET_DISMISS"] = "解散"
 L["NOTE_CONJURE"] = "製造"
 L["NOTE_CREATE"] = "製造"
 L["NOTE_RIGHT_CLICK_AGAIN"] = "再次右鍵點擊"
-L["NOTE_LOWER_RANK_BACKUP"] = "低等級備用"
+L["NOTE_CONJURE_LOWER_RANK"] = "製造低等級"
+L["NOTE_CREATE_LOWER_RANK"] = "製造低等級"
 L["NOTE_MAGE_TARGET_LEVEL"] = "以等級較低的玩家為目標，即可依其等級製造。"
 L["NOTE_WARLOCK_TARGET_LEVEL"] = "以等級較低的玩家為目標，即可依其等級製造一顆治療石。"
 
--- Rogue. A Left-Click and a Right-Click on the Poisons macro show the client's slot names, MAINHANDSLOT and SECONDARYHANDSLOT.
-L["NOTE_POISONS_WINDOW"] = "毒藥視窗"
+-- Rogue. What a Left-Click, a Right-Click and a Middle-Click on the Poisons macro do.
+L["NOTE_APPLY_OFF_HAND"] = "塗到副手"
+L["NOTE_APPLY_MAIN_HAND"] = "塗到主手"
+L["NOTE_OPEN_POISONS_WINDOW"] = "打開毒藥視窗"
 L["NOTE_POISONS_REPLACED"] = "自動替換舊毒藥。"
 
 --------------------------------------------------------------------------------
@@ -339,7 +332,7 @@ L["NOTE_POISONS_REPLACED"] = "自動替換舊毒藥。"
 
 --[[
     One label per macro type, dropped as-is into MESSAGE_NO_ITEM ("No suitable
-    %s found...") from ConnoisseurNoItem and the mini-map tooltip. LABEL_WATER
+    %s found...") from ConnoisseurNoItem and the mini-map menu. LABEL_WATER
     is also the staples pop-up's Water checkbox.
 ]]
 
@@ -359,42 +352,82 @@ L["LABEL_WATER"] = "水"
 -- UI Labels
 --------------------------------------------------------------------------------
 
--- Generic labels used in the mini-map tooltip.
+-- Generic labels used in the mini-map menu: the Toggle and Open rows, and the clicks the macro notes name.
 
-L["MINIMAP_ENABLED"] = "已啟用"
-L["MINIMAP_DISABLED"] = "已停用"
-L["MINIMAP_TOGGLE"] = "切換"
-L["MINIMAP_OPEN"] = "開啟"
-L["MINIMAP_LEFT_CLICK"] = "左鍵點擊"
-L["MINIMAP_RIGHT_CLICK"] = "右鍵點擊"
-L["MINIMAP_MIDDLE_CLICK"] = "中鍵點擊"
-L["MINIMAP_SHIFT_LEFT"] = "Shift + 左鍵點擊"
+L["MENU_TOGGLE"] = "切換"
+L["MENU_OPEN"] = "開啟"
+L["MENU_CLICK_LEFT"] = "左鍵點擊"
+L["MENU_CLICK_RIGHT"] = "右鍵點擊"
+L["MENU_CLICK_MIDDLE"] = "中鍵點擊"
+
+-- The words on the right of a block's title.
+L["MENU_ON"] = "開啟"
+L["MENU_OFF"] = "關閉"
+
+-- The note after a list cut short at eight rows: %d is how many more there are, so it is never one.
+L["MENU_MORE"] = "還有 %d 項"
+
+--[[
+    More Features, the row that opens the flyout of every feature without a
+    block of its own, and its right side: how many of those are off and on,
+    side by side, so each count can take its own color.
+]]
+L["MENU_MORE_FEATURES"] = "更多功能"
+L["MENU_FEATURE_COUNT_ON"] = "%d 項開啟"
+L["MENU_FEATURE_COUNT_OFF"] = "%d 項關閉"
+
+-- The row opening the class's macro notes, in the class color. %s is the client's name for the player's class.
+L["MENU_CLASS_MACROS"] = "%s巨集"
 
 --------------------------------------------------------------------------------
--- Mode Values
+-- Group Contexts
 --------------------------------------------------------------------------------
 
 --[[
-    The one when-to-use list, offered by every mode dropdown: Prioritize Buff
-    Food, Enable Scroll Buffs, Use Pet Food Buffs, and Use Conjured Food &
-    Water First. %s in OPTIONS_MODE_DESCRIPTION is the feature's name,
-    FEATURE_BUFF_FOOD, FEATURE_SCROLL_BUFFS or OPTIONS_PET_HEADER; the
-    conjured dropdown has hover text of its own. The dropdowns have no
-    caption, so each value carries its own "when". Leveling means below the
-    client's max level.
+    The checkboxes for when a feature acts by group, on every panel that has
+    them, always in this order. Each description is the checkbox's hover text,
+    saying when that context holds: a battleground or arena is always
+    Battleground, even though its group is a raid. GROUP_CONTEXT_NEVER is the
+    mini-map menu's label for a feature on with none of them ticked.
+]]
+L["GROUP_CONTEXT_SOLO"] = "單人"
+L["GROUP_CONTEXT_SOLO_DESCRIPTION"] = "不在隊伍或團隊中時。"
+L["GROUP_CONTEXT_PARTY"] = "隊伍"
+L["GROUP_CONTEXT_PARTY_DESCRIPTION"] = "在隊伍中時，包括透過地城搜尋器進入的地城。"
+L["GROUP_CONTEXT_RAID"] = "團隊"
+L["GROUP_CONTEXT_RAID_DESCRIPTION"] = "在團隊中時。戰場中的團隊算作戰場。"
+L["GROUP_CONTEXT_BATTLEGROUND"] = "戰場"
+L["GROUP_CONTEXT_BATTLEGROUND_DESCRIPTION"] = "在戰場或競技場內時，無論你在哪種隊伍中。"
+L["GROUP_CONTEXT_NEVER"] = "從不"
 
-    In the mini-map tooltip, the Buff Food & Scrolls block, while a switch is
-    on but no choice applies, shows that choice's label in place of
-    MINIMAP_ENABLED, so every label has to read as a state too.
+--------------------------------------------------------------------------------
+-- When to Use
+--------------------------------------------------------------------------------
+
+--[[
+    Every consumable's When to Use (Prioritize Buff Food, Enable Scroll
+    Buffs, Use Pet Food Buffs, and Use Conjured Food & Water First): the level
+    filter dropdown on a row captioned OPTIONS_MODE_CAPTION, then the group
+    context checkboxes (GROUP_CONTEXT_*) under it. %s in
+    OPTIONS_MODE_DESCRIPTION is the feature's name, FEATURE_BUFF_FOOD,
+    FEATURE_SCROLL_BUFFS or OPTIONS_PET_HEADER; the conjured dropdown has
+    hover text of its own. Leveling means below the client's max level.
+    OPTIONS_GROUPS_NONE shows in red under the checkboxes while none is
+    ticked.
+
+    In the mini-map menu, the Buff Food & Scrolls block, while a switch is
+    on but its When to Use doesn't hold, shows the level label holding it back
+    in place of MENU_ON, so every level label has to read as a state
+    too. When the checkboxes hold it back, it lists the ticked contexts'
+    labels instead, or GROUP_CONTEXT_NEVER with none.
 ]]
 L["OPTIONS_MODE_DESCRIPTION"] =
-	"選擇你的食物巨集何時提供%s：總是提供，或僅在單人時、隊伍或團隊中、團隊中、練等時或滿等時提供。"
-L["MODE_ALWAYS"] = "總是"
-L["MODE_SOLO"] = "單人時"
-L["MODE_PARTY"] = "在隊伍或團隊中時"
-L["MODE_RAID"] = "在團隊中時"
-L["MODE_LEVELING"] = "練等時"
-L["MODE_MAX_LEVEL"] = "滿等時"
+	"選擇你的食物巨集在哪些等級提供%s。可選任何等級、僅練等時或僅滿等時。下方的核取方塊選擇在哪些隊伍中。"
+L["OPTIONS_MODE_CAPTION"] = "使用時機"
+L["OPTIONS_GROUPS_NONE"] = "沒有勾選任何項目，因此永遠不會使用。"
+L["LEVEL_FILTER_ANY"] = "任何等級"
+L["LEVEL_FILTER_LEVELING"] = "練等時"
+L["LEVEL_FILTER_MAX_LEVEL"] = "滿等時"
 
 --------------------------------------------------------------------------------
 -- Inventory Report
@@ -402,23 +435,23 @@ L["MODE_MAX_LEVEL"] = "滿等時"
 
 --[[
     The block Features/Inventory-Report.lua adds under an item's own tooltip
-    lines. Its header is "C & R // Inventory Report": ADDON_SHORT_NAME, then the
-    title, in the chat prints' branded colors, with the total at its right
-    edge. Under it, one line per character, this one first: the name on the
-    left (the client's own character names, so no keys here), its counts at
-    the right edge.
+    lines. Its header is "Inventory Report // C & R": the title in gold, then
+    "//" and ADDON_SHORT_NAME in gray. Under it, one line per character
+    holding some, this one first: the name on the left (the client's own
+    character names, so no keys here), its counts at the right edge.
+    "Total … 37" is the last line.
 
     Keep the counts short: they share a line with a name, and the tooltip is
     as wide as its longest line.
 ]]
 L["INVENTORY_REPORT_TITLE"] = "庫存報告"
--- A character's bags, then its bank: "Bag 39, Bank 1". The words show gray and each count white.
-L["INVENTORY_REPORT_COUNTS"] = "背包 %s，銀行 %s"
+-- A character's bags, then its bank: "39 Bag, 1 Bank". Each count shows white and the words gray.
+L["INVENTORY_REPORT_COUNTS"] = "%s 背包，%s 銀行"
 -- The same row when only one of the two holds some; a place holding none is left out.
-L["INVENTORY_REPORT_BAG"] = "背包 %s"
-L["INVENTORY_REPORT_BANK"] = "銀行 %s"
--- On the header's right: every character on the realm added up, the word gray and the count white.
-L["INVENTORY_REPORT_TOTAL"] = "總計 %s"
+L["INVENTORY_REPORT_BAG"] = "%s 背包"
+L["INVENTORY_REPORT_BANK"] = "%s 銀行"
+-- The last line's left, in gold: every character on the realm added up, its count white at the right edge.
+L["INVENTORY_REPORT_TOTAL"] = "總計"
 
 --------------------------------------------------------------------------------
 -- Options Panel
@@ -532,7 +565,7 @@ L["OPTIONS_FOOD_WATER_DESCRIPTION"] =
 
 --[[
     Buff Food, the first option under Food & Water. Its hover text carries the
-    arena exception, which the mini-map tooltip's shared Buff Food & Scrolls
+    arena exception, which the mini-map menu's shared Buff Food & Scrolls
     line has no room for.
 ]]
 L["OPTIONS_BUFF_FOOD"] = "優先增益食物"
@@ -554,7 +587,7 @@ L["OPTIONS_CONJURED_FIRST"] = "優先使用魔法製造的食物與水"
 L["OPTIONS_CONJURED_FIRST_DESCRIPTION"] =
 	'魔法製造的食物和水不花錢，並會在你離線後不久消失，因此你的食物和水巨集會優先使用它們，即使背包裡有恢復量更高的物品。開啟"優先增益食物"時，增益食物仍然最先使用。'
 L["OPTIONS_CONJURED_FIRST_MODE_DESCRIPTION"] =
-	"選擇魔法製造的食物和水何時優先：總是優先，或僅在單人時、隊伍或團隊中、團隊中、練等時或滿等時優先。"
+	"選擇魔法製造的食物和水在哪些等級優先。可選任何等級、僅練等時或僅滿等時。下方的核取方塊選擇在哪些隊伍中。"
 
 -- Use Restock List Food & Water Last, the fourth option under Food & Water.
 L["OPTIONS_RESTOCK_LAST"] = "最後使用補貨清單中的食物與水"
@@ -605,6 +638,11 @@ L["OPTIONS_USE_PET_BUFFS_DESCRIPTION_FORMAT"] =
 	'當你的寵物缺少"%s"增益時，將寵物食物加入你的食物巨集，競技場中除外。'
 -- The pet food toggles under this heading carry the client's own item names, so they have no keys here.
 L["OPTIONS_PET_BUFF_TYPES"] = "在檢查中包含寵物食物類型"
+-- Avoid Crafting Reagents, in the Pet Food section (WoW Forever). The format's %s are the client's names for Big Bear Meat, then Oily Blackmouth; the plain line shows until they load.
+L["OPTIONS_PET_FOOD_AVOID_REAGENTS"] = "避開製作材料"
+L["OPTIONS_PET_FOOD_AVOID_REAGENTS_DESCRIPTION"] = "餵養寵物會跳過烹飪或專業製作要用的肉和魚。"
+L["OPTIONS_PET_FOOD_AVOID_REAGENTS_DESCRIPTION_FORMAT"] =
+	"餵養寵物會跳過烹飪或專業製作要用的肉和魚，例如%s和%s。"
 
 -- Explosives
 L["OPTIONS_EXPLOSIVES_HEADER"] = "爆炸物"
@@ -682,19 +720,32 @@ L["OPTIONS_CANNIBALIZE_DRINKING_DESCRIPTION"] =
 	"當你的目標是%s可用的屍體且該技能不在冷卻中時，你的水巨集會施放它而不是喝水。否則照常喝水。增益飲料仍然優先。"
 
 --[[
+    Trolls, headed with the client's name for the race. In the five texts
+    below, %s is the client's name for Rapid Regeneration. WoW Forever only.
+]]
+L["OPTIONS_RAPID_REGENERATION_DESCRIPTION"] =
+	"%s在無法進食的戰鬥中也能為你恢復生命值。你的食物巨集可以在戰鬥中施放它，你的繃帶巨集可以在戰鬥外施放它，以節省繃帶。"
+L["OPTIONS_RAPID_REGENERATION_EATING"] = "戰鬥中使用%s代替進食"
+L["OPTIONS_RAPID_REGENERATION_EATING_DESCRIPTION"] =
+	"戰鬥中無法進食，你的食物巨集會改為施放%s。戰鬥外照常進食。"
+L["OPTIONS_RAPID_REGENERATION_BANDAGE"] = "戰鬥外使用%s代替繃帶"
+L["OPTIONS_RAPID_REGENERATION_BANDAGE_DESCRIPTION"] =
+	"戰鬥外，當%s冷卻完畢時，你的繃帶巨集會施放它來代替繃帶，以節省繃帶。冷卻期間或戰鬥中，照常使用繃帶。"
+
+--[[
     Ignore List panel (Options-Ignore-List.lua). One tree scope per list: the
     Global list, then the character playing and every other character with
     something ignored, each under its profile's name, which is never
     translated and has no key here. The rows are items, so the copy here is
     the panel description, the scope and promote labels, the add box, Remove,
     the empty-list line, and LOADING_ITEM, the placeholder shown while the
-    client is still resolving an item's name (the mini-map tooltip, the Macros
-    panel, and the staples pop-up use it too). The mini-map tooltip's section
+    client is still resolving an item's name (the mini-map menu, the Macros
+    panel, and the staples pop-up use it too). The mini-map menu's section
     keeps its own MINIMAP_IGNORE_LIST and MENU_CLEAR_IGNORE keys.
 ]]
 L["TAB_IGNORE_LIST"] = "忽略列表"
 L["OPTIONS_IGNORE_LIST_DESCRIPTION"] =
-	"被忽略的物品永遠不會被任何巨集選用。食物、水、藥水，任何東西都一樣。全域列表對所有角色生效；角色列表只對該角色生效。右鍵點擊小地圖按鈕可忽略你當前的最佳食物。"
+	"被忽略的物品永遠不會被任何巨集選用。食物、水、藥水，任何東西都一樣。全域列表對所有角色生效；角色列表只對該角色生效。"
 L["OPTIONS_IGNORE_GLOBAL"] = "全域"
 L["OPTIONS_IGNORE_PROMOTE_DESCRIPTION"] = "將此物品移至全域列表，使其在所有角色上都被忽略。"
 L["OPTIONS_IGNORE_ADD_FROM_BAGS"] = "從背包新增"
@@ -702,8 +753,8 @@ L["OPTIONS_IGNORE_ADD_FROM_BAGS_DESCRIPTION"] =
 	"從你身上的物品中挑選。開啟選項介面時背包會關閉，所以這可以代替把物品拖到這裡。"
 L["OPTIONS_IGNORE_ADD_ID"] = "以物品 ID 新增"
 L["OPTIONS_IGNORE_ADD_ID_DESCRIPTION"] =
-	"輸入物品 ID，或在此輸入框取得焦點時按住 Shift + 點擊聊天中的物品連結。"
-L["OPTIONS_IGNORE_ADD_ID_INVALID"] = "輸入物品 ID，或按住 Shift + 點擊聊天中的物品連結。"
+	"輸入物品 ID，或在此輸入框取得焦點時按住 Shift + 左鍵點擊聊天中的物品連結。"
+L["OPTIONS_IGNORE_ADD_ID_INVALID"] = "輸入物品 ID，或按住 Shift + 左鍵點擊聊天中的物品連結。"
 L["OPTIONS_IGNORE_REMOVE"] = "移除"
 L["OPTIONS_IGNORE_EMPTY"] = "此列表為空。"
 L["OPTIONS_IGNORE_CLEAR"] = "清空清單"
@@ -712,6 +763,8 @@ L["OPTIONS_IGNORE_CLEAR_DESCRIPTION"] =
 L["OPTIONS_IGNORE_CLEAR_CONFIRM"] = "移除此清單中的所有物品？此動作無法復原。"
 -- %d is the item ID, shown while the client is still resolving the item.
 L["LOADING_ITEM"] = "正在載入 ID：%d"
+-- %d is how many of an item the bags hold, after its name on a menu's item row.
+L["ITEM_QUANTITY"] = "x%d"
 
 --[[
     Restocker options panel. The tree label stays "Restocker" in every locale:
@@ -724,8 +777,16 @@ L["OPTIONS_RESTOCKER_OPEN_BANK"] = "在銀行開啟"
 L["OPTIONS_RESTOCKER_OPEN_BANK_DESCRIPTION"] = "造訪銀行時開啟你的補貨清單。"
 L["OPTIONS_RESTOCKER_OPEN_MERCHANT"] = "在商人處開啟"
 L["OPTIONS_RESTOCKER_OPEN_MERCHANT_DESCRIPTION"] = "造訪商人時開啟你的補貨清單。"
+-- Restock List Position: a Reset row on the Restocker page; the button puts the window back where it first appears.
+L["RESTOCKER_RESET_LIST_POSITION"] = "補貨清單位置"
+L["OPTIONS_RESET"] = "重設"
+L["OPTIONS_RESET_POSITION_DESCRIPTION"] = "將視窗放回它最初出現的位置。"
 -- The header over the three reminder rows below, which follow the Staples Pop-Up and Gold Reserve rows on the page.
 L["OPTIONS_RESTOCKER_REMINDERS_HEADER"] = "提醒"
+-- Low Means Under, the dropdown above the three reminders: the share of a row's Keep amount below which they call it low. Its values are percentages, written the same in every locale.
+L["OPTIONS_RESTOCKER_LOW_THRESHOLD"] = "低於多少算快用完"
+L["OPTIONS_RESTOCKER_LOW_THRESHOLD_DESCRIPTION"] =
+	"物品數量低於補貨清單要求的這一比例時算快用完，一個都沒有時算已用完。高於此比例的物品不會提及。"
 L["OPTIONS_RESTOCKER_REMIND"] = "啟用城鎮補貨提醒"
 L["OPTIONS_RESTOCKER_REMIND_DESCRIPTION"] =
 	"當補貨清單尚有缺口，且你抵達旅店或城市，或登入時已身處其中，在聊天中輸出提醒。"
@@ -784,6 +845,17 @@ L["OPTIONS_INVENTORY_REPORT_DESCRIPTION"] =
 	"在物品提示中加入該物品在你的背包、銀行和其他角色身上各有多少件。如果其他插件已經顯示這些數量，請將其關閉。"
 
 --[[
+    Recorded Characters: under the switch, each other character on this realm
+    the Inventory Report holds, with a remove icon whose hover text is
+    INVENTORY_REPORT_FORGET_CHARACTER. Its confirm's %s is the character's
+    name in its class color.
+]]
+L["INVENTORY_REPORT_RECORDED_CHARACTERS_HEADER"] = "已記錄的角色"
+L["INVENTORY_REPORT_FORGET_CHARACTER"] = "遺忘"
+L["INVENTORY_REPORT_FORGET_CHARACTER_CONFIRM"] =
+	"要遺忘 %s 嗎？該角色的背包和銀行將不再顯示於任何物品提示中，其補貨清單選擇也會被清除。再次登入該角色時會重新記錄。"
+
+--[[
     Praise for the adopted Restocker code. The three names are proper nouns and
     stay as written in every locale; the sentences around them translate.
 ]]
@@ -809,14 +881,13 @@ L["OPTIONS_READINESS_DESCRIPTION"] =
     only the active profile, so nothing else on any panel can return them to
     their defaults.
 
-    The confirm names the one consequence a player would not otherwise predict.
-    Off is what the report ships as, so resetting switches it back off, and a
-    page that emptied itself with no warning would read as a bug.
+    The report's own on/off switch is left as it is, so resetting never
+    empties the page, and the button grays out while every setting is at its
+    default.
 ]]
 L["OPTIONS_READINESS_RESET"] = "重置就緒報告設定"
 L["OPTIONS_READINESS_RESET_DESCRIPTION"] = "將本頁的所有核取方塊和兩個門檻恢復為預設值。"
-L["OPTIONS_READINESS_RESET_CONFIRM"] =
-	"將就緒報告的所有設定重置為預設值？這也會重新關閉報告本身。"
+L["OPTIONS_READINESS_RESET_CONFIRM"] = "要將就緒報告的所有設定重置為預設值嗎？"
 
 --[[
     The three sections, each a real header over the switches it covers. They
@@ -826,6 +897,10 @@ L["OPTIONS_READINESS_RESET_CONFIRM"] =
 L["OPTIONS_READINESS_BUFFS_HEADER"] = "缺少增益"
 L["OPTIONS_READINESS_ITEMS_HEADER"] = "缺少物品"
 L["OPTIONS_READINESS_CHARACTER_HEADER"] = "角色"
+-- The summary line under each of the Readiness Report's three headers.
+L["OPTIONS_READINESS_BUFFS_SUMMARY"] = "開怪前你身上應有的增益。"
+L["OPTIONS_READINESS_ITEMS_SUMMARY"] = "你應隨身攜帶的消耗品，以及值得修理的裝備。"
+L["OPTIONS_READINESS_CHARACTER_SUMMARY"] = "角色身上容易忘記的設定。"
 
 -- Missing Buffs
 L["OPTIONS_READINESS_FLASK_DESCRIPTION"] =
@@ -843,22 +918,25 @@ L["OPTIONS_READINESS_SCROLLS_DESCRIPTION"] =
 ]]
 L["OPTIONS_READINESS_SOULSTONE_DESCRIPTION"] =
 	"當隊伍中沒有人身上有生效的靈魂石時提醒；背包裡的靈魂石不算。僅提醒能製造靈魂石的術士。"
-L["OPTIONS_READINESS_MAIN_HAND"] = "主手武器增益"
+L["OPTIONS_READINESS_MAIN_HAND"] = "主手"
 --[[
     Says the Shaman exemption outright, because a main-hand line that goes quiet
     the moment a Shaman joins reads as a broken switch otherwise.
 ]]
 L["OPTIONS_READINESS_MAIN_HAND_DESCRIPTION"] =
 	"主手武器沒有臨時附魔時提醒。任何附魔都算，且隊伍中有薩滿時不會回報此項。"
-L["OPTIONS_READINESS_OFF_HAND"] = "副手武器增益"
+-- WoW Forever, where Windfury Totem leaves the weapon alone, so no Shaman sentence.
+L["OPTIONS_READINESS_MAIN_HAND_DESCRIPTION_FOREVER"] =
+	"主手武器沒有臨時附魔時提醒。任何附魔都算，例如磨刀石、油劑、毒藥或薩滿的武器增益。"
+L["OPTIONS_READINESS_OFF_HAND"] = "副手"
 L["OPTIONS_READINESS_OFF_HAND_DESCRIPTION"] =
-	"副手武器沒有臨時附魔時提醒。任何附魔都算：磨刀石、油劑、毒藥或薩滿的武器增益。"
+	"副手武器沒有臨時附魔時提醒。任何附魔都算，例如磨刀石、油劑、毒藥或薩滿的武器增益。"
 --[[
     Names the OTHER threshold so the two cannot be mistaken for each other: the
     Macros panel has one that decides when a macro treats a buff as spent, and
     this one only decides when the report mentions it.
 ]]
-L["OPTIONS_READINESS_EXPIRING"] = "增益到期時間少於"
+L["OPTIONS_READINESS_EXPIRING"] = "即將到期"
 L["OPTIONS_READINESS_EXPIRING_DESCRIPTION"] =
 	"列出你身上所有即將到期的增益，而不僅是 Connoisseur & Restocker 施加的那些；此設定與巨集頁面中的增益重新施放相互獨立。"
 -- %s is a whole or half number of minutes.
@@ -879,7 +957,7 @@ L["OPTIONS_READINESS_MANA_POTION_DESCRIPTION"] =
 	"當你身上沒有法力藥水時提醒。僅當你的角色是使用法力的職業時才提醒。"
 -- %s is the client's name for the First Aid skill line.
 L["OPTIONS_READINESS_BANDAGES_SKILL_DESCRIPTION"] = "當你身上沒有%s技能允許使用的繃帶時提醒。"
-L["OPTIONS_READINESS_DURABILITY"] = "受損裝備低於"
+L["OPTIONS_READINESS_DURABILITY"] = "受損裝備"
 L["OPTIONS_READINESS_DURABILITY_DESCRIPTION"] =
 	"連結耐久度低於該值的每件已裝備物品；按單件計算，因此即使只有一把武器損壞也會顯示。"
 -- %d is a durability percentage.
@@ -913,20 +991,22 @@ L["RESTOCKER_BANK_NOT_OPEN"] = "銀行未開啟。"
 L["RESTOCKER_DISABLED"] = "Restocker 已關閉。請在 選項 > 插件 > Connoisseur & Restocker 中開啟。"
 --[[
     %s is the /crs slash command, colored at the call site. Only the bank flow
-    prints this, so the Shift hint names the bank; Shift is read as the window
+    prints this, the first time in a session, so the Shift hint names the bank;
+    later visits print RESTOCKER_COMPLETE_SHORT. Shift is read as the window
     opens (ns.OnRestockerBankFrameOpened), not stored as a preference.
 ]]
 L["RESTOCKER_COMPLETE"] =
 	"補貨完成。開啟銀行時按住 Shift 可跳過補貨。輸入 %s 編輯你的補貨清單。"
+L["RESTOCKER_COMPLETE_SHORT"] = "補貨完成。"
 L["RESTOCKER_STOPPED_BOTH_FULL"] = "補貨已停止。你的背包和銀行都已滿。"
 L["RESTOCKER_STOPPED_BANK_FULL"] = "補貨已停止。你的銀行已滿；請騰出一格後重新開啟。"
 L["RESTOCKER_STOPPED_BAG_FULL"] = "補貨已停止。你的背包已滿；請騰出一格後重新開啟銀行。"
 L["RESTOCKER_STOPPED_NO_PROGRESS"] = "補貨已停止。無法繼續進行。"
-L["RESTOCKER_STOPPED_COULD_NOT_MOVE"] = "補貨已停止。無法移動：%s。"
+L["RESTOCKER_STOPPED_COULD_NOT_MOVE"] = "補貨已停止。無法移動%s。"
 -- { count, item name }
 L["RESTOCKER_STUCK_ITEM_FORMAT"] = "%dx %s"
 L["RESTOCKER_STUCK_ITEM_EXTRA_FORMAT"] = "%dx %s (多餘)"
-L["RESTOCKER_STOPPED_ERROR"] = "補貨因錯誤而停止：%s"
+L["RESTOCKER_STOPPED_ERROR"] = "補貨因錯誤而停止。%s"
 --[[
     Printed during a merchant restock when the crafting-reagent buyer stands
     down: this merchant stocks some of the reagents the Restock List needs but
@@ -935,29 +1015,55 @@ L["RESTOCKER_STOPPED_ERROR"] = "補貨因錯誤而停止：%s"
 ]]
 L["RESTOCKER_REAGENTS_SKIPPED"] =
 	"這個商人沒有販售你的毒藥所需的全部材料。跳過購買這些材料。"
--- Printed on reaching an inn or a city while the Restock List is short of something.
-L["RESTOCKER_TOWN_REMINDER"] = "在城裡的時候別忘了補貨！"
+-- Printed on reaching an inn or a city while something on the Restock List is low or out. %s is the counts sentence (RESTOCKER_LOW_ONE and the rest, below).
+L["RESTOCKER_TOWN_REMINDER"] = "在城裡的時候記得補貨！%s"
 
 --[[
-    Headline for the merchant and bank reminders, which report on the way out
-    rather than nudging on arrival, so the count is the message. The in-town
-    reminder keeps its own line above.
+    The Restock window's status line (Restocker-Window-Footer.lua): every row
+    still short in your bags, Buy on or off, whatever the reminders' Low Means
+    Under threshold, then how many of those a merchant would buy. The window
+    is the full picture; the reminders say only what is low or out, in the
+    counts sentence below.
 
-    The count is of restocking orders -- Restock List rows with Buy switched on
-    that are still short in your bags -- so it never says "items", and never
-    puts a bare count after "short": "short 9 apples" reads as nine apples
-    missing, while the number here is nine ROWS, each short by anything from one
-    juice to a full stack. "Order" can only mean a line on a list, and it is the
-    word the code uses (BuildPurchaseOrder, purchaseOrders).
-
-    "Outstanding" is load-bearing, not decoration. "Restocking order" alone can
-    be read as the sequence restocking happens in, and the list UI is sortable,
-    so the word forcing the purchase-order sense has to stay beside the noun.
-    Same job as "filled" on RESTOCKER_RESTOCKED_ONE -- never print the bare
-    noun without one of them.
+    TRANSLATORS: the counts are of Restock List rows ("items"), each short by
+    anything from one to a full stack. In SHORT_BUY the first %d is the short
+    rows and the second the ones with Buy on. With none to buy, the rest come
+    from the bank. SHORT_ITEMS_TITLE titles the line's hover, which lists
+    every short item with SHORT_ITEMS_COUNT, { have, keep }, then
+    RESTOCKER_REPORT_MORE when the list is longer than it shows.
 ]]
-L["RESTOCKER_STILL_SHORT_ONE"] = "還有 1 項補貨訂單未完成。"
-L["RESTOCKER_STILL_SHORT_MANY"] = "還有 %d 項補貨訂單未完成。"
+L["RESTOCKER_SHORT_BUY"] = "缺少 %d 種物品，需購買 %d 種。"
+L["RESTOCKER_SHORT_ONE_BUY"] = "缺少 1 種物品，需購買 1 種。"
+L["RESTOCKER_SHORT_NONE_TO_BUY"] = "缺少 %d 種物品。請從銀行取出。"
+L["RESTOCKER_SHORT_ONE_NONE_TO_BUY"] = "缺少 1 種物品。請從銀行取出。"
+L["RESTOCKER_SHORT_ITEMS_TITLE"] = "缺少的物品"
+L["RESTOCKER_SHORT_ITEMS_COUNT"] = "%d/%d"
+
+--[[
+    The counts sentence every reminder's headline is built on
+    (ns.RestockReminderCounts). OUT counts rows the bags hold none of; LOW
+    counts rows they hold some of but less than the Low Means Under share of
+    their Keep amount (restockLowThreshold). Rows at or above that line are
+    never mentioned. Out leads, so an empty slot is the first thing read.
+
+    The plain forms follow RESTOCKER_TOWN_REMINDER on arriving in town; the
+    STILL forms stand alone after closing a merchant or the bank, since you
+    have just shopped. When both counts are present only the out count takes
+    a noun, so OUT_AND_LOW_ONE is "out of 1 item" and the low %d needs none;
+    a locale whose grammar wants a noun on both can add one in its own words.
+]]
+L["RESTOCKER_LOW_ONE"] = "有 1 種物品快用完了。"
+L["RESTOCKER_LOW_MANY"] = "有 %d 種物品快用完了。"
+L["RESTOCKER_OUT_ONE"] = "有 1 種物品已經用完了。"
+L["RESTOCKER_OUT_MANY"] = "有 %d 種物品已經用完了。"
+L["RESTOCKER_OUT_AND_LOW_ONE"] = "有 1 種物品已經用完，%d 種快用完了。"
+L["RESTOCKER_OUT_AND_LOW_MANY"] = "有 %d 種物品已經用完，%d 種快用完了。"
+L["RESTOCKER_STILL_LOW_ONE"] = "仍有 1 種物品快用完了。"
+L["RESTOCKER_STILL_LOW_MANY"] = "仍有 %d 種物品快用完了。"
+L["RESTOCKER_STILL_OUT_ONE"] = "仍有 1 種物品已經用完。"
+L["RESTOCKER_STILL_OUT_MANY"] = "仍有 %d 種物品已經用完。"
+L["RESTOCKER_STILL_OUT_AND_LOW_ONE"] = "仍有 1 種物品已經用完，%d 種快用完了。"
+L["RESTOCKER_STILL_OUT_AND_LOW_MANY"] = "仍有 %d 種物品已經用完，%d 種快用完了。"
 
 --[[
     Level-up upgrades. The headline makes the Restock List the subject, so
@@ -983,15 +1089,15 @@ L["RESTOCKER_REMINDER_ITEM"] = "%d/%d %s"
 
 --[[
     Printed after buying at a vendor. Counts restocking orders FILLED -- Restock
-    List rows and poison ingredients whose whole requested amount was ordered --
+    List rows and poison ingredients whose whole requested amount arrived --
     not BuyMerchantItem calls. Forty juice bought in two stacks of twenty is one
     order filled; six of a requested twenty is not one at all, and belongs to
     the partial line below.
 
-    The claim has to be earned: PurchaseMerchantItem returns nothing, and the
-    caller decides filled or partly filled once per order, after the last slot,
-    from the units that order bought. What the vendor did not stock is
-    deliberately not mentioned here: the mini-map's Restocker Report owns the
+    The claim has to be earned: the summary decides filled or partly filled
+    once per order, after the buys have landed, from the units that reached
+    the bags. What the vendor did not stock is
+    deliberately not mentioned here: the mini-map menu's Restocker block owns the
     outstanding state, this line owns the event, and neither repeats the other.
 ]]
 L["RESTOCKER_RESTOCKED_ONE"] = "已完成 1 項補貨訂單。"
@@ -999,7 +1105,7 @@ L["RESTOCKER_RESTOCKED_MANY"] = "已完成 %d 項補貨訂單。"
 
 --[[
     The vendor had some of what an order asked for but not all of it. Its own
-    line rather than a clause on the one above, so the two counts stay
+    sentence rather than a clause on the one above, so the two counts stay
     independent and a mixed run needs no combined string -- both print when
     both are non-zero, and a run with no partials never mentions them.
 
@@ -1008,9 +1114,20 @@ L["RESTOCKER_RESTOCKED_MANY"] = "已完成 %d 項補貨訂單。"
 ]]
 L["RESTOCKER_RESTOCKED_PARTIAL_ONE"] = "有 1 項補貨訂單僅部分完成。"
 L["RESTOCKER_RESTOCKED_PARTIAL_MANY"] = "有 %d 項補貨訂單僅部分完成。"
+--[[
+    Follows the counts above on the same line: %s is what arrived, each item as
+    RESTOCKER_PURCHASED_ITEM and joined with LIST_SEPARATOR; the second %s is
+    what it cost, in gold, silver and copper. "Purchased [Item] x28, [Item] x20
+    for 1g 12s 40c."
+]]
+L["RESTOCKER_PURCHASED"] = "購買了 %s，花費 %s。"
+-- One item in RESTOCKER_PURCHASED: { item link, units that arrived }. Wordless, kept a key so a locale can reorder it.
+L["RESTOCKER_PURCHASED_ITEM"] = "%s x%d"
+-- Joins the summary's sentences into one chat line: { what comes before, next sentence }.
+L["RESTOCKER_SUMMARY_FORMAT"] = "%s%s"
 -- Printed after the counts above when the bags ran out of room before every order was bought.
 L["RESTOCKER_BAGS_FULL_PARTIAL"] = "背包在全部購買完成前就已裝滿。"
--- Printed after the counts above when gold ran out before every order was bought, while the Gold Reserve is off.
+-- Printed after the counts above when gold ran out before every order was bought, while the Gold Reserve is off or the purse started above it.
 L["RESTOCKER_OUT_OF_GOLD"] = "金幣不足，無法完成補貨。"
 --[[
     RESTOCKER_OUT_OF_GOLD's line while the Gold Reserve is on, whole so each
@@ -1024,12 +1141,27 @@ L["RESTOCKER_OUT_OF_GOLD_RESERVE"] =
 -- /crs help lines. The command literals stay in code; these are the descriptions, and the show line reuses RESTOCKER_COMMAND_DESCRIPTION.
 
 -- Stands for the list name the player types after a /crs profile subcommand.
+L["RESTOCKER_HELP_TITLE"] = "補貨清單指令"
 L["RESTOCKER_HELP_NAME_PLACEHOLDER"] = "[名稱]"
 L["RESTOCKER_HELP_PROFILE_ADD"] = "新增一個以該名稱命名的清單。"
 L["RESTOCKER_HELP_PROFILE_DELETE"] = "刪除該名稱的清單。"
 L["RESTOCKER_HELP_PROFILE_RENAME"] = "將當前清單重新命名為該名稱。"
 L["RESTOCKER_HELP_PROFILE_COPY"] = "用該名稱的清單副本取代當前清單。"
 L["RESTOCKER_HELP_PROFILE_USE"] = "將此角色切換到該名稱的清單。"
+--[[
+    /crs: RESTOCKER_LIST_NOT_FOUND is printed for a name after profile use,
+    delete or copy that matches no list (%s, the name typed).
+    RESTOCKER_SLASH_UNKNOWN is printed for a word the command doesn't know,
+    before the command list (the first %s, the word typed; the second, /crs
+    help in blue). Then the profile copy confirm (%s, the list in use, then the
+    list copied), the line naming the other characters on the list in use, and
+    the confirm's button.
+]]
+L["RESTOCKER_LIST_NOT_FOUND"] = '沒有名為"%s"的補貨清單。'
+L["RESTOCKER_SLASH_UNKNOWN"] = '未知的 Restocker 指令"%s"。輸入 %s 查看清單。'
+L["RESTOCKER_PROFILE_COPY_CONFIRM"] = "將 %s 的全部內容取代為 %s 的副本？此動作無法復原。"
+L["RESTOCKER_PROFILE_COPY_CONFIRM_ALSO_USED_BY"] = "%2$s 也在使用 %1$s。"
+L["RESTOCKER_REPLACE"] = "取代"
 
 --[[
     Starter List pop-up, the staples window: offers staples at login when the
@@ -1084,9 +1216,9 @@ L["STARTER_POPUP_ARROWS"] = "箭矢"
 ]]
 L["STARTER_POPUP_REAGENTS_HEADER"] = "材料與工具"
 L["STARTER_POPUP_POISONS_HEADER"] = "毒藥"
--- %s is the client's name for the Rogue class, rogue-colored; the spaced colon is deliberate.
+-- %s is the client's name for the Rogue class, rogue-colored.
 L["STARTER_POPUP_POISONS_NOTE"] =
-	"%s ：將成品毒藥加入你的清單，Connoisseur & Restocker 會在任何販售全部所需材料的商人處自動購買這些材料。"
+	"%s。將成品毒藥加入你的清單，Connoisseur & Restocker 會在任何販售全部所需材料的商人處自動購買這些材料。"
 --[[
     Checkbox tooltips: { item name, amount }. The first is for ladder items;
     the second for single-tier reagents, which never upgrade.
@@ -1163,15 +1295,20 @@ L["RESTOCKER_ADD_FROM_BAGS_NONE"] = "背包中沒有可新增的物品"
     the list, and Manage Lists.
 
     USED_BY's %s is those characters, the client's own names joined with
-    LIST_SEPARATOR, which also joins them on the selector's menu and in the
-    delete confirmation. Each name is colored by its class at the call site.
-    Keep USED_BY short: the line shares its row with the selector and the
-    Manage Lists button, and truncates when it outgrows the space. MANAGE is
-    that button's caption and the title of its tooltip.
+    LIST_SEPARATOR, which also joins them in LIST_USED_BY_NOTE, the note under
+    each list on the selector's menu, and in the delete confirmation. Each name
+    is colored by its class at the call site. Keep USED_BY short: the line
+    shares its row with the selector and the Manage Lists button, and
+    truncates when it outgrows the space. LIST_USED_BY_COUNT's %d is how many
+    characters use the list, on the right of the Manage Lists menu's Delete.
+    MANAGE is that button's caption, the title of its tooltip and its menu's
+    header.
 ]]
 L["RESTOCKER_PROFILE_LABEL"] = "清單"
 L["RESTOCKER_PROFILE_TOOLTIP"] = "點擊為此角色切換到其他補貨清單，或新建一個清單。"
 L["RESTOCKER_USED_BY"] = "使用者：%s"
+L["RESTOCKER_LIST_USED_BY_NOTE"] = "%s 正在使用。"
+L["RESTOCKER_LIST_USED_BY_COUNT"] = "使用者：%d"
 L["RESTOCKER_MANAGE"] = "管理清單"
 L["RESTOCKER_MANAGE_TOOLTIP"] = "新建一個清單，或複製、重新命名、刪除此清單。"
 --[[
@@ -1260,12 +1397,14 @@ L["RESTOCKER_COLUMN_AMOUNT"] = "保留"
 --[[
     A toggle column's heading sets the column for every item shown. HINT closes
     the heading's tooltip; ON and OFF are the two entries of the menu a click on
-    the heading opens, where %d is how many of the items shown the column can be
-    set on. Menu entries: title case, no terminal punctuation.
+    the heading opens, and SHOWN sits on the right of each, where %d is how many
+    of the items shown the column can be set on. Menu entries: title case, no
+    terminal punctuation.
 ]]
 L["RESTOCKER_COLUMN_BULK_HINT"] = "點擊此標題，可為目前顯示的所有物品設定此項。"
-L["RESTOCKER_BULK_ON"] = "為顯示的 %d 件物品開啟"
-L["RESTOCKER_BULK_OFF"] = "為顯示的 %d 件物品關閉"
+L["RESTOCKER_BULK_ON"] = "開啟"
+L["RESTOCKER_BULK_OFF"] = "關閉"
+L["RESTOCKER_BULK_SHOWN"] = "顯示 %d 項"
 
 L["RESTOCKER_GROUP_OTHER"] = "未分類"
 --[[
@@ -1295,22 +1434,15 @@ L["RESTOCKER_NO_MATCH_FILTER"] = "此清單中沒有符合篩選條件的物品�
 L["RESTOCKER_NO_MATCH_GROUP"] = "此分類中已沒有物品。"
 
 --[[
-    The status line under the list. The orders count itself is
-    RESTOCKER_STILL_SHORT_ONE / _MANY above, and the all-stocked line is
-    MINIMAP_RESTOCKER_STOCKED, so the window, the reminders and the mini-map
-    tooltip say the same thing in the same words.
+    The status line under the list. Its counts are RESTOCKER_SHORT_BUY and the
+    rest above, and the all-stocked line is MINIMAP_RESTOCKER_STOCKED, so the
+    window and the mini-map menu say the same thing in the same words.
 
-    NO_ORDERS is the in-between: nothing for a merchant to fill, but a row with
-    Buy off is still short in the bags (its Keep number is yellow), so the
-    congratulation would be untrue. "Outstanding" stays beside the noun, as in
-    the counts.
-
-    REPORT_MORE closes the orders tooltip when the list is longer than it shows:
-    %d is how many were left out. REMOVED_ITEM's %s is the item's icon and name,
+    REPORT_MORE closes the short items tooltip when the list is longer than it
+    shows: %d is how many were left out. REMOVED_ITEM's %s is the item's icon and name,
     and UNDO is the button beside it that puts the item back; UNDO_TOOLTIP
     renders in the title slot.
 ]]
-L["RESTOCKER_NO_ORDERS"] = "沒有未完成的補貨訂單。"
 L["RESTOCKER_REPORT_MORE"] = "還有 %d 項"
 L["RESTOCKER_REMOVED_ITEM"] = "已移除 %s。"
 L["RESTOCKER_UNDO"] = "復原"
@@ -1353,16 +1485,16 @@ L["RESTOCKER_DEPOSIT_TOOLTIP_BODY"] =
 L["RESTOCKER_WITHDRAW_TOOLTIP_TITLE"] = "從銀行取出"
 L["RESTOCKER_WITHDRAW_TOOLTIP_BODY"] = "銀行開啟時，從銀行取出所需物品。"
 
--- Required-reputation control (per-item vendor gate).
-L["RESTOCKER_REPUTATION_MENU_TITLE"] = "所需聲望"
 --[[
-    { standing label, discount percent }. The standings are the client's own
-    labels (FACTION_STANDING_LABEL5 to 8), so only "Any" has a key here.
+    Required-reputation control (per-item vendor gate). DISCOUNT is a standing's
+    discount percent, on the right of its row in the standings menu. The
+    standings are the client's own labels (FACTION_STANDING_LABEL5 to 8), so
+    only "Any" has a key here.
 
     Run through string.format, so its literal percent sign is escaped as %%,
     as is RESTOCKER_REPUTATION_TOOLTIP_DISCOUNTS' below.
 ]]
-L["RESTOCKER_REPUTATION_DISCOUNT_FORMAT"] = "%s (優惠 %d%%)"
+L["RESTOCKER_REPUTATION_DISCOUNT"] = "優惠 %d%%"
 L["RESTOCKER_REPUTATION_ANY"] = "任意"
 L["RESTOCKER_REPUTATION_TOOLTIP_TITLE"] = "所需商人聲望"
 --[[
@@ -1373,7 +1505,7 @@ L["RESTOCKER_REPUTATION_TOOLTIP_TITLE"] = "所需商人聲望"
     last sentence names the dash; "Any" is still the menu's first entry.
 ]]
 L["RESTOCKER_REPUTATION_TOOLTIP_DISCOUNTS"] =
-	"點擊設定 Connoisseur & Restocker 向商人購買前所需的聲望等級；聲望還會降低價格：%s 5%%，%s 10%%，%s 15%%，%s 20%%。短橫線表示向任何商人購買。"
+	"點擊設定 Connoisseur & Restocker 向商人購買前所需的聲望等級，聲望還會降低價格（%s 5%%，%s 10%%，%s 15%%，%s 20%%）。短橫線表示向任何商人購買。"
 
 --[[
     Why a cell cannot be set on its row: the tooltip a dimmed cell shows under
