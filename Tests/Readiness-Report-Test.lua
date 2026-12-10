@@ -226,7 +226,7 @@ function ns.GetPetFoodBuffExpiration()
 	return world.petFed or nil
 end
 
-function ns.IsModeActive()
+function ns.IsUseWhenActive()
 	return true
 end
 
@@ -580,6 +580,16 @@ world.mainHandMissing = true
 ns.OnReadyCheck()
 check("main hand reported", report(), "READINESS_TITLE ~ READINESS_MISSING_BUFFS MAINHANDSLOT")
 
+say("12e. On WoW Forever, Windfury Totem leaves the weapon alone: a Shaman in the party doesn't hide the main hand")
+ResetWorld()
+world.classes = { party2 = "SHAMAN" }
+settings({ readinessMainHandBuff = true })
+world.mainHandMissing = true
+ns.FLAVOR = "Camelot"
+ns.OnReadyCheck()
+ns.FLAVOR = nil
+check("main hand reported", report(), "READINESS_TITLE ~ READINESS_MISSING_BUFFS MAINHANDSLOT")
+
 say("")
 say("EXPIRING SOON")
 
@@ -832,6 +842,54 @@ check(
 		.. " ~ READINESS_MISSING_ITEMS READINESS_HEALTHSTONE, READINESS_BANDAGES. READINESS_DAMAGED_GEAR [Axe]"
 		.. " ~ READINESS_CHARACTER READINESS_PVP_ON"
 )
+
+say("")
+say("OPTIONS")
+
+--[[
+    The real Options/Options-Readiness-Report.lua, behind the panel helpers it
+    reads. Its Reset button is the one under test: it grays out while every
+    category holds its default, and returns them without touching the report's
+    own on/off switch or any key outside the page.
+]]
+local function optionStub(_, order)
+	return { order = order }
+end
+ns.OptionsHeader, ns.OptionsDesc, ns.OptionsSpacer = optionStub, optionStub, optionStub
+ns.OptionsFeatureSwitch, ns.OptionsExample = optionStub, optionStub
+ns.OPTIONS_REGISTRY = { ReadinessReport = "ReadinessReport" }
+function LibStub()
+	return { NotifyChange = function() end }
+end
+loadAddonFile("Options/Options-Readiness-Report.lua")
+
+local function freshDefaults()
+	ResetWorld()
+	settings({ readinessReportEnabled = false, readinessSoulstone = true, readinessHealthstone = true })
+	ns.DATABASE_DEFAULTS = { global = {} }
+	for key, value in pairs(ns.db.global) do
+		ns.DATABASE_DEFAULTS.global[key] = value
+	end
+	ns.db.global.readinessReportEnabled = true
+	ns.db.global.otherSetting = "kept"
+	return ns.BuildReadinessReportOptions().args.resetReadiness
+end
+
+say("30. Every category at its default: Reset is grayed out, whatever the report's switch says")
+local reset = freshDefaults()
+check("grayed out", reset.disabled(), true)
+
+say("31. One category changed: Reset is offered, and returns it without switching the report off")
+reset = freshDefaults()
+ns.db.global.readinessBandages = true
+ns.db.global.readinessExpiringThreshold = 300
+check("offered", reset.disabled(), false)
+reset.func()
+check("the category is back to its default", ns.db.global.readinessBandages, false)
+check("so is the threshold", ns.db.global.readinessExpiringThreshold, 150)
+check("the report stays on", ns.db.global.readinessReportEnabled, true)
+check("a key outside the page is untouched", ns.db.global.otherSetting, "kept")
+check("and Reset grays out again", reset.disabled(), true)
 
 say("")
 if failures == 0 then

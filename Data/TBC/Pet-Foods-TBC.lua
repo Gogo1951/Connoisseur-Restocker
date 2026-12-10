@@ -204,14 +204,14 @@ ns.PET_FOOD_DATA = {
 How We Got the Data
 
 Last Validated
-	2026-10-23, TBC Anniversary 2.5.6.70006
+	2026-12-10, wago.tools, TBC Anniversary 2.5.6.71321
 
 Notes
 	- The foods a hunter's pet eats, for Feed Pet support (Features/Macros/Tools-Hunters-Pet-Food.lua). Diet IDs follow ns.PET_DIET_MAP in Data/Data.lua: 1 Meat, 2 Fish, 3 Bread, 4 Cheese, 5 Fruit, 6 Fungus.
-	- itemLevel is the item level, which decides how happy the food keeps a pet of a given level: Feed Pet takes the lowest-level food that still gives full happiness, then the cheapest, then the one with the fewest in the bags. sellPrice is the vendor sell value per unit in copper. questIDs lists the quests that take the item as an objective, or nil.
+	- itemLevel is the item level, which decides how happy the food keeps a pet of a given level: Feed Pet takes the lowest-level food that still gives full happiness, then the cheapest, then the one with the fewest in the bags. sellPrice is the vendor sell value per unit in copper. questIDs lists the quests that take the item as an objective, or nil; every row's list matches QuestieDB's TBC quest table, and its TBC quest fixes change none of them.
 	- Left out on purpose: foods Feed Pet would waste, even where the client gives them a pet diet. That is special foods that sell for nothing (Whipper Root Tuber, Essence Mango, holiday foods) and battleground or zone rations. Feed Pet feeds the cheapest food first, so it would spend those before ordinary food.
 	- Foods that give the player a Well Fed buff are left out on purpose, on every client: they are cooked or bought for the player, and Feed Pet must never eat them. Raw meat and fish and plain food feed the pet. Pet buff foods (Sporeling Snack, Kibler's Bits) are a separate list, ns.PET_BUFF_FOODS in Game-IDs-TBC.lua; no client capped at level 60 has any.
-	- This client's tables carry no pet diet, so diets come from the database query below (with ns.PET_DIET_MAP's numbering, not FoodType's) and can't be checked against the client.
+	- This client's tables carry no pet diet, so diets come from the database query below (with ns.PET_DIET_MAP's numbering, not FoodType's) and can't be checked against the client. QuestieDB's item table carries no FoodType either, so the family can't be rerun from either source; item level and sell price match ItemSparse on this build.
 	- Season of Discovery items are left out; this client doesn't know them. They live only in Data/Discovery/.
 
 SQL (CMaNGOS)
@@ -228,14 +228,11 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/Item?build=2.5.6.70006
-	https://wago.tools/db2/ItemSparse?build=2.5.6.70006
-	https://wago.tools/db2/ItemEffect?build=2.5.6.70006
-	https://wago.tools/db2/Spell?build=2.5.6.70006
-	https://wago.tools/db2/SpellEffect?build=2.5.6.70006
-	https://wago.tools/db2/SpellMisc?build=2.5.6.70006
-	https://wago.tools/db2/SpellDuration?build=2.5.6.70006
+	https://wago.tools/db2/Item?build=2.5.6.71321
+	https://wago.tools/db2/ItemSparse?build=2.5.6.71321
 
 QuestieDB
-	None.
+	https://raw.githubusercontent.com/Questie/QuestieDB/master/data/TBC/tbcQuestDB.lua
+	https://raw.githubusercontent.com/Questie/QuestieDB/master/data/TBC/tbcItemDB.lua
+	https://raw.githubusercontent.com/Questie/QuestieDB/master/src/corrections/Tbc/tbcQuestFixes.lua
 ]]

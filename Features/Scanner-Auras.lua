@@ -309,7 +309,7 @@ function ns.FindScrollOverrides(bagItemCounts, currentSnapshot)
 	if not settings or not settings.useScrolls then
 		return nil
 	end
-	if not ns.IsModeActive(settings.scrollsMode) then
+	if not ns.IsUseWhenActive(settings, "scrolls") then
 		return nil
 	end
 
@@ -381,7 +381,7 @@ function ns.ShouldTrackPetFood()
 	if not settings or not settings.usePetBuffFood then
 		return false
 	end
-	if not ns.IsModeActive(settings.petBuffFoodMode) then
+	if not ns.IsUseWhenActive(settings, "petBuffFood") then
 		return false
 	end
 	if (ns.cachedPlayerLevel or 1) < PET_BUFF_FOOD_MIN_LEVEL then
@@ -501,12 +501,12 @@ local auraEventRegistered
 
 --[[
     Whether each player-side aura feature is live: its switch is on and its
-    group mode holds. ns.UpdateAuraTracking and ns.OnUnitAura both ask, so what
+    When to Use holds. ns.UpdateAuraTracking and ns.OnUnitAura both ask, so what
     the scan tracks and what the aura handler diffs can never disagree.
 ]]
 local function PlayerAuraFeaturesActive(settings)
-	local buffFoodActive = (settings.useBuffFood and ns.IsModeActive(settings.buffFoodMode)) and true or false
-	local scrollsActive = (settings.useScrolls and ns.IsModeActive(settings.scrollsMode)) and true or false
+	local buffFoodActive = (settings.useBuffFood and ns.IsUseWhenActive(settings, "buffFood")) and true or false
+	local scrollsActive = (settings.useScrolls and ns.IsUseWhenActive(settings, "scrolls")) and true or false
 	return buffFoodActive, scrollsActive
 end
 
@@ -523,7 +523,7 @@ function ns.UpdateAuraTracking()
 	local settings = ns.db.profile
 
 	local buffFoodActive, scrollsActive = PlayerAuraFeaturesActive(settings)
-	local petBuffActive = HAS_PET_BUFF_FOODS and settings.usePetBuffFood and ns.IsModeActive(settings.petBuffFoodMode)
+	local petBuffActive = HAS_PET_BUFF_FOODS and settings.usePetBuffFood and ns.IsUseWhenActive(settings, "petBuffFood")
 
 	local currentSnapshot
 	if buffFoodActive or scrollsActive then

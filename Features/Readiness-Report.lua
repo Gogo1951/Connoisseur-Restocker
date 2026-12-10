@@ -16,9 +16,9 @@ local GetColor = ns.GetColor
     Shape, one print per line, each dropped when empty:
 
         C & R // Readiness Report
-        C & R // Missing Buffs : ... . Expiring Soon : ...
-        C & R // Missing Items : ... . Damaged Gear : ...
-        C & R // Character : ... . Non-combat Gear Equipped : ...
+        C & R // Missing Buffs: ... . Expiring Soon: ...
+        C & R // Missing Items: ... . Damaged Gear: ...
+        C & R // Character: ... . Non-Combat Gear Equipped: ...
 
     Every line goes through ns.PrintMessage, so every line carries the brand --
     the same shape the Restock List's own reports print in, where a headline is
@@ -195,6 +195,27 @@ local function SoulstonesOnCooldown()
 end
 
 --[[
+    Whether the report asks about each of these at all, before it looks at the
+    group or the bags. Shared with the panel's Example, so the Example never
+    shows a line this character's real report would keep quiet about: only a
+    Warlock who knows Create Soulstone is asked for a stone, and only a Mage
+    who can conjure one for a Mana Gem.
+]]
+function ns.ReadinessAsksSoulstone(reports)
+	return reports.readinessSoulstone and ns.isWarlock and ns.KnowsAny(ns.CONJURE_SPELLS.WarlockCreateSoulstone)
+		or false
+end
+
+function ns.ReadinessAsksManaGem(reports)
+	return reports.readinessManaGem and ns.isMage and ns.KnowsAny(ns.CONJURE_SPELLS.MageCreateManaGem) or false
+end
+
+-- Only a class with a mana bar is asked for a mana potion.
+function ns.ReadinessAsksManaPotion(reports)
+	return reports.readinessManaPotion and ns.PlayerUsesMana() or false
+end
+
+--[[
     Every buff answers to TWO switches: the profile's macro switch saying
     the character uses the thing at all, and the account-wide report switch
     saying to mention it. Both must be on, because reporting a buff the
@@ -216,7 +237,7 @@ local function BuildMissingBuffs(settings, reports)
 		missing[#missing + 1] = L["READINESS_FLASK"]
 	end
 
-	if reports.readinessWellFed and settings.useBuffFood and ns.IsModeActive(settings.buffFoodMode) then
+	if reports.readinessWellFed and settings.useBuffFood and ns.IsUseWhenActive(settings, "buffFood") then
 		local snapshot = ns.GetPlayerBuffSnapshot()
 		if snapshot.wellFedExpiration == nil then
 			missing[#missing + 1] = ns.GetWellFedName()
@@ -240,7 +261,7 @@ local function BuildMissingBuffs(settings, reports)
 	    as covered. A type counts as covered by its own scroll buff or by a
 	    conflicting class buff.
 	]]
-	if reports.readinessScrolls and settings.useScrolls and ns.IsModeActive(settings.scrollsMode) then
+	if reports.readinessScrolls and settings.useScrolls and ns.IsUseWhenActive(settings, "scrolls") then
 		local snapshot = ns.GetPlayerBuffSnapshot()
 		local uncovered = false
 		for scrollType, enabled in pairs(settings.scrollTypes or {}) do
@@ -262,13 +283,7 @@ local function BuildMissingBuffs(settings, reports)
 	    only they can put one up, and only while the stones' cooldown lets them.
 	    Anyone else would be reading a nag they cannot clear.
 	]]
-	if
-		reports.readinessSoulstone
-		and ns.isWarlock
-		and ns.KnowsAny(ns.CONJURE_SPELLS.WarlockCreateSoulstone)
-		and not GroupHasSoulstone()
-		and not SoulstonesOnCooldown()
-	then
+	if ns.ReadinessAsksSoulstone(reports) and not GroupHasSoulstone() and not SoulstonesOnCooldown() then
 		missing[#missing + 1] = L["READINESS_SOULSTONE"]
 	end
 
@@ -280,12 +295,15 @@ local function BuildMissingBuffs(settings, reports)
 	    A SHAMAN IN THE PARTY SATISFIES THE MAIN HAND, and only the main hand:
 	    that is the slot their buff answers for, so with one present the line
 	    stops being a thing the player has to act on. The off hand asks the
-	    same question with no such exemption. Resolved once for the pair rather
-	    than per slot, so the group walk runs at most once per report.
+	    same question with no such exemption. Not on WoW Forever, where
+	    Windfury Totem is a group buff that leaves the weapon alone. Resolved
+	    once for the pair rather than per slot, so the group walk runs at most
+	    once per report.
 	]]
 	if reports.readinessMainHandBuff or reports.readinessOffHandBuff then
 		local mainHandMissing, offHandMissing = ns.GetMissingWeaponBuffs()
-		if reports.readinessMainHandBuff and mainHandMissing and not PartyHasClass("SHAMAN") then
+		local totemCovers = ns.FLAVOR ~= "Camelot" and PartyHasClass("SHAMAN")
+		if reports.readinessMainHandBuff and mainHandMissing and not totemCovers then
 			missing[#missing + 1] = MAINHANDSLOT
 		end
 		if reports.readinessOffHandBuff and offHandMissing then
@@ -375,12 +393,7 @@ local function BuildMissingItems(reports)
 	end
 
 	-- A Mage who can conjure one: anyone else could only ever read "missing".
-	if
-		reports.readinessManaGem
-		and ns.isMage
-		and ns.KnowsAny(ns.CONJURE_SPELLS.MageCreateManaGem)
-		and CarryingNoManaGem()
-	then
+	if ns.ReadinessAsksManaGem(reports) and CarryingNoManaGem() then
 		missing[#missing + 1] = L["READINESS_MANA_GEM"]
 	end
 
@@ -388,7 +401,7 @@ local function BuildMissingItems(reports)
 		missing[#missing + 1] = L["READINESS_HEALING_POTION"]
 	end
 
-	if reports.readinessManaPotion and ns.PlayerUsesMana() and CarryingNone("Mana Potion") then
+	if ns.ReadinessAsksManaPotion(reports) and CarryingNone("Mana Potion") then
 		missing[#missing + 1] = L["READINESS_MANA_POTION"]
 	end
 
@@ -510,7 +523,12 @@ end
     The Readiness Report panel's Example: the title, then the report's lines as
     they would read with something wrong for every switch that is on, built
     with the same clauses and keys as ns.BuildReadinessLines. A switch the
-    panel hides on this client (flask, pet, spec) never shows here either.
+    panel hides on this client (flask, pet, spec) never shows here either, and
+    nor does a line the real report keeps to a class this character isn't: the
+    Soulstone and the Mana Gem go through the report's own checks
+    (ns.ReadinessAsksSoulstone, ns.ReadinessAsksManaGem), so a conjure spell
+    not yet learned keeps them out too, and a mana potion shows only for a
+    class that uses mana.
 ]]
 local LAST_EQUIPMENT_SLOT = 19
 
@@ -554,7 +572,7 @@ function ns.BuildReadinessSampleLines()
 		string.format(L["READINESS_PET_FORMAT"], ns.GetWellFedName())
 	)
 	AddIf(buffs, reports.readinessScrolls, L["READINESS_SCROLLS"])
-	AddIf(buffs, reports.readinessSoulstone, L["READINESS_SOULSTONE"])
+	AddIf(buffs, ns.ReadinessAsksSoulstone(reports), L["READINESS_SOULSTONE"])
 	AddIf(buffs, reports.readinessMainHandBuff, MAINHANDSLOT)
 	AddIf(buffs, reports.readinessOffHandBuff, SECONDARYHANDSLOT)
 
@@ -564,9 +582,9 @@ function ns.BuildReadinessSampleLines()
 
 	local items = {}
 	AddIf(items, reports.readinessHealthstone, L["READINESS_HEALTHSTONE"])
-	AddIf(items, reports.readinessManaGem, L["READINESS_MANA_GEM"])
+	AddIf(items, ns.ReadinessAsksManaGem(reports), L["READINESS_MANA_GEM"])
 	AddIf(items, reports.readinessHealingPotion, L["READINESS_HEALING_POTION"])
-	AddIf(items, reports.readinessManaPotion, L["READINESS_MANA_POTION"])
+	AddIf(items, ns.ReadinessAsksManaPotion(reports), L["READINESS_MANA_POTION"])
 	AddIf(items, reports.readinessBandages, L["READINESS_BANDAGES"])
 
 	local damaged = {}

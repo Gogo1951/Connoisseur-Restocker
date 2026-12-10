@@ -1,4 +1,5 @@
 local _, ns = ...
+local L = ns.L
 
 --------------------------------------------------------------------------------
 -- Use Lines
@@ -41,13 +42,20 @@ end
     tried first while the target is dead. A press that cannot cast it, on a
     corpse out of reach or one it does not work on, falls through to the
     eating or drinking below it.
+
+    moving swaps the eating or drinking for ConnoisseurMoving, which shows the
+    game's moving error rather than spend the food or water for nothing.
 ]]
-function ns.OutOfCombatBlock(outOfCombatID, stealthName, corpseName)
+function ns.OutOfCombatBlock(outOfCombatID, stealthName, corpseName, moving)
 	local block = ""
 	if corpseName then
 		block = "/cast [nocombat,dead] " .. corpseName .. "\n"
 	end
-	block = block .. "/use [nocombat] item:" .. outOfCombatID .. "\n"
+	if moving then
+		block = block .. "/run ConnoisseurMoving()\n"
+	else
+		block = block .. "/use [nocombat] item:" .. outOfCombatID .. "\n"
+	end
 	if stealthName then
 		block = block .. "/cast [nocombat,nostealth] " .. stealthName .. "\n"
 	end
@@ -61,6 +69,25 @@ end
 ]]
 local function CorpseBlock(corpseName)
 	return "/cast [dead] " .. corpseName .. "\n"
+end
+
+--[[
+    The Food macro's combat cast (its definition's combatSpell: Troll Rapid
+    Regeneration). Nobody eats in combat, so a press there casts the spell and
+    stops before the eating, or the no-item message, below it.
+]]
+local function CombatBlock(combatName)
+	return "/cast [combat] " .. combatName .. "\n/stopmacro [combat]\n"
+end
+
+--[[
+    The Bandage macro's out-of-combat cast (its definition's leadSpell: Troll
+    Rapid Regeneration while it is off cooldown). A press out of combat casts
+    the spell and stops before the bandage, or the no-item message, below it;
+    a press in combat bandages as usual.
+]]
+local function LeadBlock(leadName)
+	return "/cast [nocombat] " .. leadName .. "\n/stopmacro [nocombat]\n"
 end
 
 -- A press on a corpse with nothing in the bags cast the corpse spell, so it skips the no-item message.
@@ -182,11 +209,21 @@ end
       /cast [dead] <spell>    -- definition.corpseSpell (Forsaken Cannibalize), below the
                                  conjure clicks so they still work; a press that
                                  cannot cast it falls through to the action
+      /cast [combat] <spell>  -- definition.combatSpell (Food's Troll Rapid Regeneration),
+      /stopmacro [combat]        with its stop, so a press in combat casts it and
+                                 eats nothing; the tooltip line then shows the
+                                 spell in combat and the item out of it
+      /cast [nocombat] <spell>  -- definition.leadSpell (Bandage's Troll Rapid
+      /stopmacro [nocombat]      Regeneration while it is off cooldown), with its
+                                 stop, so a press out of combat casts it and uses
+                                 nothing; the tooltip line then shows the spell
+                                 out of combat and the item in it
       /run ConnoisseurFire(<id>)     -- StateWriteLine (macro-fire context for the
                                  zone-error handler); only when an item exists
       /use item:<id>          -- the action: definition.buildUseLine's custom line(s)
-                                 (Explosive's click layout, Food's [@pet] line),
-                                 else one line per ranked id for multi-use
+                                 (Explosive's click layout, Food's [@pet] line,
+                                 Food's and Water's /run ConnoisseurMoving() on
+                                 the move), else one line per ranked id for multi-use
                                  types, else this plain single /use
       /use item:<stackID>     -- definition.getStackIDs ids appended below the main
                                  block (Health Potion's healthstone stacking)
@@ -196,7 +233,9 @@ end
       /stopmacro [nocombat]      stop, above the action (the potion macros'
                                  food or water, behind potionsUseFoodAndWater);
                                  the tooltip line then shows it out of combat
-                                 and ConnoisseurFire takes it as a second id
+                                 and ConnoisseurFire takes it as a second id;
+                                 on the move, /run ConnoisseurMoving() takes the
+                                 /use line's place and the stealth line goes
       <appended block>        -- definition.appendBlock text (Water's Shadowmeld line)
 
     With no item in bags the action line becomes /run ConnoisseurTip("<noItemMiss>")
@@ -206,7 +245,10 @@ end
     combat.
     Ends with the macro-length trim, which sheds the Cannibalize lines first,
     the one extra that is a convenience rather than a consumable, then stacked
-    healthstone lines, then ranked fallback /use lines from the bottom up.
+    healthstone lines, then ranked fallback /use lines from the bottom up, then
+    the out-of-combat stealth line, the out-of-combat food or water, the
+    appended block, and last the combat and lead casts. A body still too long
+    is written as it is, with a once-a-session warning naming the macro.
 ]]
 function ns.BuildStandardBody(
 	definition,
@@ -218,7 +260,10 @@ function ns.BuildStandardBody(
 	outOfCombatID,
 	outOfCombatStealth,
 	corpseCast,
-	outOfCombatCorpse
+	outOfCombatCorpse,
+	leadCast,
+	combatCast,
+	outOfCombatMoving
 )
 	local tooltipLine, actionBlock
 
@@ -230,7 +275,8 @@ function ns.BuildStandardBody(
 		actionHead = StateWriteLine(outOfCombatID)
 	end
 	if outOfCombatID then
-		actionHead = actionHead .. ns.OutOfCombatBlock(outOfCombatID, outOfCombatStealth, outOfCombatCorpse)
+		actionHead = actionHead
+			.. ns.OutOfCombatBlock(outOfCombatID, outOfCombatStealth, outOfCombatCorpse, outOfCombatMoving)
 	end
 
 	if itemID then
@@ -275,6 +321,20 @@ function ns.BuildStandardBody(
 	if outOfCombatID then
 		tooltipLine = ns.OutOfCombatTooltipLine(itemID or ns.MACRO_DEFAULT_ITEM_IDS[definition.typeName], outOfCombatID)
 			.. "\n"
+	elseif leadCast then
+		-- The spell's icon out of combat, so the button shows what a press will do.
+		tooltipLine = "#showtooltip [nocombat] "
+			.. leadCast
+			.. "; item:"
+			.. (itemID or ns.MACRO_DEFAULT_ITEM_IDS[definition.typeName])
+			.. "\n"
+	elseif combatCast then
+		-- The spell's icon in combat, so the button shows what a press will do.
+		tooltipLine = "#showtooltip [combat] "
+			.. combatCast
+			.. "; item:"
+			.. (itemID or ns.MACRO_DEFAULT_ITEM_IDS[definition.typeName])
+			.. "\n"
 	elseif corpseCast then
 		-- The spell's icon while the target is dead, so the button shows what a press will do.
 		tooltipLine = "#showtooltip [dead] "
@@ -290,6 +350,12 @@ function ns.BuildStandardBody(
 	end
 	if corpseCast then
 		conjureBlock = conjureBlock .. CorpseBlock(corpseCast)
+	end
+	if combatCast then
+		conjureBlock = conjureBlock .. CombatBlock(combatCast)
+	end
+	if leadCast then
+		conjureBlock = conjureBlock .. LeadBlock(leadCast)
 	end
 
 	local appendedBlock = appendText or ""
@@ -310,7 +376,12 @@ function ns.BuildStandardBody(
 			conjureInfo,
 			appendText,
 			outOfCombatID,
-			outOfCombatStealth
+			outOfCombatStealth,
+			nil,
+			nil,
+			leadCast,
+			combatCast,
+			outOfCombatMoving
 		)
 	end
 
@@ -350,6 +421,73 @@ function ns.BuildStandardBody(
 		end
 	end
 
+	--[[
+	    Still too long with every fallback shed: the stealth line goes, then
+	    the out-of-combat food or water, each by building again without it.
+	]]
+	if #body > ns.MACRO_BODY_MAX_LENGTH and outOfCombatStealth then
+		return ns.BuildStandardBody(
+			definition,
+			itemID,
+			useIDs,
+			stackIDs,
+			conjureInfo,
+			appendText,
+			outOfCombatID,
+			nil,
+			nil,
+			nil,
+			leadCast,
+			combatCast,
+			outOfCombatMoving
+		)
+	end
+	if #body > ns.MACRO_BODY_MAX_LENGTH and outOfCombatID then
+		return ns.BuildStandardBody(
+			definition,
+			itemID,
+			useIDs,
+			stackIDs,
+			conjureInfo,
+			appendText,
+			nil,
+			nil,
+			nil,
+			nil,
+			leadCast,
+			combatCast
+		)
+	end
+	-- Then the appended line (Water's Shadowmeld, Food's Stealth Eating).
+	if #body > ns.MACRO_BODY_MAX_LENGTH and appendText and appendText ~= "" then
+		return ns.BuildStandardBody(
+			definition,
+			itemID,
+			useIDs,
+			stackIDs,
+			conjureInfo,
+			nil,
+			nil,
+			nil,
+			nil,
+			nil,
+			leadCast,
+			combatCast
+		)
+	end
+	-- Then the combat and lead casts, the last lines that are not the consumable itself.
+	if #body > ns.MACRO_BODY_MAX_LENGTH and (combatCast or leadCast) then
+		return ns.BuildStandardBody(definition, itemID, useIDs, stackIDs, conjureInfo)
+	end
+	-- Nothing left to shed: write it anyway, and tell the player once.
+	if #body > ns.MACRO_BODY_MAX_LENGTH then
+		local macroName = ns.MACRO_CONFIG[definition.typeName].macro
+		ns.WarnOnce(
+			L["CHAT_CONSUMABLE_MACRO_TOO_LONG"]:format(macroName, #body, ns.MACRO_BODY_MAX_LENGTH),
+			"consumableTooLong:" .. macroName
+		)
+	end
+
 	return body
 end
 
@@ -360,17 +498,19 @@ end
 --[[
     State encoding — captures every input that affects the written body.
     Format:
-      ITEMIDS(+HS:stackIDs)?(_C(_M:mid)?(_R:rid)?(_MR:key)?(_MM:key)?(_NI:key)?)?(_EX:mode)?(_SM|_SE)?(_OOC:id(:S)?(:CN)?)?(_CN)?
+      ITEMIDS(+HS:stackIDs)?(_C(_M:mid)?(_R:rid)?(_MR:key)?(_MM:key)?(_NI:key)?)?(_EX:mode|_MV)?(_SM|_SE)?(_OOC:id(:S)?(:CN)?(:MV)?)?(_CN)?(_RR)?(_RC)?
     where ITEMIDS is the single itemID, or a comma-joined ranked list for
     multi-use types so a change in any fallback rank also triggers a
     rewrite. +HS: carries the stacked Healthstone ids (Health Potion's
     getStackIDs hook). _EX:mode comes from Explosive's stateExtras hook (its
-    click layout), so flipping the dropdown rewrites the macro; _SM and _SE
+    click layout), so flipping the dropdown rewrites the macro; _MV is Food or
+    Water while moving, from their stateExtras hooks; _SM and _SE
     are the append-block flags (Water's Shadowmeld line and Food's Stealth
     Eating line). _OOC:id is the food or water a potion macro uses out of
-    combat, with :S added while it stealths as it does and :CN while it
-    cannibalizes on a dead target. _CN marks the Food or Water macro's own
-    Cannibalize lines. Mode overrides use their own prefix
+    combat, with :S added while it stealths as it does, :CN while it
+    cannibalizes on a dead target, and :MV while moving swaps it out. _CN marks the Food or Water macro's own
+    Cannibalize lines, _RR the Bandage macro's out-of-combat Rapid
+    Regeneration line, and _RC the Food macro's combat one. Mode overrides use their own prefix
     ("SCROLLS:...") instead, so the key spaces never collide and a
     transition between modes always triggers a rewrite. Every input that
     affects the body MUST appear in the key — a lossy key causes stale
@@ -386,7 +526,10 @@ function ns.BuildStateKey(
 	outOfCombatID,
 	outOfCombatStealth,
 	corpseCast,
-	outOfCombatCorpse
+	outOfCombatCorpse,
+	leadCast,
+	combatCast,
+	outOfCombatMoving
 )
 	local itemKey = itemID and tostring(itemID) or "none"
 	if useIDs then
@@ -434,9 +577,16 @@ function ns.BuildStateKey(
 			.. outOfCombatID
 			.. (outOfCombatStealth and ":S" or "")
 			.. (outOfCombatCorpse and ":CN" or "")
+			.. (outOfCombatMoving and ":MV" or "")
 	end
 	if corpseCast then
 		stateParts[#stateParts + 1] = "CN"
+	end
+	if leadCast then
+		stateParts[#stateParts + 1] = "RR"
+	end
+	if combatCast then
+		stateParts[#stateParts + 1] = "RC"
 	end
 	return table.concat(stateParts, "_")
 end

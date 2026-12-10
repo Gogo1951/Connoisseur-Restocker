@@ -7,7 +7,7 @@
 ### Migrations kept in the final release
 
 - **Departs from:** SAVED VARIABLES → Migration Windows, "the next pass that touches the add-on deletes everything so tagged".
-- **Instead:** The migrations that move characters off the shared Default profile and re-key WoW Forever characters by first name and surname, and everything tagged with them, stay past their remove-after date.
+- **Instead:** The migrations that move characters off the shared Default profile and re-key WoW Forever characters by first name and surname, and everything tagged with them, stay past their remove-after date. The migration that moves each When to Use dropdown onto its Solo, Party, Raid and Battleground checkboxes and level filter ships in the final release with no remove-after date.
 - **Why:** The add-on's final release is the last build any player installs, so a player returning after any break still needs the bridge to reach their own profile and settings.
 
 ### Profiles panel without suggested profiles
@@ -28,14 +28,20 @@
 - **Instead:** A row a Classic Era Validate Data report flags NOT ON CLIENT leaves `Data/Discovery/` too; Discovery's other values wait for a Season of Discovery export.
 - **Why:** Season of Discovery runs on the Classic Era client, so an ID that client lacks is missing there as well.
 
-### Title carries both names
-
-- **Departs from:** `09 - Optional Create README.md` → Title, "H1, the add-on's Short Name".
-- **Instead:** The README's H1 is "Connoisseur & Restocker (C & R)": the Full Name, then the Short Name in brackets.
-- **Why:** The maintainer's naming rule: every add-on has a Full Name for window titles and for talking about the add-on, and a Short Name for tooltips, chat prints and messages to other players, and the README's H1 joins the two.
-
 ### Staples pop-up answer kept account-wide
 
 - **Departs from:** SAVED VARIABLES → The Two Models, "per-character state in `ns.db.profile`".
 - **Instead:** Whether a character answered the staples pop-up is saved in `ns.db.global`, keyed by character.
 - **Why:** Switching, copying or resetting a profile must never bring back, or suppress, a pop-up the character already answered.
+
+### Other-client cleanup reaches account-wide records
+
+- **Departs from:** SAVED VARIABLES → Other-Client Characters, use this code as written.
+- **Instead:** The prune also drops other-client characters' Inventory Report records from `ns.db.global`, telling a realm-free record by its name's shape and, for one with no surname, by its realm.
+- **Why:** Those records are keyed by character outside AceDB's `char` and `profileKeys`, so the stock prune leaves copied characters in item tooltips and the Recorded Characters list.
+
+### Older Forever character keys kept
+
+- **Departs from:** SAVED VARIABLES → Other-Client Characters, the prune carries no `MIGRATION` tag.
+- **Instead:** A tagged branch in the prune keeps WoW Forever keys shaped "First Name - Rule Set" from an older AceDB, with no remove-after date.
+- **Why:** The final release keeps the Default-profile migration, which reads those keys after the prune, and pruning them first would lose those characters' settings.

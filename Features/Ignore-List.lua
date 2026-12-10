@@ -61,24 +61,25 @@ local function RefreshMacros()
 end
 
 --[[
-    The mini-map button's Right-Click (ignore the food it is currently offering)
-    and Middle-Click (clear) act on the current character's list only, which is
-    exactly what the mini-map tooltip's Ignore List section shows -- so both
-    keep meaning what the player just read. The Global list is edited from the
-    Ignore List panel instead, through ns.SetIgnoredInScope below.
+    The mini-map menu's Ignore row (ignore the food it is currently offering),
+    its click-to-remove item rows and its Clear Ignore List row act on the
+    current character's list only, which is exactly what the menu's Ignore
+    List section shows -- so each keeps meaning what the player just read. The
+    Global list is edited from the Ignore List panel instead, through
+    ns.SetIgnoredInScope below.
 
-    Both repaint that panel as well. It is registered as a builder function, so
-    a repaint rebuilds its rows straight off the live lists -- but something has
-    to ask for one, and a mini-map click while the panel is already on screen is
-    the one edit path with nothing that does. NotifyChange costs nothing while
+    Each repaints that panel as well. It is registered as a builder function, so
+    a repaint rebuilds its rows straight off the live lists. The menu's
+    afterChange already repaints every panel through ns.RefreshSettings; these
+    calls repaint the Ignore List directly too. NotifyChange costs nothing while
     nothing is displaying the table.
 
-    Right-Click only ever adds: in combat or with the Macro UI open the rebuild
-    waits, so the tooltip still offers the same food, and a second click must not
+    Ignore only ever adds: in combat or with the Macro UI open the rebuild
+    waits, so the menu still offers the same food, and a second click must not
     take it back off the list.
 
-    Each returns what it changed, true for an item added and the number of
-    items cleared, so the mini-map can say so in chat.
+    Each returns what it changed, true for an item added or removed and the
+    number of items cleared, so the menu can say so in chat.
 ]]
 function ns.IgnoreItem(itemID)
 	if not itemID then
@@ -94,7 +95,18 @@ function ns.IgnoreItem(itemID)
 	return true
 end
 
--- At once and with no confirmation: the mini-map's Middle-Click is a deliberate quick-clear.
+function ns.UnignoreItem(itemID)
+	local ignoreList = ns.GetIgnoreList()
+	if not (itemID and ignoreList and ignoreList[itemID]) then
+		return false
+	end
+	ignoreList[itemID] = nil
+	RefreshMacros()
+	AceConfigRegistry:NotifyChange(ns.OPTIONS_REGISTRY.IgnoreList)
+	return true
+end
+
+-- At once: the menu's Clear Ignore List row asks first.
 function ns.ClearIgnoreList()
 	local ignoreList = ns.GetIgnoreList()
 	local cleared = 0

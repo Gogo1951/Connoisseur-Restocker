@@ -21,6 +21,9 @@
 
 local ROOT = arg[1] or "."
 
+-- Features/Utilities.lua lists the bags the player carries as it loads.
+NUM_BAG_SLOTS = 4
+
 local realPrint = io.write
 local function say(text)
 	realPrint(text .. "\n")

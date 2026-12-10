@@ -12,13 +12,13 @@
 
     WHAT IS PINNED HERE.
 
-    The block's exact shape, as the maintainer specified it (issue #67): the
-    branded header with the realm's Total at its right edge, then this character
-    on top, then a spacer and one line per other character holding the item
-    (alphabetical, on this realm only). Every name wears its class color, and
-    every count reads "Bag N, Bank N", plain numbers even for a Restock List
-    item. Every row under the header is led by one space, as Water Dispenser
-    pads its own.
+    The block's exact shape, as Good to Go draws it: the gold title with
+    "// C & R" in gray, then this character on top when it holds some (or when
+    nobody does), then one line per other character holding the item
+    (alphabetical, on this realm only), then a gold "Total" with the realm's
+    count at the right edge. Every name wears its class color, and every count
+    reads "N Bag, N Bank", plain numbers even for a Restock List item. Every
+    row under the header is led by one space, as Water Dispenser pads its own.
 
     What it must NOT say: nothing at all for an item nobody holds that is not on
     the list, no second block when Era fires OnTooltipSetItem twice for one item,
@@ -33,7 +33,8 @@
     The bags packed are the ones last read while the character was playing,
     never a read made at the logout, where the client no longer answers. A
     Forever character is recorded, and listed, under its first name and
-    surname.
+    surname, and its reagent bag counts with its bags. A record found under
+    another GUID loses its bags and bank.
 ]]
 
 local ROOT = arg[1] or "."
@@ -82,10 +83,10 @@ local STRINGS = {
 	ADDON_SHORT_NAME = "C & R",
 	TAB_RESTOCKER = "Restocker",
 	INVENTORY_REPORT_TITLE = "Inventory Report",
-	INVENTORY_REPORT_COUNTS = "Bag %s, Bank %s",
-	INVENTORY_REPORT_BAG = "Bag %s",
-	INVENTORY_REPORT_BANK = "Bank %s",
-	INVENTORY_REPORT_TOTAL = "Total %s",
+	INVENTORY_REPORT_COUNTS = "%s Bag, %s Bank",
+	INVENTORY_REPORT_BAG = "%s Bag",
+	INVENTORY_REPORT_BANK = "%s Bank",
+	INVENTORY_REPORT_TOTAL = "Total",
 }
 
 local function NewTooltip(name)
@@ -105,6 +106,9 @@ local function NewTooltip(name)
 	end
 	function tooltip:IsForbidden()
 		return false
+	end
+	function tooltip:Show()
+		self.shown = true
 	end
 	function tooltip:Run(script)
 		for _, handler in ipairs(self.scripts[script] or {}) do
@@ -132,6 +136,11 @@ local function session(opts)
 	local postCalls = {}
 	-- Whether the client answers for the containers (not once the character has left the world), and whether it is fighting.
 	local inWorld, inCombat = true, false
+	-- The bags the player carries (ns.CARRIED_BAG_IDS): Forever adds its reagent bag, container 5, after the four.
+	local carriedBagIDs = { 0, 1, 2, 3, 4 }
+	if opts.forever then
+		carriedBagIDs[#carriedBagIDs + 1] = 5
+	end
 
 	BACKPACK_CONTAINER = 0
 	NUM_BAG_SLOTS = 4
@@ -159,7 +168,7 @@ local function session(opts)
 		GetItemCount = function(itemID, includeBank)
 			assert(includeBank == false, "the report reads live bag counts only")
 			local count = 0
-			for bagID = 0, NUM_BAG_SLOTS do
+			for _, bagID in ipairs(carriedBagIDs) do
 				for _, item in ipairs(containers[bagID] or {}) do
 					if item[1] == itemID then
 						count = count + item[2]
@@ -218,6 +227,7 @@ local function session(opts)
 		IsSecretValue = function()
 			return false
 		end,
+		CARRIED_BAG_IDS = carriedBagIDs,
 		FetchPurchasedBankTabIDs = function()
 			return opts.forever and { 6, 7 } or nil
 		end,
@@ -228,7 +238,14 @@ local function session(opts)
 		GetCharacterKey = function()
 			return fullName .. "-" .. realm
 		end,
-		db = { global = { inventoryReport = opts.enabled ~= false, inventory = opts.inventory or {} } },
+		-- Era's AceDB profile name, "Name - Realm".
+		ProfileNameForCharacter = function(characterName, characterRealm)
+			return characterName .. " - " .. characterRealm
+		end,
+		db = {
+			global = { inventoryReport = opts.enabled ~= false, inventory = opts.inventory or {} },
+			sv = opts.sv,
+		},
 		restockSettings = { currentList = "Druid (2)", lists = { ["Druid (2)"] = opts.list or {} } },
 	}
 
@@ -341,7 +358,7 @@ local function realmInventory()
 	}
 end
 
-print("1. The block's shape: header and Total, this character, then the realm's holders A to Z")
+print("1. The block's shape: header, this character, the realm's holders A to Z, then Total")
 local s = session({ inventory = realmInventory(), list = { [DEW] = { itemID = DEW, amount = 10 } } })
 s.put(0, { { DEW, 5 }, { HEARTHSTONE, 1 } })
 s.put(1, { { DEW, 2 } })
@@ -351,41 +368,39 @@ check(
 	plainLines(lines),
 	table.concat({
 		" ",
-		"C & R // Inventory Report | Total 84",
-		" Mossbark | Bag 7, Bank 18",
-		" ",
-		" Aardvark | Bag 2",
-		" Coinpurse | Bank 30",
-		" Thornhoof | Bag 7, Bank 20",
+		"Inventory Report // C & R",
+		" Mossbark | 7 Bag, 18 Bank",
+		" Aardvark | 2 Bag",
+		" Coinpurse | 30 Bank",
+		" Thornhoof | 7 Bag, 20 Bank",
+		" Total | 84",
 	}, " / ")
 )
 check(
-	"the header wears the chat prints' branded colors",
+	"the header is the gold title, then // C & R in gray",
 	lines[2].left,
-	"<INFO>C & R|r <SEPARATOR>//|r <TEXT>Inventory Report|r"
+	"<TITLE>Inventory Report|r <MUTED>// C & R|r"
 )
-check(
-	"the total sits at the header's right edge, the word gray and the count white",
-	lines[2].right,
-	"<SEPARATOR>Total <TEXT>84|r<SEPARATOR>|r"
-)
+check("the header has nothing at its right edge", lines[2].right, nil)
 check("this character leads, flush under the header one space in", lines[3].left, " |cffFF7C0AMossbark|r")
-check("a hunter's name wears the hunter color", lines[5].left, " |cffAAD372Aardvark|r")
-check("a mage's name wears the mage color", lines[6].left, " |cff3FC7EBCoinpurse|r")
-check("a druid's name wears the druid color", lines[7].left, " |cffFF7C0AThornhoof|r")
+check("a hunter's name wears the hunter color", lines[4].left, " |cffAAD372Aardvark|r")
+check("a mage's name wears the mage color", lines[5].left, " |cff3FC7EBCoinpurse|r")
+check("a druid's name wears the druid color", lines[6].left, " |cffFF7C0AThornhoof|r")
 check(
 	"a character's labels are gray and its counts white",
-	lines[7].right,
-	"<SEPARATOR>Bag <TEXT>7|r<SEPARATOR>, Bank <TEXT>20|r<SEPARATOR>|r"
+	lines[6].right,
+	"<MUTED><TEXT>7|r<MUTED> Bag, <TEXT>20|r<MUTED> Bank|r"
 )
-check("an alt's bank never seen shows no Bank count", plainLine(lines[5]), " Aardvark | Bag 2")
+check("an alt's bank never seen shows no Bank count", plainLine(lines[4]), " Aardvark | 2 Bag")
+check("Total is the last row, the word gold one space in", lines[7].left, " <TITLE>Total|r")
+check("and the count white at the right edge", lines[7].right, "<TEXT>84|r")
 
 print("2. The bags are a plain count, off the list and on a list row keeping 0 alike")
 s = session({ inventory = realmInventory(), list = { [PIE] = { itemID = PIE, amount = 0 } } })
 s.put(0, { { DEW, 7 } })
-check("off the list, no slash", plainLine(s.hover(DEW)[3]), " Mossbark | Bag 7, Bank 18")
+check("off the list, no slash", plainLine(s.hover(DEW)[3]), " Mossbark | 7 Bag, 18 Bank")
 s.put(0, { { PIE, 3 } })
-check("Keep 0 (bank all of it) shows no slash", plainLine(s.hover(PIE)[3]), " Mossbark | Bag 3")
+check("Keep 0 (bank all of it) shows no slash", plainLine(s.hover(PIE)[3]), " Mossbark | 3 Bag")
 
 print("3. Silence: nothing for an item nobody on the realm holds and the list does not name")
 s = session({ inventory = realmInventory() })
@@ -395,28 +410,39 @@ check("an item only another realm's character holds says nothing", #s.hover(4242
 print("4. An item on the list reports even when this character holds none")
 s = session({ inventory = realmInventory(), list = { [PIE] = { itemID = PIE, amount = 20 } } })
 check(
-	"the total, this character holding none named alone, and Quickshot's 5",
+	"this character holding none is left out; Quickshot's 5, then the total",
 	plainLines(s.hover(PIE)),
 	table.concat({
 		" ",
-		"C & R // Inventory Report | Total 5",
-		" Mossbark",
+		"Inventory Report // C & R",
+		" Quickshot | 5 Bag",
+		" Total | 5",
+	}, " / ")
+)
+s = session({ inventory = realmInventory(), list = { [12345] = { itemID = 12345, amount = 20 } } })
+check(
+	"with nobody holding it, this character is named alone over a Total of 0",
+	plainLines(s.hover(12345)),
+	table.concat({
 		" ",
-		" Quickshot | Bag 5",
+		"Inventory Report // C & R",
+		" Mossbark",
+		" Total | 0",
 	}, " / ")
 )
 
-print("5. With nobody else holding it, the block is the header and this character, no spacer")
+print("5. With nobody else holding it, the block is the header, this character and the total")
 s = session({ name = "Newbie" })
 s.put(0, { { DEW, 4 } })
 lines = s.hover(DEW)
 check(
-	"header and Total, then this character",
+	"header, this character, then Total",
 	plainLines(lines),
 	table.concat({
 		" ",
-		"C & R // Inventory Report | Total 4",
-		" Newbie | Bag 4",
+		"Inventory Report // C & R",
+		" Newbie | 4 Bag",
+		" Total | 4",
 	}, " / ")
 )
 
@@ -424,16 +450,16 @@ print("6. The bank is counted while it is open, and only then")
 s.put(-1, { { DEW, 11 }, { PIE, 2 } })
 s.put(5, { { DEW, 9 } })
 s.fire("BANKFRAME_OPENED")
-check("the open bank is counted, main slots and bags", plainLine(s.hover(DEW)[3]), " Newbie | Bag 4, Bank 20")
-check("and the total follows", plainLine(s.hover(DEW)[2]), "C & R // Inventory Report | Total 24")
+check("the open bank is counted, main slots and bags", plainLine(s.hover(DEW)[3]), " Newbie | 4 Bag, 20 Bank")
+check("and the total follows", plainLine(s.hover(DEW)[4]), " Total | 24")
 s.put(-1, { { DEW, 1 } })
 s.fire("BAG_UPDATE_DELAYED")
-check("a bag update at the bank rescans it", plainLine(s.hover(DEW)[3]), " Newbie | Bag 4, Bank 10")
+check("a bag update at the bank rescans it", plainLine(s.hover(DEW)[3]), " Newbie | 4 Bag, 10 Bank")
 s.fire("BANKFRAME_CLOSED")
 s.put(-1, {})
 s.put(5, {})
 s.fire("BAG_UPDATE_DELAYED")
-check("away from it, the last scan stands", plainLine(s.hover(DEW)[3]), " Newbie | Bag 4, Bank 10")
+check("away from it, the last scan stands", plainLine(s.hover(DEW)[3]), " Newbie | 4 Bag, 10 Bank")
 
 print("7. Logout packs one sorted line per place, and the next character reads it back")
 local shared = {}
@@ -448,7 +474,7 @@ check("bags packed in itemID order", shared["Mossbark-Mankrik"].bags, "6948:1 87
 check("bank packed", shared["Mossbark-Mankrik"].bank, "8950:40")
 check("class recorded", shared["Mossbark-Mankrik"].class, "DRUID")
 local alt = session({ name = "Thornhoof", inventory = shared })
-check("the alt sees the druid's pie, bags and bank apart", plainLine(alt.hover(PIE)[5]), " Mossbark | Bank 40")
+check("the alt sees the druid's pie, bags and bank apart", plainLine(alt.hover(PIE)[3]), " Mossbark | 40 Bank")
 
 print("8. A bank never opened is not written as empty")
 shared = {}
@@ -479,17 +505,17 @@ s.put(0, { { DEW, 7 } })
 s.put(6, { { DEW, 4 } })
 s.put(7, { { DEW, 5 } })
 s.fire("BANKFRAME_OPENED")
-check("the purchased tabs are the bank", plainLine(s.hover(DEW)[3]), " Mossbark | Bag 7, Bank 9")
+check("the purchased tabs are the bank", plainLine(s.hover(DEW)[3]), " Mossbark | 7 Bag, 9 Bank")
 local comparison = NewTooltip("ShoppingTooltip1")
 check("a comparison tooltip gets nothing", #s.hover(DEW, comparison), 0)
-check("the Forever post-call path adds one block", plain(s.hover(DEW)[2].left), "C & R // Inventory Report")
+check("the Forever post-call path adds one block", plain(s.hover(DEW)[2].left), "Inventory Report // C & R")
 
 print("12. The bank's late arrivals are caught by the settle look")
 s = session({ name = "Latecomer" })
 s.fire("BANKFRAME_OPENED")
 s.put(-1, { { PIE, 6 } })
 s.settle()
-check("counted after the settle delay", plainLine(s.hover(PIE)[3]), " Latecomer | Bank 6")
+check("counted after the settle delay", plainLine(s.hover(PIE)[3]), " Latecomer | 6 Bank")
 
 print("13. The hooks go in after the login delay, so the block lands under other add-ons' lines")
 s = session({ inventory = realmInventory(), early = true })
@@ -497,7 +523,7 @@ s.put(0, { { DEW, 7 } })
 check("nothing is hooked at login itself", #s.hover(DEW), 0)
 check("the hook waits on a timer of several seconds", (s.pendingDelay() or 0) >= 3, true)
 s.settle()
-check("once it has passed, the report is there", plain(s.hover(DEW)[2].left), "C & R // Inventory Report")
+check("once it has passed, the report is there", plain(s.hover(DEW)[2].left), "Inventory Report // C & R")
 
 print("14. A Forever character is recorded, and listed, under its first name and surname")
 shared = {}
@@ -507,8 +533,9 @@ s.logout()
 check("keyed by the whole name", shared["Gogodruid Forever-Mankrik"] ~= nil, true)
 check("and named by it", shared["Gogodruid Forever-Mankrik"].name, "Gogodruid Forever")
 alt = session({ name = "Gogohunter", surname = "Classic", class = "HUNTER", forever = true, inventory = shared })
-check("which is how an alt lists it", plainLine(alt.hover(DEW)[5]), " Gogodruid Forever | Bag 6")
-check("and how it lists itself, on top", plainLine(alt.hover(DEW)[3]), " Gogohunter Classic")
+check("which is how an alt lists it", plainLine(alt.hover(DEW)[3]), " Gogodruid Forever | 6 Bag")
+alt.put(0, { { DEW, 2 } })
+check("and how it lists itself, on top", plainLine(alt.hover(DEW)[3]), " Gogohunter Classic | 2 Bag")
 
 print("15. The bags saved are the ones last read while playing, never a read made at logout")
 shared = {}
@@ -542,6 +569,75 @@ session({ name = "Newname", guid = "Player-1-0001", inventory = shared })
 check("the old name's record is gone", shared["Oldname-Mankrik"], nil)
 check("the new one carries the GUID", shared["Newname-Mankrik"].guid, "Player-1-0001")
 check("another character's record stays", shared["Gogohunter-Mankrik"] ~= nil, true)
+
+print("17. Forever's reagent bag is recorded with the bags; on Era container 5 is a bank bag")
+shared = {}
+s = session({ name = "Gogodruid", forever = true, inventory = shared })
+s.loot(0, { { DEW, 2 } })
+s.loot(5, { { PIE, 9 } })
+s.logout()
+check("the reagent bag's items are in the bags line", shared["Gogodruid-Mankrik"].bags, "8766:2 8950:9")
+shared = {}
+s = session({ name = "Mossbark", inventory = shared })
+s.loot(0, { { DEW, 2 } })
+s.loot(5, { { PIE, 9 } })
+s.logout()
+check("on Era container 5 stays out of the bags line", shared["Mossbark-Mankrik"].bags, "8766:2")
+
+print("18. A new character under a deleted one's name starts with no bags or bank")
+shared = {
+	["Reborn-Mankrik"] = {
+		name = "Reborn",
+		realm = "Mankrik",
+		class = "DRUID",
+		guid = "Player-1-0009",
+		bags = "8766:40",
+		bank = "8950:12",
+	},
+}
+s = session({ name = "Reborn", guid = "Player-1-0010", inventory = shared })
+check("the old bags are dropped", shared["Reborn-Mankrik"].bags, nil)
+check("the old bank is dropped", shared["Reborn-Mankrik"].bank, nil)
+check("its bank counts as 0", #s.hover(PIE), 0)
+check("the record takes the new GUID", shared["Reborn-Mankrik"].guid, "Player-1-0010")
+shared = {
+	["Steady-Mankrik"] = { name = "Steady", realm = "Mankrik", guid = "Player-1-0011", bank = "8950:12" },
+}
+s = session({ name = "Steady", guid = "Player-1-0011", inventory = shared })
+check("the same character keeps its bank", plainLine(s.hover(PIE)[3]), " Steady | 12 Bank")
+
+print("19. The tooltip is shown again after the block, so it resizes to fit")
+s = session({ inventory = realmInventory() })
+s.put(0, { { DEW, 7 } })
+GameTooltip.shown = false
+s.hover(DEW)
+check("Show called after the lines", GameTooltip.shown, true)
+
+print("20. Forget drops another character's record and its own profile's list choice")
+local sv = {
+	profileKeys = {
+		["Thornhoof - Mankrik"] = "Thornhoof - Mankrik",
+		["Coinpurse - Mankrik"] = "Bankers",
+		["Quickshot - Mankrik"] = "Bankers",
+	},
+	profiles = {
+		["Thornhoof - Mankrik"] = { restockList = "Druid (3)" },
+		Bankers = { restockList = "Bank Alts" },
+	},
+}
+local inventory = realmInventory()
+s = session({ inventory = inventory, sv = sv })
+s.put(0, { { DEW, 7 } })
+check("Thornhoof is listed before", plainLines(s.hover(DEW)):find("Thornhoof", 1, true) ~= nil, true)
+s.ns.ForgetRecordedCharacter("Thornhoof-Mankrik")
+check("its record is gone", inventory["Thornhoof-Mankrik"], nil)
+check("its counts leave the tooltip at once", plainLines(s.hover(DEW)):find("Thornhoof", 1, true), nil)
+check("and the total drops with them", plainLine(s.hover(DEW)[#s.hover(DEW)]), " Total | 57")
+check("its own profile's list choice is cleared", sv.profiles["Thornhoof - Mankrik"].restockList, nil)
+s.ns.ForgetRecordedCharacter("Coinpurse-Mankrik")
+check("a profile shared with another character keeps its list", sv.profiles.Bankers.restockList, "Bank Alts")
+s.ns.ForgetRecordedCharacter("Mossbark-Mankrik")
+check("the character playing cannot be forgotten", inventory["Mossbark-Mankrik"] ~= nil, true)
 
 print("")
 if failures == 0 then

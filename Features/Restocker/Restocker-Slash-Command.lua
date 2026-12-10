@@ -40,9 +40,27 @@ local RESTOCKER_COMMANDS = {
 local COMMAND_ORDER = { "show", "config", "profile" }
 local PROFILE_SUBCOMMAND_ORDER = { "add", "delete", "rename", "copy", "use" }
 
-local function PrintProfileHelp()
+--[[
+    The help opens with its title line. withinHelp is true when PrintHelp prints
+    the profile lines under its own title, so the title is not printed twice.
+]]
+local function PrintProfileHelp(withinHelp)
+	if not withinHelp then
+		ns.PrintMessage(L["RESTOCKER_HELP_TITLE"])
+	end
 	for _, subcommand in ipairs(PROFILE_SUBCOMMAND_ORDER) do
 		ns.PrintMessage(RESTOCKER_COMMANDS.profile[subcommand])
+	end
+end
+
+local function PrintHelp()
+	ns.PrintMessage(L["RESTOCKER_HELP_TITLE"])
+	for _, eachCommand in ipairs(COMMAND_ORDER) do
+		if eachCommand == "profile" then
+			PrintProfileHelp(true)
+		else
+			ns.PrintMessage(RESTOCKER_COMMANDS[eachCommand])
+		end
 	end
 end
 
@@ -50,8 +68,11 @@ end
 -- Slash Commands
 --------------------------------------------------------------------------------
 
+-- The subcommands that name an existing list, which say so when the name matches none.
+local NAMES_EXISTING_LIST = { delete = true, copy = true, use = true }
+
 function ns.HandleRestockerCommand(args)
-	local command, rest = strsplit(" ", args, 2)
+	local command, rest = strtrim(args or ""):match("^(%S*)%s*(.-)$")
 	command = command:lower()
 
 	-- The master switch stops every command but help and config, which opens the panel that turns it back on.
@@ -63,47 +84,59 @@ function ns.HandleRestockerCommand(args)
 	if command == "show" then
 		ns.ShowRestockWindow()
 	elseif command == "profile" then
-		if rest == "" or rest == nil then
+		if rest == "" then
 			PrintProfileHelp()
 			return
 		end
 
-		local subcommand, name = strsplit(" ", rest, 2)
+		local subcommand, name = rest:match("^(%S*)%s*(.-)$")
+		subcommand = subcommand:lower()
 
 		--[[
 		    Every /crs profile subcommand needs a name; print its usage line instead of
 		    erroring on a nil table key when the name is missing.
 		]]
-		if (name == nil or name == "") and RESTOCKER_COMMANDS.profile[subcommand] then
+		if name == "" and RESTOCKER_COMMANDS.profile[subcommand] then
 			ns.PrintMessage(RESTOCKER_COMMANDS.profile[subcommand])
+			return
+		end
+
+		if NAMES_EXISTING_LIST[subcommand] and ns.restockSettings.lists[name] == nil then
+			ns.PrintMessage(L["RESTOCKER_LIST_NOT_FOUND"]:format(name))
 			return
 		end
 
 		if subcommand == "add" then
 			ns.AddRestockList(name)
 		elseif subcommand == "delete" then
-			ns.DeleteRestockList(name)
+			-- A Restock List has no undo, so this asks first, with the window's own Delete confirm.
+			ns.ConfirmDeleteRestockList(name)
 		elseif subcommand == "rename" then
 			ns.RenameCurrentRestockList(name)
 		elseif subcommand == "use" then
 			ns.SwitchRestockList(name)
 		elseif subcommand == "copy" then
-			ns.CopyIntoCurrentRestockList(name)
+			-- The copy replaces the list in use, which has no undo, so this asks first.
+			ns.ConfirmCopyIntoCurrentRestockList(name)
+		else
+			PrintProfileHelp()
+			return
 		end
 	elseif command == "help" then
-		for _, eachCommand in ipairs(COMMAND_ORDER) do
-			if eachCommand == "profile" then
-				PrintProfileHelp()
-			else
-				ns.PrintMessage(RESTOCKER_COMMANDS[eachCommand])
-			end
-		end
+		PrintHelp()
 		return
 	elseif command == "config" then
-		ns.OpenOptionsPanel()
+		ns:OpenOptionsPanel("Restocker")
 		return
-	else
+	elseif command == "" then
+		-- Only a bare /crs opens the window.
 		ns.ToggleRestockWindow()
+	else
+		-- A word it doesn't know says so and lists the commands, rather than guessing and opening the window.
+		local helpCommand = GetColor("INFO") .. L["RESTOCKER_COMMAND"] .. " help|r" .. GetColor("TEXT")
+		ns.PrintMessage(L["RESTOCKER_SLASH_UNKNOWN"]:format(command, helpCommand))
+		PrintHelp()
+		return
 	end
 	ns.UpdateRestockList()
 end

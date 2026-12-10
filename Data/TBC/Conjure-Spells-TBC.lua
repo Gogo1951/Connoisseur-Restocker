@@ -78,7 +78,7 @@ ns.MISSING_SPELL_MESSAGE_IDS = {
 How We Got the Data
 
 Last Validated
-	2026-10-23, TBC Anniversary 2.5.6.70006
+	2026-12-10, wago.tools, TBC Anniversary 2.5.6.71321
 
 Notes
 	- The mage and warlock conjure spells the macros cast, one list per conjure, read by Features/Macros/Smart-Spell.lua (GetSmartSpell), the Food and Water macros, the class tools, the Readiness Report and the mini-map tooltip. Smart-Spell sorts each list by its level column, highest first, at load, so row order carries no meaning.
@@ -87,6 +87,7 @@ Notes
 	- RECURRING BUG (WarlockCreateHealthstone and WarlockCreateSoulstone; it has broken Era three times). On TBC the warlock stones are one spell with numeric ranks, cast as "Create Healthstone(Rank N)", so these rows carry the rank. The Classic Era folders' rows carry none: there each tier is its own distinctly-named spell ("Create Healthstone (Minor)") that must be cast bare, because appending "(Rank N)" builds a spell that does not exist and the /cast silently does nothing. Never copy rows between the two without adding or dropping the rank column. Mage Conjure Water and Food ARE numeric-rank on every client: never "simplify" the two spell families together.
 	- The Soulstone resolver passes ignoreTarget, which is why that list's level column is the learn level. Its rank column follows the same split as the Healthstones.
 	- ns.MISSING_SPELL_MESSAGE_IDS holds the spells ConnoisseurTip names at print time (Features/Macros/Runtime.lua): one per conjure list, taken from its rank-1 entry, plus the rogue's Poisons skill, which is not a conjure.
+	- Every conjure and ritual rank a player can learn on this client (a SkillLineAbility row) is listed. A usage level is the RequiredLevel of the item the rank makes; a learn level is the spell's SpellLevels BaseLevel.
 
 SQL (CMaNGOS)
 	TODO: Add SQL Query
@@ -95,11 +96,12 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/SpellName?build=2.5.6.70006
-	https://wago.tools/db2/Spell?build=2.5.6.70006
-	https://wago.tools/db2/SpellEffect?build=2.5.6.70006
-	https://wago.tools/db2/SpellLevels?build=2.5.6.70006
-	https://wago.tools/db2/SkillLineAbility?build=2.5.6.70006
+	https://wago.tools/db2/SpellName?build=2.5.6.71321
+	https://wago.tools/db2/Spell?build=2.5.6.71321
+	https://wago.tools/db2/SpellEffect?build=2.5.6.71321
+	https://wago.tools/db2/SpellLevels?build=2.5.6.71321
+	https://wago.tools/db2/SkillLineAbility?build=2.5.6.71321
+	https://wago.tools/db2/ItemSparse?build=2.5.6.71321
 
 QuestieDB
 	None.

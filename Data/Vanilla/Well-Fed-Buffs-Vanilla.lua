@@ -19,7 +19,6 @@ ns.WELL_FED_BUFF_IDS = {
 	[29040] = true, -- Fizzy Energy Drink
 }
 
--- Icons the Well Fed buffs show, matched on the aura's icon when its spell ID is in no table.
 -- { [iconFileID] = true }
 ns.WELL_FED_ICON_IDS = {
 	[136000] = true, -- Well Fed
@@ -30,7 +29,7 @@ ns.WELL_FED_ICON_IDS = {
 How We Got the Data
 
 Last Validated
-	2026-10-23, Classic Era 1.15.9.70003
+	2026-12-10, wago.tools, Classic Era 1.15.9.71313
 
 Notes
 	- ns.WELL_FED_BUFF_IDS lists food buffs Features/Scanner-Auras.lua must count as Well Fed although they aren't named "Well Fed" or show another icon, so the buff-food check doesn't nag a player who already has one.
@@ -44,10 +43,10 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/SpellName?build=1.15.9.70003
-	https://wago.tools/db2/SpellMisc?build=1.15.9.70003
-	https://wago.tools/db2/SpellEffect?build=1.15.9.70003
-	https://wago.tools/db2/ItemEffect?build=1.15.9.70003
+	https://wago.tools/db2/SpellName?build=1.15.9.71313
+	https://wago.tools/db2/SpellMisc?build=1.15.9.71313
+	https://wago.tools/db2/SpellEffect?build=1.15.9.71313
+	https://wago.tools/db2/ItemEffect?build=1.15.9.71313
 
 QuestieDB
 	None.

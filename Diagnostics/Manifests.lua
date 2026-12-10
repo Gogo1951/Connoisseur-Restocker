@@ -30,6 +30,13 @@ ns.DIAGNOSTIC_API_CHECKS = {
 			return type(C_AddOns) == "table" and type(C_AddOns.GetAddOnInfo) == "function"
 		end,
 	},
+	-- The Druid Macro Helper toggle is ignored unless that add-on is loaded (Integration-Druid-Macro-Helper.lua).
+	{
+		"C_AddOns.IsAddOnLoaded",
+		function()
+			return type(C_AddOns) == "table" and type(C_AddOns.IsAddOnLoaded) == "function"
+		end,
+	},
 	{
 		"C_AddOns.GetNumAddOns",
 		function()
@@ -71,7 +78,7 @@ ns.DIAGNOSTIC_API_CHECKS = {
 			return type(C_Spell) == "table" and type(C_Spell.GetSpellName) == "function"
 		end,
 	},
-	-- The Forsaken Cannibalize line reads the spell's cooldown (Tools-Forsaken.lua).
+	-- The Forsaken Cannibalize and Troll Rapid Regeneration lines read the spell's cooldown (Engine.lua).
 	{
 		"C_Spell.GetSpellCooldown",
 		function()
@@ -309,6 +316,31 @@ ns.DIAGNOSTIC_API_CHECKS = {
 			return type(GetSkillLineInfo) == "function"
 		end,
 	},
+	-- Reading ranks by name opens collapsed skill headers and closes them again (Scanner-Character.lua).
+	{
+		"C_SkillInfo.ExpandSkillHeader",
+		function()
+			return type(C_SkillInfo) == "table" and type(C_SkillInfo.ExpandSkillHeader) == "function"
+		end,
+	},
+	{
+		"C_SkillInfo.CollapseSkillHeader",
+		function()
+			return type(C_SkillInfo) == "table" and type(C_SkillInfo.CollapseSkillHeader) == "function"
+		end,
+	},
+	{
+		"ExpandSkillHeader (legacy)",
+		function()
+			return type(ExpandSkillHeader) == "function"
+		end,
+	},
+	{
+		"CollapseSkillHeader (legacy)",
+		function()
+			return type(CollapseSkillHeader) == "function"
+		end,
+	},
 	-- The First Aid labels name their skill line through this on every client, and Era and TBC find a rank by it.
 	{
 		"C_TradeSkillUI.GetTradeSkillDisplayName",
@@ -382,6 +414,13 @@ ns.DIAGNOSTIC_API_CHECKS = {
 			return type(BANK_CONTAINER) == "number"
 		end,
 	},
+	-- Only WoW Forever has a reagent bag; where it does, the Restocker counts and stashes from it.
+	{
+		"NUM_REAGENTBAG_SLOTS (WoW Forever)",
+		function()
+			return type(NUM_REAGENTBAG_SLOTS) == "number" and NUM_REAGENTBAG_SLOTS > 0
+		end,
+	},
 	{
 		"C_UnitAuras.GetBuffDataByIndex",
 		function()
@@ -441,6 +480,13 @@ ns.DIAGNOSTIC_API_CHECKS = {
 	    probes reach through ns accessors that answer nil where the client lacks
 	    them: they FAIL on Forever as expected, and their lines never show there.
 	]]
+	-- The Poisons macro's /run ConnoisseurReplace() confirms the replace-poison popup through this (Runtime.lua).
+	{
+		"C_Item.ReplaceEnchant",
+		function()
+			return type(C_Item) == "table" and type(C_Item.ReplaceEnchant) == "function"
+		end,
+	},
 	{
 		"GetWeaponEnchantInfo",
 		function()
@@ -578,6 +624,19 @@ ns.DIAGNOSTIC_API_CHECKS = {
 		"GetMerchantItemLink",
 		function()
 			return type(GetMerchantItemLink) == "function"
+		end,
+	},
+	{
+		"GetMerchantItemID",
+		function()
+			return type(GetMerchantItemID) == "function"
+		end,
+	},
+	-- The buy loop splits a purchase into stacks the vendor slot allows.
+	{
+		"GetMerchantItemMaxStack",
+		function()
+			return type(GetMerchantItemMaxStack) == "function"
 		end,
 	},
 	{
@@ -768,7 +827,9 @@ ns.DIAGNOSTIC_SPELLS = {
 	{ ns.DISMISS_PET_SPELL_ID, "Dismiss Pet" },
 	{ ns.SHADOWMELD_SPELL_ID, "Shadowmeld" },
 	{ ns.CANNIBALIZE_SPELL_ID, "Cannibalize" },
+	{ ns.RAPID_REGENERATION_SPELL_ID, "Rapid Regeneration" },
 	{ ns.POISONS_SPELL_ID, "Poisons" },
+	{ ns.GOBLIN_ENGINEER_SPELL_ID, "Goblin Engineer" },
 	{ ns.STEALTH_SPELL_ID, "Stealth" },
 	{ ns.DRUID_BEAR_FORM_SPELL_ID, "Bear Form" },
 	{ ns.DRUID_DIRE_BEAR_FORM_SPELL_ID, "Dire Bear Form" },
@@ -832,7 +893,7 @@ local function AppendCharacter(lines)
 		tostring(ns.cachedPlayerLevel)
 	)
 
-	-- The cap the Leveling and Max Level modes compare against, and what each reader answers.
+	-- The cap the Leveling and Max Level filters compare against, and what each reader answers.
 	lines[#lines + 1] = string.format(
 		"Max level: %s // GetMaxPlayerLevel: %s // GetMaxLevelForPlayerExpansion: %s",
 		tostring(ns.GetMaxPlayerLevel()),
@@ -842,14 +903,23 @@ local function AppendCharacter(lines)
 
 	-- The flags every class and race gate reads, set once at login (Scanner-Character.lua).
 	lines[#lines + 1] = string.format(
-		"Read as: Hunter %s, Druid %s, Mage %s, Warlock %s, Rogue %s, Night Elf %s, Forsaken %s",
+		"Read as: Hunter %s, Druid %s, Mage %s, Warlock %s, Rogue %s, Night Elf %s, Forsaken %s, Troll %s",
 		YesNo(ns.isHunter),
 		YesNo(ns.isDruid),
 		YesNo(ns.isMage),
 		YesNo(ns.isWarlock),
 		YesNo(ns.isRogue),
 		YesNo(ns.isNightElf),
-		YesNo(ns.isForsaken)
+		YesNo(ns.isForsaken),
+		YesNo(ns.isTroll)
+	)
+
+	-- Every When to Use's checkboxes read the group context (ns.IsUseWhenActive).
+	lines[#lines + 1] = string.format(
+		"In group: %s // In raid: %s // Group context: %s",
+		YesNo(IsInGroup()),
+		YesNo(IsInRaid()),
+		ns.GetGroupContext()
 	)
 
 	-- Zone-locked and arena-only items read the cached map and the instance type.
@@ -934,6 +1004,16 @@ local function AppendMacroWriting(lines)
 	end
 end
 
+local function UseWhenText(profile, prefix)
+	local ticked = {}
+	for _, context in ipairs(ns.GROUP_CONTEXTS) do
+		if ns.IsGroupContextOn(profile[prefix .. "In"], context) then
+			ticked[#ticked + 1] = context
+		end
+	end
+	return (#ticked > 0 and table.concat(ticked, ",") or "none") .. "; " .. tostring(profile[prefix .. "Level"])
+end
+
 local function AppendChoices(lines)
 	local profile = ns.db and ns.db.profile
 	if not profile then
@@ -942,18 +1022,18 @@ local function AppendChoices(lines)
 	local global = ns.db.global
 	lines[#lines + 1] = "-- Choices that steer the picks --"
 	lines[#lines + 1] = string.format(
-		"Buff food: %s (%s) // in force now: %s",
+		"Buff food: %s (%s) // first now: %s",
 		OnOff(profile.useBuffFood),
-		tostring(profile.buffFoodMode),
-		YesNo(ns.allowBuffFood)
+		UseWhenText(profile, "buffFood"),
+		YesNo(ns.buffFoodFirst)
 	)
 
-	-- What holds buff food back while it is on (Scanner-Inventory.lua), as the last scan read it.
+	-- What ranks buff food last while it is on, or keeps it out (Scanner-Inventory.lua), as the last scan read it.
 	local targetingSelf = C_Secrets.CanCompareUnitTokens("target", "player")
 		and UnitExists("target")
 		and UnitIsUnit("target", "player")
 	lines[#lines + 1] = string.format(
-		"Buff food held back by: Well Fed %s, targeting yourself %s, arena %s // aura data restricted now: %s",
+		"Buff food last for: Well Fed %s // kept out by: targeting yourself %s, arena %s // aura data restricted now: %s",
 		YesNo(ns.wellFedState),
 		YesNo(targetingSelf),
 		YesNo(select(2, IsInInstance()) == "arena"),
@@ -962,7 +1042,7 @@ local function AppendChoices(lines)
 	lines[#lines + 1] = string.format(
 		"Conjured first: %s (%s) // in force now: %s",
 		OnOff(profile.useConjuredFirst),
-		tostring(profile.conjuredFirstMode),
+		UseWhenText(profile, "conjuredFirst"),
 		YesNo(ns.allowConjuredFirst)
 	)
 	lines[#lines + 1] = string.format(
@@ -973,18 +1053,29 @@ local function AppendChoices(lines)
 	lines[#lines + 1] = string.format(
 		"Scrolls: %s (%s) // types: %s // picked now: %s",
 		OnOff(profile.useScrolls),
-		tostring(profile.scrollsMode),
+		UseWhenText(profile, "scrolls"),
 		EnabledKeys(profile.scrollTypes),
 		(ns.scrollOverrideIDs and #ns.scrollOverrideIDs > 0) and table.concat(ns.scrollOverrideIDs, ", ") or "(none)"
 	)
-	-- Tracked means every gate passes: the switch, its mode, the level the food needs, and a live pet of any class.
+	-- Tracked means every gate passes: the switch, its When to Use, the level the food needs, and a live pet of any class.
 	lines[#lines + 1] = string.format(
 		"Pet buff food: %s (%s) // types: %s // tracked now: %s // picked now: %s",
 		OnOff(profile.usePetBuffFood),
-		tostring(profile.petBuffFoodMode),
+		UseWhenText(profile, "petBuffFood"),
 		EnabledKeys(profile.petBuffTypes),
 		YesNo(ns.ShouldTrackPetFood()),
 		tostring(ns.petBuffOverrideID)
+	)
+	local reagentFoods = 0
+	for _, row in pairs(ns.PET_FOOD_DATA or {}) do
+		if row[5] then
+			reagentFoods = reagentFoods + 1
+		end
+	end
+	lines[#lines + 1] = string.format(
+		"Feed Pet avoids crafting reagents: %s // reagent foods on this client: %d",
+		OnOff(profile.petFoodAvoidReagents),
+		reagentFoods
 	)
 	lines[#lines + 1] = string.format(
 		"Early re-application: %s (%s s)",
@@ -1015,8 +1106,7 @@ local function AppendChoices(lines)
 	)
 end
 
-local function CannibalizeCooldownText()
-	local spellID = ns.CANNIBALIZE_SPELL_ID
+local function RacialCooldownText(spellID)
 	if not spellID then
 		return "(no spell on this client)"
 	end
@@ -1089,15 +1179,27 @@ local function AppendClassAndRace(lines)
 		lines[#lines + 1] = string.format(
 			"Cannibalize now: target Humanoid or Undead %s // cooldown %s",
 			cannibalizable == nil and "restricted right now" or YesNo(cannibalizable),
-			CannibalizeCooldownText()
+			RacialCooldownText(ns.CANNIBALIZE_SPELL_ID)
 		)
 	else
 		lines[#lines + 1] = "Cannibalize now: Tools-Forsaken.lua not loaded (restart the client)"
 	end
+	-- Rapid Regeneration exists only on WoW Forever (Tools-Troll.lua).
+	if ns.RAPID_REGENERATION_SPELL_ID then
+		lines[#lines + 1] = string.format(
+			"Rapid Regeneration: eating in combat %s // bandaging out of combat %s // name: %s // cooldown %s",
+			OnOff(profile.enableRapidRegenerationEating),
+			OnOff(profile.enableRapidRegenerationBandage),
+			tostring(ns.rapidRegenerationSpellName),
+			RacialCooldownText(ns.RAPID_REGENERATION_SPELL_ID)
+		)
+	end
+	-- The toggle is ignored unless the Druid Macro Helper add-on itself is loaded.
 	lines[#lines + 1] = string.format(
-		"Druid Macro Helper: %s // return form: %s // /dmh command present: %s",
+		"Druid Macro Helper: %s // return form: %s // add-on loaded: %s // /dmh command present: %s",
 		OnOff(profile.enableDruidMacroHelper),
 		tostring(profile.druidReturnForm),
+		YesNo(C_AddOns.IsAddOnLoaded(ns.GetDruidMacroHelperFolder())),
 		YesNo(SlashCommandExists("/dmh"))
 	)
 	lines[#lines + 1] = string.format(
@@ -1322,6 +1424,25 @@ function ns:BuildRestockerContextReport()
 		YesNo(IsResting()),
 		YesNo(UnitOnTaxi("player"))
 	)
+
+	--[[
+	    What else holds a reminder back (Restocker-Reminders.lua): nothing
+	    reminds before the first loading screen arms it, a second one waits out
+	    a cooldown, and only rows out of stock or under the low share count.
+	]]
+	local armed, lastReminderAt = ns.GetRestockReminderState()
+	local out, low = {}, {}
+	if ns.restockerLoaded and list then
+		out, low = ns.BuildRestockReminderLists()
+	end
+	lines[#lines + 1] = string.format(
+		"Reminders armed: %s // last town reminder: %s // low below: %s%% of Keep // rows out now: %d, low now: %d",
+		YesNo(armed),
+		lastReminderAt and string.format("%d s ago", GetTime() - lastReminderAt) or "never this session",
+		tostring(settings.restockLowThreshold),
+		#out,
+		#low
+	)
 	lines[#lines + 1] = string.format(
 		"Merchant reminder: %s, %s // auto-open at merchant: %s",
 		OnOff(settings.merchantReminder),
@@ -1479,7 +1600,7 @@ function ns:BuildSelectionReport()
 		end
 	end
 
-	lines[#lines + 1] = string.format("allowBuffFood (live scan preference): %s", tostring(ns.allowBuffFood))
+	lines[#lines + 1] = string.format("buffFoodFirst (live scan preference): %s", tostring(ns.buffFoodFirst))
 	lines[#lines + 1] = string.format("allowConjuredFirst (live scan preference): %s", tostring(ns.allowConjuredFirst))
 	lines[#lines + 1] = string.format("allowRestockLast (live scan preference): %s", tostring(ns.allowRestockLast))
 	if not retained then
@@ -1689,7 +1810,7 @@ local function AddUiLabel(constant, lookup)
 	end)
 end
 
--- Spells cast or named by their own constant: the stealths, Cannibalize, the pet and Druid form spells.
+-- Spells cast or named by their own constant: the stealths, Cannibalize, Rapid Regeneration, the pet and Druid form spells.
 for _, constant in ipairs({
 	"CALL_PET_SPELL_ID",
 	"CANNIBALIZE_SPELL_ID",
@@ -1700,6 +1821,7 @@ for _, constant in ipairs({
 	"FEED_PET_SPELL_ID",
 	"MEND_PET_SPELL_ID",
 	"POISONS_SPELL_ID",
+	"RAPID_REGENERATION_SPELL_ID",
 	"REVIVE_PET_SPELL_ID",
 	"SHADOWMELD_SPELL_ID",
 	"STEALTH_SPELL_ID",
@@ -1735,10 +1857,13 @@ for _, constant in ipairs({ "ALCHEMY_SKILL_LINE_ID", "ENGINEERING_SKILL_LINE_ID"
 end
 
 -- The Class & Race panel's headers.
-AddLookup("NIGHT_ELF_RACE_ID", "race", ns.NIGHT_ELF_RACE_ID, function()
-	local info = C_CreatureInfo.GetRaceInfo(ns.NIGHT_ELF_RACE_ID)
-	return info and info.raceName
-end)
+for _, constant in ipairs({ "NIGHT_ELF_RACE_ID", "TROLL_RACE_ID" }) do
+	local raceID = ns[constant]
+	AddLookup(constant, "race", raceID, function()
+		local info = C_CreatureInfo.GetRaceInfo(raceID)
+		return info and info.raceName
+	end)
+end
 for _, classToken in ipairs({ "DRUID", "ROGUE" }) do
 	AddLookup("LOCALIZED_CLASS_NAMES_MALE." .. classToken, "class", classToken, function()
 		return LOCALIZED_CLASS_NAMES_MALE[classToken]
@@ -1746,11 +1871,14 @@ for _, classToken in ipairs({ "DRUID", "ROGUE" }) do
 end
 
 --[[
-    The runes the Mana Gem texts name, the pet foods the Pet Food Buffs toggles
-    name, and each poison group by its first item.
+    The runes the Mana Gem texts name, the pet foods the Avoid Crafting
+    Reagents hover text and the Pet Food Buffs toggles name, and each poison
+    group by its first item.
 ]]
 AddItemLookup("DEMONIC_RUNE_ITEM_ID", ns.DEMONIC_RUNE_ITEM_ID)
 AddItemLookup("DARK_RUNE_ITEM_ID", ns.DARK_RUNE_ITEM_ID)
+AddItemLookup("BIG_BEAR_MEAT_ITEM_ID", ns.BIG_BEAR_MEAT_ITEM_ID)
+AddItemLookup("OILY_BLACKMOUTH_ITEM_ID", ns.OILY_BLACKMOUTH_ITEM_ID)
 for _, itemID in ipairs(SortedKeys(ns.PET_BUFF_FOODS)) do
 	AddItemLookup(string.format("PET_BUFF_FOODS[%d]", itemID), itemID)
 end
@@ -1944,6 +2072,7 @@ ns.DIAGNOSTIC_SPELL_ID_CONSTANTS = {
 	"GOBLIN_ENGINEER_SPELL_ID",
 	"MEND_PET_SPELL_ID",
 	"POISONS_SPELL_ID",
+	"RAPID_REGENERATION_SPELL_ID",
 	"REVIVE_PET_SPELL_ID",
 	"SHADOWMELD_SPELL_ID",
 	"STEALTH_SPELL_ID",
@@ -1951,8 +2080,10 @@ ns.DIAGNOSTIC_SPELL_ID_CONSTANTS = {
 }
 
 ns.DIAGNOSTIC_ITEM_ID_CONSTANTS = {
+	"BIG_BEAR_MEAT_ITEM_ID",
 	"DARK_RUNE_ITEM_ID",
 	"DEMONIC_RUNE_ITEM_ID",
+	"OILY_BLACKMOUTH_ITEM_ID",
 }
 
 -- The skill line and race IDs no lookup kind reads: Game Names checks each one's name instead.
@@ -1961,6 +2092,7 @@ ns.DIAGNOSTIC_OTHER_ID_CONSTANTS = {
 	"ENGINEERING_SKILL_LINE_ID",
 	"FIRST_AID_SKILL_LINE_ID",
 	"NIGHT_ELF_RACE_ID",
+	"TROLL_RACE_ID",
 }
 
 local CollectConstants = Collector(function(names, add)

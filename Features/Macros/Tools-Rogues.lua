@@ -9,17 +9,17 @@ local MACRO_CONFIG = ns.MACRO_CONFIG
     Rogue-only, and like Feed Pet it owns its whole update cycle: the body
     doesn't fit the engine's standard tooltip+conjure+/use shape.
 
-    Click layout (the Poisons Macro rows of the mini-map tooltip's class notes):
+    Click layout (the Poisons Macro rows of the mini-map menu's class notes):
       Left-Click   → apply the Off Hand poison group's best rank to slot 17
       Right-Click  → apply the Main Hand poison group's best rank to slot 16
       Middle-Click → open the Poisons crafting window (if known)
 
     The body applies in two steps — /use the poison item, then /use the
-    inventory slot number — and then clicks StaticPopup1Button1 to confirm
-    the client's "replace your current enchant/poison" popup, so pressing the
-    macro overwrites whatever poison is already on the weapon. The click
-    accepts whichever confirmation box is on top, and stays all the same: it
-    is the only way a macro can confirm the replace. The trailing
+    inventory slot number — and then calls ConnoisseurReplace() (Macros/Runtime.lua)
+    to confirm the client's "replace your current enchant/poison" popup, so
+    pressing the macro overwrites whatever poison is already on the weapon.
+    ConnoisseurReplace answers only that popup, never another confirmation box that
+    happens to be open, such as Delete Item. The trailing
     UIErrorsFrame:Clear() swallows the noise from clicking with no off-hand
     weapon equipped or a poison already pending.
 
@@ -121,8 +121,8 @@ local function BestPoisonForHand(hand)
 end
 
 --[[
-    Resolved poison for one hand as (itemID, itemLink), for the minimap
-    tooltip. Resolved on demand rather than published the way ns.bestPetFoodID
+    Resolved poison for one hand as (itemID, itemLink), for the mini-map
+    menu and Diagnostics. Resolved on demand rather than published the way ns.bestPetFoodID
     is: the answer tracks bag contents, which change without a macro rebuild,
     and there is no rebuild at all while the Poisons macro is disabled.
 ]]
@@ -194,7 +194,7 @@ local function BuildPoisonsBody(knows, mainID, offID)
 		lines[#lines + 1] = "/use 17"
 	end
 
-	lines[#lines + 1] = "/click StaticPopup1Button1"
+	lines[#lines + 1] = "/run ConnoisseurReplace()"
 	lines[#lines + 1] = "/run UIErrorsFrame:Clear()"
 
 	return table.concat(lines, "\n")
@@ -252,17 +252,17 @@ ns.RegisterMacroType({
 	typeName = "Poisons",
 
 	customUpdate = function(forced)
-		if not ns.isRogue then
-			return
-		end
-		if ns.IsMacroEnabled("Poisons") then
-			UpdatePoisonsMacro(forced)
-		else
+		-- Unticked, the macro goes on any class: it sits in the General macros every character shares.
+		if not ns.IsMacroEnabled("Poisons") then
 			local config = MACRO_CONFIG["Poisons"]
 			if config then
 				ns.DeleteMacroByName(config.macro)
 				ns.ResetPoisonMacroState()
 			end
+			return
+		end
+		if ns.isRogue then
+			UpdatePoisonsMacro(forced)
 		end
 	end,
 })

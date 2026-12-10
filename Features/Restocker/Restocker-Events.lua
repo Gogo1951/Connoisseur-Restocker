@@ -89,7 +89,7 @@ end
 --[[
     Leaving a merchant or a bank is the last moment you can still do something
     about a short list, so both report what is left on the way out. Silent when
-    nothing is short -- a report with nothing in it is just noise.
+    nothing is low or out -- a report with nothing in it is just noise.
 
     The short delay is for bag counts. Purchases and bank moves settle on
     BAG_UPDATE, which can land after the window closes; reading the shortfall on
@@ -109,11 +109,11 @@ local function RemindOnClose(enabled, mode)
 		return
 	end
 	C_Timer.After(SETTLE_DELAY, function()
-		local groceries = ns.BuildGroceryList()
-		if #groceries == 0 then
+		local out, low = ns.BuildRestockReminderLists()
+		if #out == 0 and #low == 0 then
 			return
 		end
-		ns.PrintRestockShortfall(ns.RestockShortfallHeadline(#groceries), mode, groceries)
+		ns.PrintRestockShortfall(ns.RestockClosingHeadline(#out, #low), mode, out, low)
 	end)
 end
 
@@ -121,13 +121,17 @@ function ns.OnRestockerMerchantClose()
 	local merchantWasOpen = ns.merchantIsOpen
 	ns.merchantIsOpen = false
 	ns.merchantBuyingSkipped = false
+	ns.ResetMerchantRestockThrottle()
 	if merchantWasOpen then
 		ns.HideRestockWindowAfterVisit()
 	end
 
+	-- After the visit's own summary, which can still be waiting on its buys.
 	local settings = ns.restockSettings
 	if settings and merchantWasOpen then
-		RemindOnClose(settings.merchantReminder, settings.merchantReminderMode)
+		ns.AfterMerchantBuysLand(function()
+			RemindOnClose(settings.merchantReminder, settings.merchantReminderMode)
+		end)
 	end
 end
 
@@ -152,8 +156,14 @@ function ns.OnRestockerBankOpen()
 	local settings = ns.restockSettings
 	local list = settings.lists[settings.currentList]
 
-	-- An empty list has nothing to move, so the run would only announce a restock that never happened.
+	--[[
+	    An empty list has nothing to move, so the run would only announce a restock
+	    that never happened. A run already going on the list before stops here too.
+	]]
 	if bankRestockSkipped or list == nil or next(list) == nil then
+		if bankRestockStarted then
+			ns.StopBankRestock()
+		end
 		return
 	end
 
@@ -190,10 +200,12 @@ end
     The open window's yellow Keep marks and the orders counted under its list are
     read from the bags, so they follow the bags: a merchant or bank visit fills
     them with the window up, and the marks should clear as it does. A repaint of
-    those two things only (ns.RefreshRestockShortfall), and nothing at all while
-    the window is shut -- it redraws itself on the way back in.
+    those two things only (ns.RefreshRestockShortfall), and none while the
+    window is shut -- it redraws itself on the way back in. A merchant run
+    waiting on its buys is checked first, window or not (ns.SettleMerchantBuys).
 ]]
 function ns.OnRestockerBagUpdate()
+	ns.SettleMerchantBuys()
 	if ns.restockWindow and ns.restockWindow:IsShown() then
 		ns.RefreshRestockShortfall()
 	end
@@ -218,8 +230,8 @@ function ns.OnRestockerLevelUp(newLevel)
 end
 
 function ns.OnRestockerLogout()
-	-- Position and size together, the same call the drag and resize handlers use.
-	ns.SaveRestockWindowGeometry()
+	-- The size only: the spot is saved when the window is dragged, so one never dragged keeps none.
+	ns.SaveRestockWindowGeometry(true)
 
 	--[[
 	    Pack items into the compact one-line-per-item form for the SavedVariables

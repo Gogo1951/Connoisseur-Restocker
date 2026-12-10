@@ -32,13 +32,14 @@ ns.POISON_DATA = {
 	[10920] = { 40, 6 }, -- Wound Poison II
 	[10921] = { 48, 6 }, -- Wound Poison III
 	[10922] = { 56, 6 }, -- Wound Poison IV
+	-- Numbing (217346), Atrophic (217347), Sebacious (217345) and Occult Poison I and II (226374, 234444) are deliberately absent; they are Season of Discovery poisons the Forever client still knows.
 }
 
 --[[
 How We Got the Data
 
 Last Validated
-	2026-10-16, WoW Forever 1.60.1.70450
+	2026-12-10, wago.tools, WoW Forever 1.60.1.71346
 
 Notes
 	- ns.POISON_DATA holds every rogue poison the Poisons macro can apply, read by Features/Macros/Tools-Rogues.lua: Required Level is the level the tooltip requires, and Poison Group is ns.POISON_GROUPS' numbering (Data/Data.lua), which carries no game IDs and so lives there.
@@ -54,9 +55,10 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/ItemSparse?build=1.60.1.70450
-	https://wago.tools/db2/SkillLineAbility?build=1.60.1.70450
-	https://wago.tools/db2/SpellEffect?build=1.60.1.70450
+	https://wago.tools/db2/Item?build=1.60.1.71346
+	https://wago.tools/db2/ItemSparse?build=1.60.1.71346
+	https://wago.tools/db2/SkillLineAbility?build=1.60.1.71346
+	https://wago.tools/db2/SpellEffect?build=1.60.1.71346
 
 QuestieDB
 	None.

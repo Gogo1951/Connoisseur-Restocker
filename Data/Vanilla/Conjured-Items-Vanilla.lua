@@ -21,11 +21,12 @@ ns.CONJURED_ITEM_IDS_BY_SPELL = {
 How We Got the Data
 
 Last Validated
-	2026-10-23, Classic Era 1.15.9.70003
+	2026-12-10, wago.tools, Classic Era 1.15.9.71313
 
 Notes
 	- Conjure spell ID to the items it makes, read by GetSmartSpell (Features/Macros/Smart-Spell.lua) when it is called with checkUnique. Conjured stones are unique in bags, so a rank whose item the player already holds is skipped and the macro conjures the next rank down instead of failing on a duplicate.
 	- Each Create Healthstone rank makes one of three items, depending on the warlock's Improved Healthstone talent (0, 1 or 2 points), and a tier counts as held when any of them is present. Each Mana Gem spell makes exactly one item.
+	- On this client the Create Healthstone spells make their stones through a script effect, so SpellEffect names no item for them; each rank's three stones are matched by name and required level in ItemSparse. The Mana Gem spells name their item directly.
 	- Soulstones have no rows here on purpose: they share a 30-minute use cooldown that matches the buff duration, so only one stone can ever be deployed at a time, and conjuring a lower rank while holding the best one would just waste a soul shard. The Soulstone resolver runs with checkUnique off and always offers the best known conjure.
 
 SQL (CMaNGOS)
@@ -35,8 +36,9 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/SpellEffect?build=1.15.9.70003
-	https://wago.tools/db2/ItemSparse?build=1.15.9.70003
+	https://wago.tools/db2/SpellName?build=1.15.9.71313
+	https://wago.tools/db2/SpellEffect?build=1.15.9.71313
+	https://wago.tools/db2/ItemSparse?build=1.15.9.71313
 
 QuestieDB
 	None.

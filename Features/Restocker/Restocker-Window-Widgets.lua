@@ -1,14 +1,158 @@
-local _, ns = ...
+local ADDON_NAME, ns = ...
+
+--------------------------------------------------------------------------------
+-- Menus
+--------------------------------------------------------------------------------
+
+--[[
+    ns.RestockMenu:Open(anchor, entries, onClose, offButton): every menu the
+    window opens is a Menu-Kit menu, on the kit's own frames rather than the
+    game's shared dropdowns, which taint. A field's list hangs straight under
+    it, as Menu-Kit places a dropdown; with offButton, a button's menu opens
+    off its corner, as Menu-Kit places a button menu. A click on the open
+    anchor closes it, and a row's click closes the menu unless the entry sets
+    keepOpen.
+
+    Built on first use: Menu-Kit loads after the Restocker's files.
+]]
+local fieldMenu, buttonMenu
+
+local function CreateButtonMenu(name)
+	local shown = { entries = nil, onClose = nil }
+	local kitMenu = ns.MenuKit.CreateMenu({
+		name = name,
+		publish = false,
+		build = function()
+			return shown.entries or {}
+		end,
+	})
+	local frame = kitMenu.frame
+	frame:SetFrameStrata("FULLSCREEN_DIALOG") -- In front of the window it drops from
+	frame:HookScript("OnHide", function()
+		local onClose = shown.onClose
+		shown.entries, shown.onClose = nil, nil
+		if onClose then
+			onClose()
+		end
+	end)
+
+	local menu = {}
+
+	function menu:Close()
+		kitMenu:Hide()
+	end
+
+	function menu:IsOpenFor(anchor)
+		return kitMenu:IsShown() and kitMenu.state.anchor == anchor
+	end
+
+	function menu:Open(anchor, entries, onClose)
+		if menu:IsOpenFor(anchor) then
+			kitMenu:Hide()
+			return
+		end
+		kitMenu:Hide()
+		local list = {}
+		for index, entry in ipairs(entries) do
+			if entry.onClick and not entry.keepOpen and not entry.closes then
+				local copy = {}
+				for key, value in pairs(entry) do
+					copy[key] = value
+				end
+				copy.closes = true
+				entry = copy
+			end
+			list[index] = entry
+		end
+		shown.entries, shown.onClose = list, onClose
+		kitMenu:Show(anchor, "click")
+	end
+
+	return menu
+end
+
+--[[
+    An item row (Add Item from Bags) shows the game's own tooltip for the item
+    while hovered. The kit draws none on its rows, so the field menu's panel
+    hands each row it enters to this, and each row hides the tooltip it owns
+    once the cursor leaves it or the menu closes.
+]]
+local function HideRowTooltip(row)
+	if GameTooltip:IsOwned(row) then
+		GameTooltip:Hide()
+	end
+end
+
+local function ShowItemTooltip(row, entry)
+	if not (entry and entry.kind == "item") then
+		return
+	end
+	if not row.restockTooltipHooked then
+		row.restockTooltipHooked = true
+		row:HookScript("OnLeave", HideRowTooltip)
+		row:HookScript("OnHide", HideRowTooltip)
+	end
+	GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+	if entry.link then
+		GameTooltip:SetHyperlink(entry.link)
+	else
+		GameTooltip:SetItemByID(entry.itemID)
+	end
+	GameTooltip:Show()
+end
+
+local function Menus()
+	if not fieldMenu then
+		local fieldName = ADDON_NAME .. "RestockMenu"
+		fieldMenu = ns.MenuKit.CreateDropdownMenu(fieldName)
+		buttonMenu = CreateButtonMenu(ADDON_NAME .. "RestockButtonMenu")
+		local panel = _G[fieldName]
+		if panel then
+			panel.onEnterRow = ShowItemTooltip
+		end
+	end
+	return fieldMenu, buttonMenu
+end
+
+ns.RestockMenu = {}
+
+function ns.RestockMenu:IsOpenFor(anchor)
+	return fieldMenu ~= nil and (fieldMenu:IsOpenFor(anchor) or buttonMenu:IsOpenFor(anchor))
+end
+
+function ns.RestockMenu:Close()
+	if fieldMenu then
+		fieldMenu:Close()
+		buttonMenu:Close()
+	end
+end
+
+function ns.RestockMenu:Open(anchor, entries, onClose, offButton)
+	if self:IsOpenFor(anchor) then
+		self:Close()
+		return
+	end
+	self:Close()
+	local field, button = Menus()
+	-- The control's own tooltip would sit over the menu it opened.
+	GameTooltip:Hide()
+	if offButton then
+		button:Open(anchor, entries, onClose)
+	else
+		field:Open(anchor, entries, onClose)
+	end
+end
+
+-- One of a set: the kit's choice row, the pick light yellow with the check, the rest white.
+function ns.RestockChoiceRow(left, right, selected, onClick)
+	return { kind = "choice", left = left, right = right, selected = selected, onClick = onClick }
+end
 
 --------------------------------------------------------------------------------
 -- Menus and Drops
 --------------------------------------------------------------------------------
 
---[[
-    Every menu in the window is an AceGUI pullout we opened by hand, and none of
-    them closes on a click elsewhere, so each closes the others as it opens and
-    the window closes them all as it hides.
-]]
+-- Every Restock List menu: each closes the others as it opens, and the window's hide closes all.
 function ns.CloseRestockMenus()
 	ns.CloseReputationMenu()
 	ns.CloseRestockColumnMenu()

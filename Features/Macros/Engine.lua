@@ -34,9 +34,10 @@ local AceConfigRegistry = LibStub("AceConfigRegistry-3.0")
       ranked            -- true: collect all candidates and rank into the
                            winner's topIDs (the multi-use types); otherwise
                            a single running winner is kept
-      allowBuffFood     -- true: compare with the scanner's live
-                           ns.allowBuffFood preference (Food, Water); absent:
-                           the ladder's buff-food step stays gated off
+      allowBuffFood     -- true: buff food ranks first while the scanner's live
+                           ns.buffFoodFirst holds, last otherwise (Food,
+                           Water); absent: the ladder's buff-food steps stay
+                           gated off
       allowConjuredFirst -- true: compare with the scanner's live
                            ns.allowConjuredFirst preference (Food, Water);
                            absent: the ladder's conjured-first step stays
@@ -78,6 +79,8 @@ local AceConfigRegistry = LibStub("AceConfigRegistry-3.0")
                            scrolls, pet food or conjure clicks. Its stealth
                            and Cannibalize come along, from that type's
                            stealthSpell and corpseSpell
+      stillOnly         -- spent for nothing on the move: while moving, another body's
+                           out-of-combat line for it runs ConnoisseurMoving instead
       stealthSpell()    -- (spellName, stateFlag) the definition's macro casts
                            while eating or drinking, or nil while off: Food's
                            Stealth Eating, Water's Stealth Drinking. Read by
@@ -88,6 +91,15 @@ local AceConfigRegistry = LibStub("AceConfigRegistry-3.0")
                            Cannibalize. entry is the scanned pick; the
                            engine asks only when the body uses that pick, and
                            a potion macro asks its outOfCombatTypeName's
+      leadSpell(entry)  -- a spell a press out of combat casts in place of the
+                           action, which then stops, or nil: Bandage's Troll
+                           Rapid Regeneration while off cooldown. Asked under
+                           corpseSpell's rule, only when the body uses the
+                           scanned pick
+      combatSpell(entry) -- a spell a press in combat casts in place of the
+                           action, which then stops, or nil: Food's Troll
+                           Rapid Regeneration, since nobody eats in combat.
+                           Asked under corpseSpell's rule
       buildModeOverride(context) -- full-body takeover; returns body, stateKey
                            or nil (Food's scroll-only mode). Mode state keys
                            MUST use their own prefix (e.g. "SCROLLS:") so they
@@ -106,7 +118,7 @@ local AceConfigRegistry = LibStub("AceConfigRegistry-3.0")
                            routes to the Rogue builder)
 
     The macro-callback globals (ConnoisseurFire, ConnoisseurTip,
-    ConnoisseurTipIf, ConnoisseurNoItem) and the state they share live in
+    ConnoisseurTipIf, ConnoisseurNoItem, ConnoisseurReplace, ConnoisseurMoving) and the state they share live in
     Features/Macros/Runtime.lua, which loads immediately after this file.
     Body-Builder.lua writes the `/run Connoisseur...` lines into macro bodies
     at update time, long after load, so the later load order is safe --
@@ -118,6 +130,11 @@ local AceConfigRegistry = LibStub("AceConfigRegistry-3.0")
 --------------------------------------------------------------------------------
 
 local currentMacroState = {}
+
+-- The last scan's picks and context, so a start or stop of movement rewrites the eating bodies without a new scan.
+local lastBest, lastContext
+
+ns.isPlayerMoving = false
 
 --------------------------------------------------------------------------------
 -- Definition Registry
@@ -250,6 +267,219 @@ local function EnsureMacroUIHook()
 	end)
 end
 
+local function UsesStillOnlyPick(definition)
+	if definition.stillOnly then
+		return true
+	end
+	local source = definition.outOfCombatTypeName and definitionsByType[definition.outOfCombatTypeName]
+	return source and source.stillOnly or false
+end
+
+local function WriteStandardMacro(definition, best, context, forced)
+	local typeName = definition.typeName
+	local config = MACRO_CONFIG[typeName]
+	local bestEntry = best[typeName]
+	local itemID = bestEntry and bestEntry.id
+
+	-- Definition hook: swap the scanned item (Food's pet-buff override).
+	if definition.modifyItem then
+		itemID = definition.modifyItem(itemID)
+	end
+
+	--[[
+	    Definition hook: the Cannibalize line, for a body that uses the
+	    scanned pick (or has none). A swapped item, Food's pet-buff
+	    override, feeds the pet, so it gets no line.
+	]]
+	local corpseCast
+	if definition.corpseSpell and itemID == (bestEntry and bestEntry.id) then
+		corpseCast = definition.corpseSpell(bestEntry)
+	end
+
+	-- Definition hook: a spell a press out of combat casts instead (Bandage's Rapid Regeneration), same rule.
+	local leadCast
+	if definition.leadSpell and itemID == (bestEntry and bestEntry.id) then
+		leadCast = definition.leadSpell(bestEntry)
+	end
+
+	-- Definition hook: a spell a press in combat casts instead (Food's Rapid Regeneration), same rule.
+	local combatCast
+	if definition.combatSpell and itemID == (bestEntry and bestEntry.id) then
+		combatCast = definition.combatSpell(bestEntry)
+	end
+
+	--[[
+	    Ranked /use list for multi-use types; topIDs[1] is itemID
+	    itself, so the list only adds fallback lines below it.
+	]]
+	local useIDs
+	if itemID and ns.MULTI_USE_MACRO_TYPES[typeName] and bestEntry.topIDs and #bestEntry.topIDs > 0 then
+		useIDs = bestEntry.topIDs
+	end
+
+	--[[
+	    Definition hook: ranked ids appended below the main block
+	    (Health Potion's healthstone stacking). With no main item they
+	    become the whole body instead -- a Health Potion macro with no
+	    potion, which is every TBC arena, still uses the stones -- and
+	    the DruidMacroHelper guards follow what the body now uses.
+	]]
+	local stackIDs
+	local overrideTypeName = typeName
+	if definition.getStackIDs then
+		local stacked = definition.getStackIDs(best)
+		if itemID then
+			stackIDs = stacked
+		elseif stacked and #stacked > 0 then
+			itemID, useIDs = stacked[1], stacked
+			overrideTypeName = definition.stackTypeName or typeName
+		end
+	end
+
+	--[[
+	    Definition field: the food or water a potion macro uses out
+	    of combat. It is the scanner's pick for that type as it
+	    stands, buff food included, whether or not that type's own
+	    macro is enabled; none in bags leaves the body as it was.
+	]]
+	local outOfCombatID, outOfCombatStealth, outOfCombatCorpse, outOfCombatMoving
+	if definition.outOfCombatTypeName and ns.db.profile.potionsUseFoodAndWater then
+		local outOfCombatEntry = best[definition.outOfCombatTypeName]
+		outOfCombatID = outOfCombatEntry and outOfCombatEntry.id
+
+		--[[
+		    Its own macro's stealth and Cannibalize, so eating from the
+		    potion macro hides you, or cannibalizes, the same way.
+		]]
+		local source = definitionsByType[definition.outOfCombatTypeName]
+		-- No stealth either: with nothing eaten, it would only hide the player.
+		outOfCombatMoving = outOfCombatID and source and source.stillOnly and ns.isPlayerMoving or nil
+		if outOfCombatID and source and source.stealthSpell and not outOfCombatMoving then
+			outOfCombatStealth = source.stealthSpell()
+		end
+		if outOfCombatID and source and source.corpseSpell then
+			outOfCombatCorpse = source.corpseSpell(outOfCombatEntry)
+		end
+	end
+
+	--[[
+	    Class-specific macro overrides. The Druid builder owns the
+	    DMH-wrap path (HP/MP/HS). Returns nil here means "no override
+	    for this type/item" — fall through to the standard body.
+	]]
+	local classBody, classStateID
+	if itemID then
+		classBody, classStateID = ns.BuildDruidMacroOverride(
+			overrideTypeName,
+			itemID,
+			useIDs,
+			stackIDs,
+			outOfCombatID,
+			outOfCombatStealth,
+			outOfCombatMoving
+		)
+	end
+
+	--[[
+	    Definition hook: full-body mode override (Food's scroll-only
+	    mode). Built after the class override but written ahead of it,
+	    so a mode body always wins.
+	]]
+	local modeBody, modeStateID
+	if definition.buildModeOverride then
+		modeBody, modeStateID = definition.buildModeOverride(context)
+	end
+
+	if modeBody then
+		--[[
+		    Mode override: the definition produced a fully formed body
+		    and a state key it owns. Mode state keys use their own
+		    prefix ("SCROLLS:") so they can never collide with the
+		    standard ITEMID-prefixed key, which guarantees a rewrite
+		    happens at every transition into and out of the mode
+		    (target-change, scroll-applied, bag scan removing the last
+		    scroll item, etc).
+		]]
+		if currentMacroState[typeName] ~= modeStateID or forced then
+			WriteMacro(config.macro, modeBody, modeStateID, typeName)
+		end
+	elseif classBody then
+		--[[
+		    Class-override mode. The class builder produced a fully
+		    formed macro body and a state key it owns; we just write
+		    it. State keys from class builders MUST be prefixed
+		    distinctly (e.g. "DMH:") so they cannot collide with the
+		    standard or mode-override keys — a transition into or out
+		    of override mode always triggers a rewrite.
+		]]
+		if currentMacroState[typeName] ~= classStateID or forced then
+			WriteMacro(config.macro, classBody, classStateID, typeName)
+		end
+	else
+		--[[
+		    Class-specific conjure spells (or "spell not yet learned"
+		    print tips). The definition's resolver may return nil for
+		    macro types this player's class doesn't engage with.
+		]]
+		local conjureInfo = definition.conjure and definition.conjure() or nil
+
+		-- Definition hook: appended block + its state flag, given the item the body uses.
+		local appendText, appendFlag
+		if definition.appendBlock then
+			appendText, appendFlag = definition.appendBlock(itemID)
+		end
+
+		local stateID = ns.BuildStateKey(
+			definition,
+			itemID,
+			useIDs,
+			stackIDs,
+			conjureInfo,
+			appendFlag,
+			outOfCombatID,
+			outOfCombatStealth,
+			corpseCast,
+			outOfCombatCorpse,
+			leadCast,
+			combatCast,
+			outOfCombatMoving
+		)
+
+		if currentMacroState[typeName] ~= stateID or forced then
+			local body = ns.BuildStandardBody(
+				definition,
+				itemID,
+				useIDs,
+				stackIDs,
+				conjureInfo,
+				appendText,
+				outOfCombatID,
+				outOfCombatStealth,
+				corpseCast,
+				outOfCombatCorpse,
+				leadCast,
+				combatCast,
+				outOfCombatMoving
+			)
+			WriteMacro(config.macro, body, stateID, typeName)
+		end
+	end
+end
+
+-- stillOnlyPass skips every body a start or stop of movement leaves as it was.
+local function WriteStandardMacros(best, context, forced, stillOnlyPass)
+	for _, definition in ipairs(macroDefinitions) do
+		local typeName = definition.typeName
+		if not ns.IsMacroEnabled(typeName) then
+			if not stillOnlyPass then
+				DeleteMacroIfExists(MACRO_CONFIG[typeName].macro, typeName)
+			end
+		elseif not stillOnlyPass or UsesStillOnlyPick(definition) then
+			WriteStandardMacro(definition, best, context, forced)
+		end
+	end
+end
+
 function ns.UpdateMacros(forced)
 	--[[
 	    Arm the Macro UI hook as early as possible. It self-guards on both
@@ -306,6 +536,7 @@ function ns.UpdateMacros(forced)
 		if ns.isHunter then
 			ns.ScanPetFood()
 		end
+		lastBest, lastContext = nil, nil
 		ns.UpdateMinimapIcon()
 		return
 	end
@@ -322,180 +553,8 @@ function ns.UpdateMacros(forced)
 		activeScrollIDs = (not friendlyPlayerTarget) and ns.scrollOverrideIDs or nil,
 	}
 
-	for _, definition in ipairs(macroDefinitions) do
-		local typeName = definition.typeName
-		local config = MACRO_CONFIG[typeName]
-
-		if not ns.IsMacroEnabled(typeName) then
-			DeleteMacroIfExists(config.macro, typeName)
-		else
-			local bestEntry = best[typeName]
-			local itemID = bestEntry and bestEntry.id
-
-			-- Definition hook: swap the scanned item (Food's pet-buff override).
-			if definition.modifyItem then
-				itemID = definition.modifyItem(itemID)
-			end
-
-			--[[
-			    Definition hook: the Cannibalize line, for a body that uses the
-			    scanned pick (or has none). A swapped item, Food's pet-buff
-			    override, feeds the pet, so it gets no line.
-			]]
-			local corpseCast
-			if definition.corpseSpell and itemID == (bestEntry and bestEntry.id) then
-				corpseCast = definition.corpseSpell(bestEntry)
-			end
-
-			--[[
-			    Ranked /use list for multi-use types; topIDs[1] is itemID
-			    itself, so the list only adds fallback lines below it.
-			]]
-			local useIDs
-			if itemID and ns.MULTI_USE_MACRO_TYPES[typeName] and bestEntry.topIDs and #bestEntry.topIDs > 0 then
-				useIDs = bestEntry.topIDs
-			end
-
-			--[[
-			    Definition hook: ranked ids appended below the main block
-			    (Health Potion's healthstone stacking). With no main item they
-			    become the whole body instead -- a Health Potion macro with no
-			    potion, which is every TBC arena, still uses the stones -- and
-			    the DruidMacroHelper guards follow what the body now uses.
-			]]
-			local stackIDs
-			local overrideTypeName = typeName
-			if definition.getStackIDs then
-				local stacked = definition.getStackIDs(best)
-				if itemID then
-					stackIDs = stacked
-				elseif stacked and #stacked > 0 then
-					itemID, useIDs = stacked[1], stacked
-					overrideTypeName = definition.stackTypeName or typeName
-				end
-			end
-
-			--[[
-			    Definition field: the food or water a potion macro uses out
-			    of combat. It is the scanner's pick for that type as it
-			    stands, buff food included, whether or not that type's own
-			    macro is enabled; none in bags leaves the body as it was.
-			]]
-			local outOfCombatID, outOfCombatStealth, outOfCombatCorpse
-			if definition.outOfCombatTypeName and ns.db.profile.potionsUseFoodAndWater then
-				local outOfCombatEntry = best[definition.outOfCombatTypeName]
-				outOfCombatID = outOfCombatEntry and outOfCombatEntry.id
-
-				--[[
-				    Its own macro's stealth and Cannibalize, so eating from the
-				    potion macro hides you, or cannibalizes, the same way.
-				]]
-				local source = definitionsByType[definition.outOfCombatTypeName]
-				if outOfCombatID and source and source.stealthSpell then
-					outOfCombatStealth = source.stealthSpell()
-				end
-				if outOfCombatID and source and source.corpseSpell then
-					outOfCombatCorpse = source.corpseSpell(outOfCombatEntry)
-				end
-			end
-
-			--[[
-			    Class-specific macro overrides. The Druid builder owns the
-			    DMH-wrap path (HP/MP/HS). Returns nil here means "no override
-			    for this type/item" — fall through to the standard body.
-			]]
-			local classBody, classStateID
-			if itemID then
-				classBody, classStateID = ns.BuildDruidMacroOverride(
-					overrideTypeName,
-					itemID,
-					useIDs,
-					stackIDs,
-					outOfCombatID,
-					outOfCombatStealth
-				)
-			end
-
-			--[[
-			    Definition hook: full-body mode override (Food's scroll-only
-			    mode). Built after the class override but written ahead of it,
-			    so a mode body always wins.
-			]]
-			local modeBody, modeStateID
-			if definition.buildModeOverride then
-				modeBody, modeStateID = definition.buildModeOverride(context)
-			end
-
-			if modeBody then
-				--[[
-				    Mode override: the definition produced a fully formed body
-				    and a state key it owns. Mode state keys use their own
-				    prefix ("SCROLLS:") so they can never collide with the
-				    standard ITEMID-prefixed key, which guarantees a rewrite
-				    happens at every transition into and out of the mode
-				    (target-change, scroll-applied, bag scan removing the last
-				    scroll item, etc).
-				]]
-				if currentMacroState[typeName] ~= modeStateID or forced then
-					WriteMacro(config.macro, modeBody, modeStateID, typeName)
-				end
-			elseif classBody then
-				--[[
-				    Class-override mode. The class builder produced a fully
-				    formed macro body and a state key it owns; we just write
-				    it. State keys from class builders MUST be prefixed
-				    distinctly (e.g. "DMH:") so they cannot collide with the
-				    standard or mode-override keys — a transition into or out
-				    of override mode always triggers a rewrite.
-				]]
-				if currentMacroState[typeName] ~= classStateID or forced then
-					WriteMacro(config.macro, classBody, classStateID, typeName)
-				end
-			else
-				--[[
-				    Class-specific conjure spells (or "spell not yet learned"
-				    print tips). The definition's resolver may return nil for
-				    macro types this player's class doesn't engage with.
-				]]
-				local conjureInfo = definition.conjure and definition.conjure() or nil
-
-				-- Definition hook: appended block + its state flag, given the item the body uses.
-				local appendText, appendFlag
-				if definition.appendBlock then
-					appendText, appendFlag = definition.appendBlock(itemID)
-				end
-
-				local stateID = ns.BuildStateKey(
-					definition,
-					itemID,
-					useIDs,
-					stackIDs,
-					conjureInfo,
-					appendFlag,
-					outOfCombatID,
-					outOfCombatStealth,
-					corpseCast,
-					outOfCombatCorpse
-				)
-
-				if currentMacroState[typeName] ~= stateID or forced then
-					local body = ns.BuildStandardBody(
-						definition,
-						itemID,
-						useIDs,
-						stackIDs,
-						conjureInfo,
-						appendText,
-						outOfCombatID,
-						outOfCombatStealth,
-						corpseCast,
-						outOfCombatCorpse
-					)
-					WriteMacro(config.macro, body, stateID, typeName)
-				end
-			end
-		end
-	end
+	lastBest, lastContext = best, context
+	WriteStandardMacros(best, context, forced)
 
 	--[[
 	    Definitions that own their whole update cycle (Feed Pet and Poisons,
@@ -507,6 +566,28 @@ function ns.UpdateMacros(forced)
 	end
 
 	ns.UpdateMinimapIcon()
+end
+
+--[[
+    Macros can't test movement, so a start or stop rewrites the eating bodies
+    at once from the last scan: the throttled pass would leave half a second
+    where a press still spends the food or water. In combat it waits for the
+    next pass.
+]]
+function ns.OnPlayerMovingChanged(isMoving)
+	ns.isPlayerMoving = isMoving
+	if not lastBest then
+		return
+	end
+	if InCombatLockdown() then
+		ns.RequestUpdate()
+		return
+	end
+	if MacroFrame and MacroFrame:IsShown() then
+		ns.MarkUpdatePending()
+		return
+	end
+	WriteStandardMacros(lastBest, lastContext, false, true)
 end
 
 function ns.ResetMacroState()
@@ -522,12 +603,11 @@ end
 --------------------------------------------------------------------------------
 
 --[[
-    The one setter for the profile switches that reshape macro bodies. No value
-    flips the current state (mini-map click path); a boolean sets it directly
-    (options-panel path) and matches what AceConfig hands back to the set
-    callback. The buff-food and scroll switches also change which auras are
-    tracked. The Macros and Class & Race panels repaint either way, since a
-    mini-map click has nothing else to ask for one while a panel is open.
+    The one setter for the profile switches that reshape macro bodies. Every
+    caller passes the new value, as AceConfig hands it to a set callback; no
+    value flips the current state. The buff-food and scroll switches also
+    change which auras are tracked. The Macros and Class & Race panels repaint
+    here; the mini-map menu repaints every panel through ns.RefreshSettings.
 ]]
 local AURA_TRACKED_SETTINGS = {
 	useBuffFood = true,
@@ -550,14 +630,60 @@ function ns.ToggleMacroSetting(key, value)
 	AceConfigRegistry:NotifyChange(ns.OPTIONS_REGISTRY.ClassRace)
 end
 
+-- Keyed by spell, the pending rebuild timer's moment, so a second read of the same cooldown never stacks another.
+local rebuildAt = {}
+
+local function RebuildWhenReady(spellID, readyAt)
+	if rebuildAt[spellID] == readyAt then
+		return
+	end
+	rebuildAt[spellID] = readyAt
+	C_Timer.After(math.max(readyAt - GetTime(), 0) + 0.1, function()
+		if rebuildAt[spellID] == readyAt then
+			rebuildAt[spellID] = nil
+			ns.RequestUpdate()
+		end
+	end)
+end
+
+--[[
+    True when a racial a macro casts in place of eating, drinking or
+    bandaging (Cannibalize, Rapid Regeneration) is off cooldown. While it is
+    on one, a rebuild is timed for the moment it comes off, which is when the
+    body should gain the cast again. A hidden reading, asked of C_Secrets
+    before the read, counts as on cooldown: the usual body is always safe.
+]]
+function ns.RacialSpellReady(spellID)
+	if C_Secrets.ShouldSpellCooldownBeSecret(spellID) then
+		return false
+	end
+	local cooldown = C_Spell.GetSpellCooldown(spellID)
+	if not cooldown then
+		return true
+	end
+	local startTime, duration = cooldown.startTime, cooldown.duration
+	-- A global-cooldown reading counts as on cooldown, which only times the line for when the GCD ends: ready within one GCD is close enough.
+	if not duration or duration <= 0 then
+		return true
+	end
+	local readyAt = startTime + duration
+	if readyAt <= GetTime() then
+		return true
+	end
+	RebuildWhenReady(spellID, readyAt)
+	return false
+end
+
 --[[
     Whether the player's own cast changes what the macros hold: a conjure spell
-    in ns.spellCache, or Cannibalize, whose cooldown takes its line out of the
-    Food and Water macros.
+    in ns.spellCache, Cannibalize, whose cooldown takes its line out of the
+    Food and Water macros, or Rapid Regeneration, whose cooldown hands the
+    Bandage macro back to bandaging.
 ]]
 function ns.SpellCastChangesMacros(spellID)
 	return (ns.spellCache ~= nil and ns.spellCache[spellID] ~= nil)
 		or (ns.isForsaken and spellID == ns.CANNIBALIZE_SPELL_ID)
+		or (ns.isTroll and spellID == ns.RAPID_REGENERATION_SPELL_ID)
 		or false
 end
 

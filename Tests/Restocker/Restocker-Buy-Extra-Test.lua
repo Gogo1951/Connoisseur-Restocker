@@ -7,7 +7,8 @@
     It models the SAME two steps the live add-on uses:
       * Restocker-Merchant.lua BuildPurchaseOrder    -- whether an order exists, and for how much
       * Restocker-Merchant.lua PurchaseMerchantItem  -- how many units a vendor slot actually delivers
-    plus the once-per-order fill count ns.RestockFromMerchant makes after the last slot.
+    plus the once-per-order fill count the merchant summary makes once the buys land
+    (Restocker-Merchant-Report.lua), here with every unit sent arriving.
 
     Buy Extra empties a LIMITED vendor slot instead of buying the shortfall. Classic sells
     its scarce consumables (Major Mana Potion and friends) a few at a time from a slot that
@@ -134,7 +135,7 @@ local function purchaseMerchantItem(buyItem, merchantAvailable, stackCount, budg
 	return unitsOrdered, calls
 end
 
--- The fill test ns.RestockFromMerchant runs once per order, after the last slot.
+-- The fill test the merchant summary runs once per order, with every unit sent arrived.
 local function orderFilled(order)
 	return order.bought > 0 and order.bought >= order.amount
 end

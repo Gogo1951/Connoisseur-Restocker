@@ -20,9 +20,9 @@
     Global list is ignored on every character, whatever profile it is on. Two
     characters the player put on one profile share that profile's list.
 
-    The mini-map clicks act on the character playing alone. Right-Click only
-    ever adds; Middle-Click clears that one list and leaves Global and every
-    other character's list as they were.
+    The mini-map menu's rows act on the character playing alone. Ignore only
+    ever adds; Clear Ignore List clears that one list and leaves Global and
+    every other character's list as they were.
 
     The panel's Global button moves an item rather than copying it: onto
     Global, off every character's list. Taking an item off Global puts it back
@@ -224,6 +224,8 @@ local function login(name, saved, who)
 	end
 
 	for _, path in ipairs({
+		-- The scroll types' classes, which the defaults read.
+		"Data/Vanilla/Scrolls-Vanilla.lua",
 		"Data/Default-Settings.lua",
 		"Features/Ignore-List.lua",
 		"Options/Options-Ignore-List.lua",
@@ -304,24 +306,33 @@ check("and is not ignored back on the Warrior's own", ns.IsIgnored(JERKY), false
 check("whose list is as it was", items(ns.GetIgnoreList()), "1179")
 check("Raid's list is saved on Raid", items(saved.profiles.Raid.ignoreList), "117")
 
-print("4. Right-Click only ever adds; Middle-Click clears this character's list alone")
+print("4. Ignore only ever adds; Clear Ignore List clears this character's list alone")
 calls.refresh, calls.notify = 0, {}
 ns.IgnoreItem(MILK)
-check("a second Right-Click takes nothing back", items(ns.GetIgnoreList()), "1179")
+check("a second Ignore takes nothing back", items(ns.GetIgnoreList()), "1179")
 check("and rebuilds nothing", calls.refresh, 0)
 ns.IgnoreItem(JERKY)
-check("a Right-Click adds", items(ns.GetIgnoreList()), "117, 1179")
+check("an Ignore adds", items(ns.GetIgnoreList()), "117, 1179")
 check("rebuilds the macros", calls.refresh, 1)
 check("and repaints the panel", table.concat(calls.notify, ", "), PANEL)
 ns.ClearIgnoreList()
-check("Middle-Click: the Warrior's list is empty", items(ns.GetIgnoreList()), "")
+check("Clear Ignore List: the Warrior's list is empty", items(ns.GetIgnoreList()), "")
 check("nothing of the Warrior's is ignored", ns.IsIgnored(MILK) or ns.IsIgnored(JERKY), false)
 check("Global is left alone", items(ns.GetGlobalIgnoreList()), "414")
 check("the Druid's list is left alone", items(ns.GetIgnoreListForScope(DRUID)), "4601")
 check("the macros rebuilt again", calls.refresh, 2)
 check("the panel repainted again", table.concat(calls.notify, ", "), PANEL .. ", " .. PANEL)
 ns.ClearIgnoreList()
-check("a Middle-Click with nothing to clear is harmless", items(ns.GetIgnoreList()), "")
+check("a Clear with nothing to clear is harmless", items(ns.GetIgnoreList()), "")
+ns.IgnoreItem(JERKY)
+calls.refresh, calls.notify = 0, {}
+check("a click on an item takes it off", ns.UnignoreItem(JERKY) and items(ns.GetIgnoreList()), "")
+check(
+	"rebuilds the macros and repaints the panel",
+	calls.refresh .. " " .. table.concat(calls.notify, ", "),
+	"1 " .. PANEL
+)
+check("an item not on the list is left alone", ns.UnignoreItem(JERKY), false)
 
 print("5. The Global button moves an item: onto Global, off every character's list")
 ns.SetIgnoredInScope(WARRIOR, BREAD, true)
@@ -380,7 +391,7 @@ check("a tree", panel.childGroups, "tree")
 check(
 	"the description",
 	panel.args.descIntro.name,
-	"Ignored items are never picked by any macro. Food, water, potions, anything. The Global list covers every character; a character's list covers only that one. Right-Click the mini-map button to ignore your current best food."
+	"Ignored items are never picked by any macro. Food, water, potions, anything. The Global list covers every character; a character's list covers only that one."
 )
 check(
 	"the tree, a blank row under Global, a profile with nothing ignored left out, recorded classes colored",

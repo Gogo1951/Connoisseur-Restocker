@@ -73,6 +73,123 @@ local function SaveProfileChoiceWhenUnnamed()
 	profileKeys[ns.db.keys.char] = nil
 end
 
+--[[
+    Characters from another game version, dropped without a word. AceDB keys
+    a character "Name - Realm" on realm clients and "First Last" on the
+    realm-free ones (WoW Forever), so a saved key shaped the other way from
+    the one being played came from a copied WTF folder: its char section,
+    its profile choice and, unless someone still uses it, its own profile go.
+]]
+local REALM_KEY_SEPARATOR = " - "
+
+--[[
+    MIGRATION (no remove-after date: kept in the final release)
+    One "Name - Realm" shape is Forever's own: an older AceDB's name for a
+    Forever character, its first name and the rule set ("Gogodruid - PvE").
+    Forever's Older Names in Features/Default-Profile-Migration.lua reads it
+    after this prune, and every character on the account takes its copy at
+    its own login, so every rule set's keys stay, not just this one's. These
+    are the vendored AceDB's own rule-set names.
+]]
+local FOREVER_RULE_SETS = { Hardcore = true, ["RP-PvP"] = true, RP = true, PvP = true, PvE = true }
+
+---@param characterKey string
+---@return boolean
+local function IsOlderForeverKey(characterKey)
+	local firstName, ruleSet = characterKey:match("^(%S+) %- (.+)$")
+	return firstName ~= nil and FOREVER_RULE_SETS[ruleSet] == true
+end
+
+---@param characterKey any
+---@param realmClient boolean
+---@return boolean
+local function IsOtherClientKey(characterKey, realmClient)
+	if type(characterKey) ~= "string" then
+		return true
+	end
+	-- MIGRATION (no remove-after date: kept in the final release)
+	if not realmClient and IsOlderForeverKey(characterKey) then
+		return false
+	end
+	return (characterKey:find(REALM_KEY_SEPARATOR, 1, true) ~= nil) ~= realmClient
+end
+
+---@param sv table # the saved table, or one of its namespaces
+---@param realmClient boolean
+---@param profilesInUse table<string, boolean>
+---@return nil
+local function PruneSavedTable(sv, realmClient, profilesInUse)
+	local pruned = {}
+	for _, section in ipairs({ "char", "profileKeys" }) do
+		local characters = sv[section]
+		if type(characters) == "table" then
+			for characterKey in pairs(characters) do
+				if IsOtherClientKey(characterKey, realmClient) then
+					characters[characterKey] = nil
+					pruned[characterKey] = true
+				end
+			end
+		end
+	end
+	if type(sv.profiles) == "table" then
+		for characterKey in pairs(pruned) do
+			if not profilesInUse[characterKey] then
+				sv.profiles[characterKey] = nil
+			end
+		end
+	end
+end
+
+--[[
+    The same characters' Inventory Report records, which live account-wide on
+    ns.db.global and name the character and its realm apart, so the name
+    settles it. A realm client's names never hold a space, and a Forever one
+    is the first name and surname (ns.GetPlayerFullName), so a realm client
+    drops every record whose name has one. Forever drops the records with no
+    space only when they are on another realm too, so a Forever character
+    with no surname on this realm stays.
+]]
+---@param realmClient boolean
+---@return nil
+local function PruneOtherClientGlobals(realmClient)
+	local records = ns.db.global.inventory
+	if type(records) ~= "table" then
+		return
+	end
+	local realm = GetRealmName()
+	for key, record in pairs(records) do
+		if type(record) == "table" and type(record.name) == "string" then
+			local hasSurname = record.name:find("%s") ~= nil
+			if realmClient and hasSurname or not realmClient and not hasSurname and record.realm ~= realm then
+				records[key] = nil
+			end
+		end
+	end
+end
+
+---@return nil
+local function PruneOtherClientCharacters()
+	local currentKey = ns.db.keys and ns.db.keys.char
+	local sv = ns.db.sv
+	if type(currentKey) ~= "string" or type(sv) ~= "table" then
+		return
+	end
+	local realmClient = currentKey:find(REALM_KEY_SEPARATOR, 1, true) ~= nil
+	local profilesInUse = { [ns.db.keys.profile or ""] = true }
+	for characterKey, profileName in pairs(sv.profileKeys or {}) do
+		if not IsOtherClientKey(characterKey, realmClient) then
+			profilesInUse[profileName] = true
+		end
+	end
+	PruneSavedTable(sv, realmClient, profilesInUse)
+	for _, namespace in pairs(sv.namespaces or {}) do
+		if type(namespace) == "table" then
+			PruneSavedTable(namespace, realmClient, profilesInUse)
+		end
+	end
+	PruneOtherClientGlobals(realmClient)
+end
+
 local function InitializeSavedVariables()
 	if not ns.db then
 		--[[
@@ -91,16 +208,31 @@ local function InitializeSavedVariables()
 		]]
 
 		ns.db = LibStub("AceDB-3.0"):New(ns.SAVED_VARIABLES_NAME, ns.DATABASE_DEFAULTS)
+		PruneOtherClientCharacters()
 		UseOwnProfileWhenUnnamed()
+
+		-- MIGRATION (no remove-after date: kept in the final release)
+		--[[
+		    Each When to Use dropdown onto its Solo / Party / Raid /
+		    Battleground checkboxes and level filter, in every profile, before
+		    ns.MoveCharactersOntoOwnProfiles below copies Default onto a
+		    character's own profile, so every copy is already in the new shape. Guarded because a /reload
+		    doesn't load files added to the TOC since the game started: after
+		    an update with the game running the file is absent until a
+		    restart, and the move waits for it.
+		    Features/Group-Context-Migration.lua lists the pieces that come out
+		    together.
+		]]
+		if ns.MoveGroupSettingsOntoCheckboxes then
+			ns.MoveGroupSettingsOntoCheckboxes()
+		end
 
 		-- MIGRATION (remove after 2026-10-30)
 		--[[
 		    A Forever character is keyed by its first name and surname now,
 		    where releases through 2026.09.24.A used the first name alone. This
 		    moves each character's list choice, staples answer and Inventory
-		    Report record to its new key. After the rename above, so a
-		    listsByCharacter still saved under its old name is re-keyed in the
-		    same login, and before the step below, which looks a character's
+		    Report record to its new key. Before the step below, which looks a character's
 		    list choice up under its whole name. Deliberately not guarded on
 		    the function existing: skipped quietly, a fresh, empty list is what
 		    the player gets. Features/Character-Key-Migration.lua lists the
@@ -173,6 +305,10 @@ local function InitializeSavedVariables()
 		sessionConstantsInitialized = true
 		ns.InitializeCharacterConstants()
 		ns.RegisterMinimapIcon()
+		-- A hunter's Call Pet tells a dead pet from a dead target (Tools-Hunters.lua).
+		if ns.isHunter then
+			ns.SetEventRegistered("UNIT_SPELLCAST_SENT", true, "player")
+		end
 	end
 end
 
@@ -303,6 +439,8 @@ frame:SetScript("OnEvent", function(_, event, ...)
 			ns.InitializeInventoryReport()
 		end
 		RefreshArrivalState()
+		-- Points players to Good to Go while it isn't loaded; silent once it is.
+		ns.HandoverKit.PointTo(ns.HANDOVER_TARGET)
 		return
 	end
 
@@ -362,6 +500,12 @@ frame:SetScript("OnEvent", function(_, event, ...)
 		ns.OnHunterUiErrorMessage(message)
 
 		ns.OnMacroUiErrorMessage(message)
+		return
+	end
+
+	-- Tracked in combat too, so the pass after the fight builds for the player's real state.
+	if event == "PLAYER_STARTED_MOVING" or event == "PLAYER_STOPPED_MOVING" then
+		ns.OnPlayerMovingChanged(event == "PLAYER_STARTED_MOVING")
 		return
 	end
 
@@ -432,9 +576,9 @@ frame:SetScript("OnEvent", function(_, event, ...)
 	    Behind it, a change made mid-fight would leave the remembered signature at
 	    its pre-fight reading, so changing back after combat would read as no
 	    change and leave the macros built for the fight. Both only read unit
-	    state, the target comparison only while C_Secrets allows it (Forever
-	    can restrict it mid-fight), and ns.RequestUpdate leaves the rebuild
-	    pending until combat drops.
+	    state, the target only while C_Secrets allows it (Forever can hide it
+	    mid-fight; PLAYER_REGEN_ENABLED then takes the reading it put off), and
+	    ns.RequestUpdate leaves the rebuild pending until combat drops.
 	    Request only on a real change; see Target and Group Tracking in
 	    Features/Macros/Signatures.lua.
 	]]
@@ -458,8 +602,17 @@ frame:SetScript("OnEvent", function(_, event, ...)
 	    casts ns.SpellCastChangesMacros names change what the macros hold, and
 	    ns.RequestUpdate leaves that rebuild pending until combat drops.
 	]]
+	if event == "UNIT_SPELLCAST_SENT" then
+		local _, _, _, spellID = ...
+		ns.OnHunterSpellcastSent(spellID)
+		return
+	end
+
 	if event == "UNIT_SPELLCAST_SUCCEEDED" then
 		local _, _, spellID = ...
+		if ns.isHunter then
+			ns.OnHunterSpellcastSucceeded(spellID)
+		end
 		-- A secret spellID (Forever, while casts are restricted) errors as a table key.
 		if ns.IsSecretValue(spellID) then
 			return
@@ -471,15 +624,18 @@ frame:SetScript("OnEvent", function(_, event, ...)
 	end
 
 	--[[
-	    Skill ranks are read ahead of the guard: a bandage in a fight raises First
-	    Aid there, and nothing re-reads the skills when combat ends. The reads
-	    touch nothing protected, and ns.RequestUpdate defers the rebuild.
+	    Skill ranks are handled ahead of the guard: a bandage in a fight raises
+	    First Aid there. In combat the read is only put off, since the macros
+	    can't change until it ends and PLAYER_REGEN_ENABLED reads the skills
+	    again; this event fires on every weapon skill-up too, and only a
+	    profession rank the macros read changes one.
 	]]
 	if event == "SKILL_LINES_CHANGED" then
-		ns.UpdateFirstAidSkill()
-		ns.UpdateAlchemySkill()
-		ns.UpdateEngineeringSkill()
-		ns.RequestUpdate()
+		if InCombatLockdown() then
+			ns.DeferProfessionSkillsRead()
+		elseif ns.UpdateProfessionSkills() then
+			ns.RequestUpdate()
+		end
 		return
 	end
 
@@ -503,6 +659,12 @@ frame:SetScript("OnEvent", function(_, event, ...)
 	end
 
 	if event == "PLAYER_REGEN_ENABLED" then
+		if ns.RereadProfessionSkillsIfPending() then
+			isUpdatePending = true
+		end
+		if ns.RereadTargetIfPending() then
+			isUpdatePending = true
+		end
 		if isUpdatePending then
 			ns.RequestUpdate()
 		end
@@ -576,6 +738,8 @@ ns.EVENT_NAMES = {
 	"PLAYER_LOGIN",
 	"PLAYER_LOGOUT",
 	"PLAYER_REGEN_ENABLED",
+	"PLAYER_STARTED_MOVING",
+	"PLAYER_STOPPED_MOVING",
 	"PLAYER_TARGET_CHANGED",
 	"PLAYER_UNGHOST",
 	"PLAYER_UPDATE_RESTING",
@@ -586,6 +750,7 @@ ns.EVENT_NAMES = {
 	"SPELLS_CHANGED",
 	"GROUP_ROSTER_UPDATE",
 	"UNIT_PET",
+	"UNIT_SPELLCAST_SENT",
 	"UNIT_SPELLCAST_SUCCEEDED",
 	"UNIT_AURA",
 	"QUEST_LOG_UPDATE",
@@ -596,11 +761,13 @@ ns.EVENT_NAMES = {
     Names NOT registered by the plain loop: unit-filtered events use
     RegisterUnitEvent, and the on-demand events are registered only while needed
     (UNIT_AURA via ns.UpdateAuraTracking, QUEST_LOG_UPDATE for hunters in
-    RefreshArrivalState, GET_ITEM_INFO_RECEIVED via ns.RequestItemInfoEvents),
-    each through ns.SetEventRegistered.
+    RefreshArrivalState, UNIT_SPELLCAST_SENT for hunters at login,
+    GET_ITEM_INFO_RECEIVED via ns.RequestItemInfoEvents), each through
+    ns.SetEventRegistered.
 ]]
 local DEFERRED_EVENTS = {
 	UNIT_PET = true,
+	UNIT_SPELLCAST_SENT = true,
 	UNIT_SPELLCAST_SUCCEEDED = true,
 	UNIT_AURA = true,
 	QUEST_LOG_UPDATE = true,

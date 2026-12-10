@@ -4,6 +4,7 @@ if not ns.IS_DISCOVERY then
 	return
 end
 
+-- [listName] = { {Spell ID, Level, Spell Rank or nil}, ... }, each list naming its own level column
 ns.CONJURE_SPELLS = {
 	MageCreateTable = {
 		-- {Spell ID, Spell Learn Level}
@@ -57,6 +58,7 @@ ns.CONJURE_SPELLS = {
 	},
 }
 
+-- [messageKey] = spellID, -- Spell Name
 ns.MISSING_SPELL_MESSAGE_IDS = {
 	-- Mage conjures
 	noConjureWater = 5504, -- Conjure Water (rank 1)
@@ -73,7 +75,7 @@ ns.MISSING_SPELL_MESSAGE_IDS = {
 How We Got the Data
 
 Last Validated
-	2026-10-16, Season of Discovery 1.15.9.70003
+	2026-12-10, wago.tools, Season of Discovery 1.15.9.71313
 
 Notes
 	- The mage and warlock conjure spells the macros cast, one list per conjure, read by Features/Macros/Smart-Spell.lua (GetSmartSpell), the Food and Water macros, the class tools, the Readiness Report and the mini-map tooltip. Smart-Spell sorts each list by its level column, highest first, at load, so row order carries no meaning.
@@ -83,6 +85,7 @@ Notes
 	- Soulstone rows name their max target level in the trailing comment: a soulstone can't be used on a player above that level. It needs no selection logic, since the caps rise with rank and casting the best known rank always satisfies the cap. The Soulstone resolver passes ignoreTarget, which is why that list's level column is the learn level.
 	- ns.MISSING_SPELL_MESSAGE_IDS holds the spells ConnoisseurTip names at print time (Features/Macros/Runtime.lua): one per conjure list that has rows, taken from its rank-1 entry, plus the rogue's Poisons skill, which is not a conjure.
 	- Conjure Water rank 8 (468766) makes Mountain Spring Water (231778), usable at 55 like Conjured Crystal Water; Smart-Spell breaks the tie by spell ID, so rank 8 is cast first. It came from the Classic Era tables on wago.tools (build 1.15.9.70003, SkillLineAbility and SpellEffect), pending Validate Data.
+	- On this client every row matches its spell: the rank is the spell's own rank text, a conjured item's usage level is the required level of the item the spell creates, and a learn level is the spell's base level. Every other Conjure Food, Conjure Water, Conjure Mana, Create Healthstone and Create Soulstone spell in the tables (the old and NPC copies, and the per-talent healthstone spells 23517 to 23821) has no SkillLineAbility row, so no player learns it, and none is added.
 
 SQL (CMaNGOS)
 	TODO: Add SQL Query
@@ -91,9 +94,13 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/SpellName?build=1.15.9.70003
-	https://wago.tools/db2/Spell?build=1.15.9.70003
-	https://wago.tools/db2/SpellEffect?build=1.15.9.70003
-	https://wago.tools/db2/SpellLevels?build=1.15.9.70003
-	https://wago.tools/db2/SkillLineAbility?build=1.15.9.70003
+	https://wago.tools/db2/SpellName?build=1.15.9.71313
+	https://wago.tools/db2/Spell?build=1.15.9.71313
+	https://wago.tools/db2/SpellEffect?build=1.15.9.71313
+	https://wago.tools/db2/SpellLevels?build=1.15.9.71313
+	https://wago.tools/db2/SkillLineAbility?build=1.15.9.71313
+	https://wago.tools/db2/ItemSparse?build=1.15.9.71313
+
+QuestieDB
+	None.
 ]]

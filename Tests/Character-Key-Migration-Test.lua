@@ -33,6 +33,9 @@
 
 local ROOT = arg[1] or "."
 
+-- Features/Utilities.lua lists the bags the player carries as it loads.
+NUM_BAG_SLOTS = 4
+
 local failures = 0
 
 local function check(label, got, want)

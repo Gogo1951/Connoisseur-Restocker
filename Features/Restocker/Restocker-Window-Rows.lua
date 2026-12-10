@@ -1,6 +1,5 @@
 local _, ns = ...
 local L = ns.L
-local AceGUI = LibStub("AceGUI-3.0")
 
 --[[
     The controls that fill the Restock List grid: the Keep box, the toggle cells,
@@ -65,17 +64,10 @@ local function TakeCursorItem()
 end
 
 --[[
-    The standings menu, built on AceGUI's own pullout rather than Blizzard's
-    UIDropDownMenu. Blizzard's version drives shared global frames that its own
-    secure code also uses, so an add-on running through them leaves taint behind;
-    AceGUI's pullout owns its frames outright. It also raises itself to TOOLTIP
-    strata, which keeps it in front of the window.
-
-    A hand-created pullout closes only when we close it. The widget installs no
-    OnHide script, and SetHideOnLeave writes a flag AceGUI-3.0 never reads, so
-    every close path is one of ours: opening another menu, clicking the open
-    menu's own cell again, picking a standing, the window hiding, and
-    ns.UpdateRestockList.
+    The standings menu, on the window's kit menu (ns.RestockMenu in
+    Restocker-Window-Widgets.lua), hanging under the cell. Its close paths:
+    opening another menu, clicking the open menu's own cell again, picking a
+    standing, a click elsewhere, the window hiding, and ns.UpdateRestockList.
 
     Update is the load-bearing one. Rows come from a pool, so any redraw can put a
     different item under an open menu -- and the menu has to be gone before that
@@ -85,29 +77,23 @@ end
     so a close that is ever missed writes nothing rather than writing to whatever
     row drifted underneath.
 ]]
-local openReputationPullout = nil
-local openReputationCell = nil
+local reputationCell
 
 local function CloseReputationMenu()
-	if not openReputationPullout then
-		return
+	if reputationCell and ns.RestockMenu:IsOpenFor(reputationCell) then
+		ns.RestockMenu:Close()
 	end
-	local pullout = openReputationPullout
-	openReputationPullout = nil
-	openReputationCell = nil
-	pullout:Close()
-	AceGUI:Release(pullout)
 end
 
 ns.CloseReputationMenu = CloseReputationMenu
 
 local function OpenReputationMenu(cell, row)
 	-- A click on the open menu's own cell closes it rather than reopening it.
-	if openReputationPullout and openReputationCell == cell then
-		CloseReputationMenu()
+	if ns.RestockMenu:IsOpenFor(cell) then
+		ns.RestockMenu:Close()
 		return
 	end
-	-- One menu at a time: none of them closes on a click elsewhere, so each open clears the rest.
+	-- One menu at a time: each open clears the rest.
 	ns.CloseRestockMenus()
 
 	local openedForItem = cell.item
@@ -115,35 +101,36 @@ local function OpenReputationMenu(cell, row)
 		return
 	end
 
-	local pullout = AceGUI:Create("Dropdown-Pullout")
-	openReputationPullout = pullout
-	openReputationCell = cell
-
-	local title = AceGUI:Create("Dropdown-Item-Header")
-	title:SetText(L["RESTOCKER_REPUTATION_MENU_TITLE"])
-	pullout:AddItem(title)
-
-	for _, standing in ipairs(REPUTATION_STANDINGS) do
-		local entry = AceGUI:Create("Dropdown-Item-Toggle")
-		entry:SetText(ReputationMenuText(standing))
-		entry:SetValue((openedForItem.reaction or 0) == standing.value)
-		entry:SetCallback("OnValueChanged", function()
+	local function StandingRow(standing)
+		local label, discount = ReputationMenuText(standing)
+		return ns.RestockChoiceRow(label, discount, (openedForItem.reaction or 0) == standing.value, function()
 			if cell.item == openedForItem then
 				-- Store nil for "Any" so nothing is persisted; otherwise the standing code.
 				openedForItem.reaction = (standing.value > 0) and standing.value or nil
 				ns.UpdateRestockListRow(row, openedForItem)
 			end
-			-- A toggle item does not close its own pullout, unlike an execute item.
-			CloseReputationMenu()
 		end)
-		pullout:AddItem(entry)
 	end
 
-	pullout:SetCallback("OnClose", function()
-		openReputationPullout = nil
-		openReputationCell = nil
-	end)
-	pullout:Open("TOPLEFT", cell, "BOTTOMLEFT", 0, 0)
+	-- No header: the Rep cell names the list (Style Guide → MENUS). Most off first, then Any, gray, last.
+	local entries = {}
+	local anyRow
+	for index = #REPUTATION_STANDINGS, 1, -1 do
+		local standing = REPUTATION_STANDINGS[index]
+		if standing.value > 0 then
+			entries[#entries + 1] = StandingRow(standing)
+		else
+			anyRow = StandingRow(standing)
+			anyRow.leftColor = "MUTED"
+		end
+	end
+	if anyRow then
+		entries[#entries + 1] = { kind = "spacer" }
+		entries[#entries + 1] = anyRow
+	end
+
+	reputationCell = cell
+	ns.RestockMenu:Open(cell, entries)
 end
 
 --[[
@@ -166,6 +153,7 @@ end
 ]]
 local function CreateAmountEditBox(frame)
 	local editBox = CreateFrame("EditBox", nil, frame, "InputBoxTemplate")
+	editBox:SetFontObject("GameFontHighlight") -- the rows' font, not the template's larger chat font
 
 	editBox:SetHeight(ns.restockButtonHeight - 2)
 	editBox:SetAutoFocus(false)
@@ -175,12 +163,35 @@ local function CreateAmountEditBox(frame)
 	    aborts the whole run.
 	]]
 	editBox:SetNumeric(true)
+	editBox:SetMaxLetters(ns.RESTOCK_KEEP_MAX_DIGITS)
 	--[[
 	    Both handlers read self.item, rebound by ns.UpdateRestockListRow like every
 	    other row control -- never GetParent().item, which can point at another
 	    item once the row is reused, and removal then fails silently.
 	]]
+	--[[
+	    An emptied box is a slip, not a 0: leaving it (Enter, a click away,
+	    Escape) puts back the amount it held when it took focus, saved and
+	    painted as usual. Typing 0 still means store all of it at the bank.
+	    Hooked, not set, so the template's own focus handling still runs.
+	]]
+	editBox:HookScript("OnEditFocusGained", function(self)
+		self.amountBefore = self.item and self.item.amount
+	end)
+	editBox:HookScript("OnEditFocusLost", function(self)
+		if self:GetText() ~= "" or not self.item then
+			return
+		end
+		self.item.amount = self.amountBefore or self.item.amount or 0
+		self:SetText(tostring(self.item.amount))
+		PaintKeep(self, self.item)
+		ns.UpdateRestockList()
+	end)
 	editBox:SetScript("OnEnterPressed", function(self)
+		if self:GetText() == "" then
+			self:ClearFocus() -- OnEditFocusLost puts the old amount back
+			return
+		end
 		local amount = tonumber(self:GetText()) or 0
 
 		if self.item then
@@ -195,13 +206,17 @@ local function CreateAmountEditBox(frame)
 	end)
 	editBox:SetScript("OnKeyUp", function(self)
 		if self.item then
-			self.item.amount = tonumber(self:GetText()) or 0
 			--[[
 			    Saved as the player types, so closing the window without
-			    pressing Enter keeps what the box holds, and an emptied box
-			    saves 0 (store all of it at the bank). The amount is live from
-			    here, so its mark and the count under the list follow it.
+			    pressing Enter keeps what the box holds. An empty box saves
+			    nothing: leaving it puts the old amount back (above). The
+			    amount is live from here, so its mark and the count under the
+			    list follow it.
 			]]
+			if self:GetText() == "" then
+				return
+			end
+			self.item.amount = tonumber(self:GetText()) or 0
 			PaintKeep(self, self.item)
 			ns.UpdateRestockStatus()
 		end
@@ -436,25 +451,15 @@ end
     or confirm: an item with no upgrade ladder has nothing to switch, and Extra
     rides on Buy.
 
-    An AceGUI pullout like the reputation menu's, for the same reason (no shared
-    Blizzard dropdown frames, so no taint), and closed by the same events: a
-    second click on its heading, a pick, the window hiding, and any redraw.
-
-    ONE pullout, built on first use and cleared at each open, as the list menu
-    does (Restocker-Window-List-Bar.lua) and for its reason: these entries are
-    Execute items, which close their own pullout after their OnClick returns, so
-    a pullout released by the redraw that OnClick causes would be freed with its
-    own item's handler still running.
+    The window's kit menu, as the reputation menu is, and closed by the same
+    events: a second click on its heading, a pick, a click elsewhere, the
+    window hiding, and any redraw.
 ]]
-local COLUMN_MENU_WIDTH = 200 -- holds the longer of the two lines, whatever the heading's width
-
-local columnPullout
-local columnPulloutAnchor = nil
+local columnAnchor
 
 local function CloseColumnMenu()
-	if columnPullout and columnPulloutAnchor then
-		columnPulloutAnchor = nil
-		columnPullout:Close()
+	if columnAnchor and ns.RestockMenu:IsOpenFor(columnAnchor) then
+		ns.RestockMenu:Close()
 	end
 end
 
@@ -487,42 +492,32 @@ end
 
 function ns.OpenRestockColumnMenu(column, anchor)
 	-- A click on the open menu's own heading closes it rather than reopening it.
-	if columnPulloutAnchor == anchor then
-		CloseColumnMenu()
+	if ns.RestockMenu:IsOpenFor(anchor) then
+		ns.RestockMenu:Close()
 		return
 	end
 	ns.CloseRestockMenus()
 
-	if not columnPullout then
-		columnPullout = AceGUI:Create("Dropdown-Pullout")
-		columnPullout:SetCallback("OnClose", function()
-			columnPulloutAnchor = nil
-		end)
-	end
-	columnPullout:Clear()
-
-	local title = AceGUI:Create("Dropdown-Item-Header")
-	title:SetText(L[column.title])
-	columnPullout:AddItem(title)
-
 	local count = CountSettableRows(column.key)
-	local choices = {
+	-- No header: the column's heading names the list (Style Guide → MENUS).
+	local entries = {}
+	for _, choice in ipairs({
 		{ label = "RESTOCKER_BULK_ON", isOn = true },
 		{ label = "RESTOCKER_BULK_OFF", isOn = false },
-	}
-	for _, choice in ipairs(choices) do
-		local entry = AceGUI:Create("Dropdown-Item-Execute")
-		entry:SetText(string.format(L[choice.label], count))
-		entry:SetDisabled(count == 0)
-		entry:SetCallback("OnClick", function()
-			SetColumnOnShownRows(column.key, choice.isOn)
-		end)
-		columnPullout:AddItem(entry)
+	}) do
+		entries[#entries + 1] = {
+			kind = "action",
+			left = L[choice.label],
+			right = string.format(L["RESTOCKER_BULK_SHOWN"], count),
+			disabled = count == 0,
+			onClick = count > 0 and function()
+				SetColumnOnShownRows(column.key, choice.isOn)
+			end or nil,
+		}
 	end
 
-	columnPulloutAnchor = anchor
-	columnPullout:SetWidth(COLUMN_MENU_WIDTH)
-	columnPullout:Open("TOPLEFT", anchor, "BOTTOMLEFT", 0, 0)
+	columnAnchor = anchor
+	ns.RestockMenu:Open(anchor, entries)
 end
 
 --[[

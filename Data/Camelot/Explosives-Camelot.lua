@@ -39,12 +39,13 @@ ns.EXPLOSIVES = {
 How We Got the Data
 
 Last Validated
-	2026-10-16, WoW Forever 1.60.1.70450
+	2026-12-10, wago.tools, WoW Forever 1.60.1.71346
 
 Notes
 	- Every Engineering explosive this client knows that deals damage, read by the item cache (Features/Item-Cache.lua) for the Explosive macro. The family is the items sharing Coarse Dynamite's (4365) use category, which on this client is class 0, subclass 0.
 	- Min Damage and Max Damage are the use spell's damage range. Engineering Skill is the rank the tooltip requires (0 for none). Required Spell ID, where present, is the Goblin or Gnomish specialization the item needs; no row on this client carries one.
-	- Items that share the explosive cooldown but aren't crafted explosives are left out: the Portable Bronze Mortar (a reusable device), Goblin Fishing Pole, Flash Bundle, Explosive Rocket, Magic Candle, Brimstone, Fertile Bulb, M73 Frag Grenade, and the quest items (Crystal Charge, the Holy Waters).
+	- Items that share the explosive cooldown but aren't crafted explosives are left out: the Portable Bronze Mortar (a reusable device), Goblin Fishing Pole, Flash Bundle, Explosive Rocket, Magic Candle, Brimstone, Fertile Bulb, M73 Frag Grenade, and the quest items (Crystal Charge, the Holy Waters, and the Explosive Runeshard (276145), a quest-bound signal for Maerion).
+	- Explosives whose use spell deals no direct damage are left out by the same test: Explosive Sheep, Goblin Land Mine, Arcane Bomb, Shafety Sheep (260800), and EZ-Thro Mana Bomb (260818), which burns mana rather than dealing fire damage.
 	- Damage on this client is the base points times one plus or minus half the variance, rounded (Rough Dynamite's 25.9999996 is 26). The Scrolls of Cryoblast and Greater Cryoblast (217495, 277499) are left out: they are scrolls, not explosives.
 	- Season of Discovery items are left out even though this client knows many of their IDs (any ID of 200000 or more that the Classic Era tables also hold): they live only in Data/Discovery/. Where a table would otherwise pick one up, a deliberately-absent line in the table says so.
 
@@ -87,15 +88,14 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/Item?build=1.60.1.70450
-	https://wago.tools/db2/ItemSparse?build=1.60.1.70450
-	https://wago.tools/db2/ItemEffect?build=1.60.1.70450
-	https://wago.tools/db2/ItemXItemEffect?build=1.60.1.70450
-	https://wago.tools/db2/Spell?build=1.60.1.70450
-	https://wago.tools/db2/SpellEffect?build=1.60.1.70450
-	https://wago.tools/db2/SpellMisc?build=1.60.1.70450
-	https://wago.tools/db2/SpellDuration?build=1.60.1.70450
+	https://wago.tools/db2/Item?build=1.60.1.71346
+	https://wago.tools/db2/ItemSparse?build=1.60.1.71346
+	https://wago.tools/db2/ItemEffect?build=1.60.1.71346
+	https://wago.tools/db2/ItemXItemEffect?build=1.60.1.71346
+	https://wago.tools/db2/Spell?build=1.60.1.71346
+	https://wago.tools/db2/SpellEffect?build=1.60.1.71346
+	https://wago.tools/db2/SpellCastingRequirements?build=1.60.1.71346
 
 QuestieDB
-	None.
+	https://raw.githubusercontent.com/Questie/QuestieDB/master/src/corrections/Forever/generated/foreverBaseItem.lua
 ]]

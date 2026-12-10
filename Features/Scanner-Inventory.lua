@@ -97,8 +97,12 @@ end
     Step shape:
       field — record field to compare
       kind  — "bool" (truthy side wins), "higher", or "lower"
-      gatedOnAllowBuffFood       — step runs only when the caller allows buff
-                                   food (the Food macro path)
+      buffFood                   — step runs only when the caller's buff food
+                                   rank matches: "first" (Food and Water while
+                                   Buff Food is on and you're missing Well Fed)
+                                   or "last" (plain food wins, buff food only
+                                   when nothing else is left)
+      falsyWins                  — a "bool" step where the falsy side wins
       gatedOnAllowConjuredFirst  — step runs only when the caller allows
                                    conjured-first (Food and Water, while Use
                                    Conjured Food & Water First holds)
@@ -115,8 +119,14 @@ end
 ]]
 
 local RANKING_PRIORITY = {
-	-- Buff food first when the Food macro wants one.
-	{ field = "isBuffFood", kind = "bool", gatedOnAllowBuffFood = true },
+	--[[
+	    Buff food first while Buff Food is on and you're missing Well Fed
+	    (ns.buffFoodFirst), so eating lands the buff. Otherwise last: plain
+	    food then wins, and buff food is eaten only when it's all the bags
+	    hold, rather than the macro coming up empty.
+	]]
+	{ field = "isBuffFood", kind = "bool", buffFood = "first" },
+	{ field = "isBuffFood", kind = "bool", buffFood = "last", falsyWins = true },
 
 	--[[
 	    Conjured food and water next, when the player asked for it (Use
@@ -238,6 +248,14 @@ local RANKING_PRIORITY = {
 	{ field = "id", kind = "lower" },
 }
 
+-- A Food or Water pick's buff food rank (allowBuffFood definitions); nil for every other category.
+local function BuffFoodRank(definition)
+	if not definition.allowBuffFood then
+		return nil
+	end
+	return ns.buffFoodFirst and "first" or "last"
+end
+
 --[[
     Returns true when record `a` outranks record `b` under RANKING_PRIORITY,
     plus the field name of the step that decided it (nil when every step
@@ -247,11 +265,11 @@ local RANKING_PRIORITY = {
     take the first value alone so the extra return can never leak into a
     boolean or a table constructor.
 ]]
-local function CompareRecords(a, b, allowBuffFood, preferHybrid, allowConjuredFirst, allowRestockLast)
+local function CompareRecords(a, b, buffFoodRank, preferHybrid, allowConjuredFirst, allowRestockLast)
 	for i = 1, #RANKING_PRIORITY do
 		local step = RANKING_PRIORITY[i]
 		if
-			not (step.gatedOnAllowBuffFood and not allowBuffFood)
+			not (step.buffFood and step.buffFood ~= buffFoodRank)
 			and not (step.gatedOnAllowConjuredFirst and not allowConjuredFirst)
 			and not (step.gatedOnAllowRestockLast and not allowRestockLast)
 		then
@@ -261,7 +279,7 @@ local function CompareRecords(a, b, allowBuffFood, preferHybrid, allowConjuredFi
 					return valueA > valueB, step.field
 				elseif step.kind == "lower" then
 					return valueA < valueB, step.field
-				elseif step.truthyWinsWhenPreferHybrid and not preferHybrid then
+				elseif step.falsyWins or (step.truthyWinsWhenPreferHybrid and not preferHybrid) then
 					return not valueA, step.field
 				else
 					return (valueA and true or false), step.field
@@ -318,7 +336,7 @@ local function IsBetter(
 	candidatePrice,
 	currentBest,
 	score,
-	allowBuffFood,
+	buffFoodRank,
 	preferHybrid,
 	allowConjuredFirst,
 	allowRestockLast
@@ -331,7 +349,7 @@ local function IsBetter(
 	local better = CompareRecords(
 		FillRecord(candidateRecord, candidate, candidateCount, candidatePrice, score),
 		currentBest,
-		allowBuffFood,
+		buffFoodRank,
 		preferHybrid,
 		allowConjuredFirst,
 		allowRestockLast
@@ -377,7 +395,7 @@ end
 
 --[[
     Pairwise sort form for the ranked categories — the same RANKING_PRIORITY
-    chain with allowBuffFood, preferHybrid, allowConjuredFirst and
+    chain with no buff food rank and preferHybrid, allowConjuredFirst and
     allowRestockLast always false: percent heals first, then higher value,
     the burn-first steps, price, non-hybrid, fewer copies, itemID. Ranked
     records come from FillRecord like every other record, so the isBuffFood,
@@ -475,13 +493,13 @@ end
     and the entries below it are the real runners-up rather than whichever
     items the bag walk happened to reach first.
 ]]
-local function RetainCandidate(typeName, record, allowBuffFood, preferHybrid, allowConjuredFirst, allowRestockLast)
+local function RetainCandidate(typeName, record, buffFoodRank, preferHybrid, allowConjuredFirst, allowRestockLast)
 	local list = GetCandidateList(typeName)
 
 	local position = #list + 1
 	for i = 1, #list do
 		local outranks =
-			CompareRecords(record, list[i], allowBuffFood, preferHybrid, allowConjuredFirst, allowRestockLast)
+			CompareRecords(record, list[i], buffFoodRank, preferHybrid, allowConjuredFirst, allowRestockLast)
 		if outranks then
 			position = i
 			break
@@ -510,7 +528,7 @@ local function CaptureDiagnosticCandidates()
 
 	for _, definition in ipairs(ns.REGISTERED_MACRO_DEFINITIONS) do
 		local list
-		local allowBuffFood, preferHybrid, allowConjuredFirst, allowRestockLast
+		local buffFoodRank, preferHybrid, allowConjuredFirst, allowRestockLast
 
 		if definition.ranked then
 			local source = rankedCandidates[definition.typeName]
@@ -518,10 +536,10 @@ local function CaptureDiagnosticCandidates()
 			for i = 1, math.min(#source, DIAGNOSTIC_CANDIDATE_LIMIT) do
 				list[i] = CopyCandidateRecord(source[i])
 			end
-			allowBuffFood, preferHybrid, allowConjuredFirst, allowRestockLast = false, false, false, false
+			buffFoodRank, preferHybrid, allowConjuredFirst, allowRestockLast = nil, false, false, false
 		else
 			list = diagnosticCandidates[definition.typeName]
-			allowBuffFood = definition.allowBuffFood and ns.allowBuffFood
+			buffFoodRank = BuffFoodRank(definition)
 			preferHybrid = definition.preferHybrid
 			allowConjuredFirst = definition.allowConjuredFirst and ns.allowConjuredFirst
 			allowRestockLast = definition.allowRestockLast and ns.allowRestockLast
@@ -531,7 +549,7 @@ local function CaptureDiagnosticCandidates()
 			local winner = list[1]
 			for i = 2, #list do
 				local _, decidedBy =
-					CompareRecords(winner, list[i], allowBuffFood, preferHybrid, allowConjuredFirst, allowRestockLast)
+					CompareRecords(winner, list[i], buffFoodRank, preferHybrid, allowConjuredFirst, allowRestockLast)
 				list[i].decidedBy = decidedBy
 			end
 		end
@@ -548,7 +566,8 @@ local ignoredTypes = {}
 
 --[[
     The bag walk, published so a second consumer does not have to repeat it.
-    itemCounts is stack totals by itemID across bags 0..NUM_BAG_SLOTS; slotItems
+    itemCounts is stack totals by itemID across the carried bags
+    (ns.CARRIED_BAG_IDS, Forever's reagent bag included); slotItems
     is one hyperlink per itemID, from the first slot holding it; ignoredTypes
     names every category a usable item on either Ignore List would have
     competed in, so the Readiness Report can count it as carried.
@@ -573,11 +592,11 @@ function ns.ScanBags()
 
 	--[[
 	    Party/raid-restricted Buff Food, Scrolls, and Pet Food go stale when
-	    group composition or the mode dropdown changes — those flip whether a
+	    group composition, the group checkboxes or the level filter change — those flip whether a
 	    feature is active but have no dedicated UpdateAuraTracking call, so
 	    ns.wellFedState and UNIT_AURA registration would otherwise drift.
 	    ScanBags is the single point every rescan passes through, so reconcile
-	    aura tracking here, before allowBuffFood reads ns.wellFedState below.
+	    aura tracking here, before ns.buffFoodFirst reads ns.wellFedState below.
 	    The snapshot it takes is handed on to ns.FindScrollOverrides, so a scan
 	    walks the player's auras once. Nothing between here and that call may
 	    take another snapshot: the buffer is shared (see ns.GetPlayerBuffSnapshot).
@@ -594,6 +613,13 @@ function ns.ScanBags()
 	    this refreshes on every arena entry and exit.
 	]]
 	local inArena = select(2, IsInInstance()) == "arena"
+	--[[
+	    On Forever auras can be secret even out of combat (a battleground, for
+	    one), so the buffs the scroll, buff food and pet buff food choices read
+	    can't be seen: the macros keep their plain eat/drink bodies rather than
+	    acting on the last buffs they saw.
+	]]
+	local aurasHidden = C_Secrets.ShouldAurasBeSecret()
 	local firstAidSkill = ns.currentFirstAidSkill or 0
 	local alchemySkill = ns.currentAlchemySkill or 0
 	local engineeringSkill = ns.currentEngineeringSkill or 0
@@ -614,29 +640,34 @@ function ns.ScanBags()
 		and UnitIsUnit("target", "player")
 
 	--[[
-	    Arena rule: scrolls, pet buff food, and buff food cannot be consumed in
-	    a PvP Arena, so the Food macro must stay in plain (non-buff) food mode
-	    there. Buff-food preference is gated here; the scroll and pet-buff
-	    override resolvers are gated below.
+	    Buff food always competes in the Food and Water picks: first while Buff
+	    Food is on, its When to Use holds and you're missing Well Fed, last
+	    otherwise, so a bag holding only buff food still eats (RANKING_PRIORITY).
+	    Targeting yourself is the plain-food testing aid above, so it keeps buff
+	    food out entirely (the Food and Water accepts hooks read
+	    ns.excludeBuffFood). Arenas need nothing here: the usable gate below
+	    already drops food that can't be eaten there, buff food included, and
+	    the scroll and pet-buff override resolvers are gated below. Hidden
+	    auras keep buff food last rather than acting on the last Well Fed seen.
 	]]
-	ns.allowBuffFood = settings.useBuffFood
-		and ns.IsModeActive(settings.buffFoodMode)
+	ns.buffFoodFirst = settings.useBuffFood
+		and ns.IsUseWhenActive(settings, "buffFood")
 		and not ns.wellFedState
-		and not targetingSelf
-		and not inArena
+		and not aurasHidden
+	ns.excludeBuffFood = targetingSelf and true or false
 
 	--[[
-	    Use Conjured Food & Water First: the setting and its mode, from the
-	    list Buff Food's shares (the default "leveling" means below max level).
-	    Group reads join the group signature and a level-up rebuilds every
-	    macro, so a mode flipping always rescans. It needs no arena or self-target exception: an arena already
+	    Use Conjured Food & Water First: the setting and its When to Use, the
+	    same checkboxes and level filter Buff Food's has (the default level is
+	    "leveling", below max level). Group reads join the group signature and
+	    a level-up rebuilds every macro, so a When to Use flipping always rescans. It needs no arena or self-target exception: an arena already
 	    leaves only conjured food and water and the arena drinks, and
 	    targeting yourself is the buff-food testing aid.
 	]]
-	ns.allowConjuredFirst = settings.useConjuredFirst and ns.IsModeActive(settings.conjuredFirstMode)
+	ns.allowConjuredFirst = settings.useConjuredFirst and ns.IsUseWhenActive(settings, "conjuredFirst")
 
 	--[[
-	    Use Restock List Food & Water Last: no mode, on whenever ticked. The
+	    Use Restock List Food & Water Last: no When to Use, on whenever ticked. The
 	    current list is captured here for FillRecord; every list edit redraws
 	    through ns.UpdateRestockList, which requests a rescan while it is on
 	    and the list's items have changed.
@@ -670,7 +701,7 @@ function ns.ScanBags()
 	wipe(slotItems)
 	wipe(ignoredTypes)
 
-	for bag = 0, NUM_BAG_SLOTS do
+	for _, bag in ipairs(ns.CARRIED_BAG_IDS) do
 		for slot = 1, C_Container.GetContainerNumSlots(bag) do
 			local info = C_Container.GetContainerItemInfo(bag, slot)
 			if info and info.itemID then
@@ -685,11 +716,12 @@ function ns.ScanBags()
 
 	--[[
 	    Overrides check happens before standard consumable scan. Skipped
-	    entirely in a PvP Arena (see the arena rule above): scroll mode and pet
-	    buff food can't be used there, so both stay nil and the Food macro keeps
-	    its plain food/conjure form.
+	    entirely in a PvP Arena (see the arena rule above), where scroll mode
+	    and pet buff food can't be used, and while auras are hidden
+	    (aurasHidden above), where the buffs they key on can't be read: both
+	    stay nil and the Food macro keeps its plain food/conjure form.
 	]]
-	if inArena then
+	if inArena or aurasHidden then
 		ns.scrollOverrideIDs = nil
 		ns.petBuffOverrideID = nil
 	else
@@ -851,7 +883,7 @@ function ns.ScanBags()
 								    everyone else compares with those
 								    steps gated off.
 								]]
-								local allowBuffFood = definition.allowBuffFood and ns.allowBuffFood
+								local buffFoodRank = BuffFoodRank(definition)
 								local allowConjuredFirst = definition.allowConjuredFirst and ns.allowConjuredFirst
 								local allowRestockLast = definition.allowRestockLast and ns.allowRestockLast
 								if
@@ -861,7 +893,7 @@ function ns.ScanBags()
 										data.price,
 										entry,
 										score,
-										allowBuffFood,
+										buffFoodRank,
 										definition.preferHybrid,
 										allowConjuredFirst,
 										allowRestockLast
@@ -877,7 +909,7 @@ function ns.ScanBags()
 									RetainCandidate(
 										definition.typeName,
 										FillRecord(candidateRecord, data, totalCount, data.price, score),
-										allowBuffFood,
+										buffFoodRank,
 										definition.preferHybrid,
 										allowConjuredFirst,
 										allowRestockLast

@@ -24,10 +24,10 @@ ns.SOULSTONE_BUFF_SPELL_IDS = {
 How We Got the Data
 
 Last Validated
-	2026-10-23, TBC Anniversary 2.5.6.70006
+	2026-12-10, wago.tools, TBC Anniversary 2.5.6.71321
 
 Notes
-	- ns.SOULSTONES holds the warlock's soulstones, read by the item cache and the Readiness Report. Rank Value is the stone's resurrection health, used as a sortable preference score (Minor < Lesser < Soulstone < Greater < Major < Master).
+	- ns.SOULSTONES holds the warlock's soulstones, read by the item cache and the Readiness Report. Rank Value is the stone's resurrection health, used as a sortable preference score (Minor < Lesser < Soulstone < Greater < Major < Master); it is the health of the Use Soulstone spell each buff's text names (3026, 20758 to 20761, 27240).
 	- ns.SOULSTONE_BUFF_SPELL_IDS holds the Soulstone Resurrection auras, what a stone leaves on whoever it was used on: distinct from the Create Soulstone spells (Conjure-Spells-TBC.lua) and from the stones in a bag. The Readiness Report wants the aura, since a raid cares that a stone is deployed on someone, not that unused ones ride around in bags. Ranks pair one-for-one with the conjure spells, and each is its rank's stone's use spell.
 	- The report also matches on the aura's own localized name, which every rank shares and which is read from C_Spell.GetSpellName rather than written here, so a wrong ID in that list costs nothing as long as one still resolves.
 
@@ -38,13 +38,12 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/Item?build=2.5.6.70006
-	https://wago.tools/db2/ItemSparse?build=2.5.6.70006
-	https://wago.tools/db2/ItemEffect?build=2.5.6.70006
-	https://wago.tools/db2/Spell?build=2.5.6.70006
-	https://wago.tools/db2/SpellEffect?build=2.5.6.70006
-	https://wago.tools/db2/SpellMisc?build=2.5.6.70006
-	https://wago.tools/db2/SpellDuration?build=2.5.6.70006
+	https://wago.tools/db2/Item?build=2.5.6.71321
+	https://wago.tools/db2/ItemSparse?build=2.5.6.71321
+	https://wago.tools/db2/ItemEffect?build=2.5.6.71321
+	https://wago.tools/db2/Spell?build=2.5.6.71321
+	https://wago.tools/db2/SpellName?build=2.5.6.71321
+	https://wago.tools/db2/SpellEffect?build=2.5.6.71321
 
 QuestieDB
 	None.

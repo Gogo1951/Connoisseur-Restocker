@@ -80,7 +80,7 @@ L["DIET_MEAT"] = "Carne"
 -- { item link, item ID, zone, subzone, map ID, Discord link }
 L["MESSAGE_BUG_REPORT"] =
 	"Sembra che tu abbia trovato un bug! Non è possibile usare %s (%s) in %s > %s (%s). Segnalacelo, così potremo risolverlo. Grazie! %s"
-L["MESSAGE_NO_ITEM"] = "%s: nessun oggetto adatto trovato nelle tue borse."
+L["MESSAGE_NO_ITEM"] = "Nessun oggetto adatto di tipo %s trovato nelle tue borse."
 L["MESSAGE_MACRO_SLOTS_FULL"] =
 	"Non è stato possibile creare alcune macro di Connoisseur & Restocker perché gli slot delle macro sono pieni. Libera uno slot eliminando le macro che non usi più, oppure disattiva le macro di Connoisseur & Restocker che non ti servono in Opzioni > Add-on > Connoisseur & Restocker > Macro."
 --[[
@@ -93,9 +93,10 @@ L["MESSAGE_MACRO_SLOTS_FULL"] =
 ]]
 L["MESSAGE_MACROS_READY"] =
 	"Le tue macro sono pronte. Digita %s, apri la scheda Macro generali e trascina - Cibo, - Acqua e le altre sulle tue barre delle azioni."
--- The mini-map button's Right-Click and Middle-Click. %s is the item's link.
+-- The mini-map menu's Ignore row and its click-to-remove rows. %s is the item's link.
 L["MESSAGE_IGNORE_ADDED"] = "%s ora è nella lista ignorati di questo personaggio."
--- %d is how many items the Middle-Click took off the list: exactly one, or two or more.
+L["MESSAGE_IGNORE_REMOVED"] = "%s non è più nella lista ignorati di questo personaggio."
+-- %d is how many items Clear Ignore List took off the list: exactly one, or two or more.
 L["MESSAGE_IGNORE_CLEARED_ONE"] = "Rimosso 1 oggetto dalla lista ignorati di questo personaggio."
 L["MESSAGE_IGNORE_CLEARED_MANY"] = "Rimossi %d oggetti dalla lista ignorati di questo personaggio."
 
@@ -107,6 +108,22 @@ L["CHAT_END_OF_SUPPORT"] =
 
 L["CHAT_OPTIONS_IN_COMBAT"] =
 	"Per sicurezza, l'interfaccia delle opzioni non può essere aperta durante il combattimento."
+L["CHAT_CONSUMABLE_MACRO_TOO_LONG"] =
+	'La macro "%s" è di %d byte, oltre i %d che una macro può contenere, quindi la sua ultima riga viene tagliata.'
+
+--------------------------------------------------------------------------------
+-- Handover (Handover-Kit's link popup)
+--------------------------------------------------------------------------------
+
+L["HANDOVER_TAKEN_OVER"] =
+	"{old} ora fa parte di {new}. Tutte le tue impostazioni sono state trasferite e {old} è stato disattivato."
+L["HANDOVER_DISABLED_AGAIN"] = "{old} ora fa parte di {new}, quindi è stato disattivato di nuovo."
+L["HANDOVER_RELOAD"] = "Ricaricare ora per completare?"
+L["HANDOVER_RELOAD_NOW"] = "Ricarica ora"
+L["HANDOVER_LATER"] = "Più tardi"
+L["HANDOVER_INSTALL"] = "{old} ora fa parte di {new}. Installa {new} per continuare a ricevere gli aggiornamenti."
+L["HANDOVER_COPY_HINT"] = "Premi {keys} per copiare il link."
+L["HANDOVER_OKAY"] = "OK"
 
 --------------------------------------------------------------------------------
 -- Readiness Report
@@ -140,9 +157,8 @@ L["READINESS_QUESTIONABLE_GEAR"] = "Equipaggiamento non da combattimento:"
 --[[
     What the report calls each thing. The Readiness Report panel labels its
     switches with these same keys, so a switch names exactly the line it
-    controls; a switch that needs other words than its line (Main Hand Weapon
-    Buff, PvP Flag On) keeps an OPTIONS_READINESS_* label of its own, and
-    Scroll Buffs borrows FEATURE_SCROLL_BUFFS, the Macros feature it needs.
+    controls; a switch that needs other words than its line (Main Hand, Off
+    Hand, PvP Flag On) keeps an OPTIONS_READINESS_* label of its own.
     Well Fed, Main Hand and Off Hand are the client's own names (the buff,
     MAINHANDSLOT and SECONDARYHANDSLOT), so they have no keys here, and
     READINESS_PET_FORMAT puts Well Fed in the pet's line (%s is that name).
@@ -195,109 +211,82 @@ L["TIP_DONT_KNOW_SPELL"] = "Al momento non conosci %s."
     bags. Right-Click - Water to conjure more." Mages conjure, warlocks create,
     the same verbs as NOTE_CONJURE and NOTE_CREATE.
 ]]
-L["TIP_EMPTY_CONJURE"] = "%s: non ne hai più nelle borse. Fai clic destro su %s per evocarne ancora."
-L["TIP_EMPTY_CREATE"] = "%s: non ne hai più nelle borse. Fai clic destro su %s per crearne una."
+L["TIP_EMPTY_CONJURE"] = "Nessun oggetto di tipo %s nelle borse. Fai clic destro su %s per evocarne ancora."
+L["TIP_EMPTY_CREATE"] = "Nessun oggetto di tipo %s nelle borse. Fai clic destro su %s per crearne uno."
 
 --------------------------------------------------------------------------------
--- Minimap Tooltip
+-- Mini-map Menu
 --------------------------------------------------------------------------------
 
 --[[
-    The two Food macro features. Both names fill OPTIONS_MODE_DESCRIPTION's %s,
-    and Scroll Buffs labels the Readiness Report's switch. In every *_FORMAT key
-    that names the buff, here and below, %s is the client's name for "Well Fed".
+    The two Food macro features. Both names fill OPTIONS_MODE_DESCRIPTION's %s.
+    In every *_FORMAT key that names the buff, here and below, %s is the
+    client's name for "Well Fed".
 ]]
 L["FEATURE_BUFF_FOOD"] = "Cibo con buff"
 L["FEATURE_SCROLL_BUFFS"] = "Buff delle pergamene"
 
 --[[
-    The mini-map tooltip's two switches, each a block with a description line.
-    Buff Food and Scroll Buffs share one block and one click, which turns both
-    on or off together. The Readiness Report's block takes its title from
-    READINESS_TITLE.
+    The mini-map menu's Buff Food & Scrolls block: its title and the line
+    under it. Buff Food and Scroll Buffs share one block and one Toggle row,
+    which turns both on or off together.
 ]]
 L["MINIMAP_BUFF_FOOD_SCROLLS"] = "Cibo con buff e pergamene"
 L["MINIMAP_BUFF_FOOD_SCROLLS_DESCRIPTION_FORMAT"] =
 	'Usa cibo che fornisce "%s" e applica i buff delle pergamene mancanti prima di mangiare.'
-L["MINIMAP_READINESS_DESCRIPTION"] = "Elenca cosa sistemare a ogni appello."
 
 --[[
-    Item titles in the mini-map tooltip. A title sits alone on its row and its
-    item is right-aligned on the row beneath, so neither has to stay short;
-    with nothing to show, MESSAGE_NO_ITEM takes the item's row. Current Pet
-    Food opens the Hunter's class block, and the two poison titles open the
-    Rogue's.
+    The menu's Current Food heading, over the food the button's icon shows;
+    with nothing to show, MESSAGE_NO_ITEM takes the item's row.
 ]]
 L["MINIMAP_BEST_FOOD"] = "Cibo attuale"
-L["MINIMAP_BEST_PET_FOOD"] = "Cibo attuale del famiglio"
-L["MINIMAP_MAIN_HAND_POISON"] = "Veleno mano primaria"
-L["MINIMAP_OFF_HAND_POISON"] = "Veleno mano secondaria"
 
--- The Ignore List block. The count stands in for a list too long to show, so it is never one and needs no singular.
+-- The Ignore List block's heading, the Ignore row under Current Food, and the row that empties the list.
 L["MINIMAP_IGNORE_LIST"] = "Lista ignorati"
-L["MINIMAP_IGNORE_COUNT"] = "%d oggetti"
 L["MENU_IGNORE"] = "Ignora"
 L["MENU_CLEAR_IGNORE"] = "Svuota lista ignorati"
 
 --[[
-    Restocker Report block in the mini-map tooltip. While the outstanding
-    restocking orders are few enough to fit, it lists them under the header,
-    one item per row; past that it shows only how many there are, beside the
-    header. An order is one Restock List row with Buy switched on that is still
-    short in your bags, so the count is of rows and not of missing units -- nine
-    outstanding orders can be nine single juices or nine full stacks. The header
-    beside it supplies the "restocking", so the count only needs the noun.
+    The Restocker's orders, in the mini-map menu's Restocker block. An order
+    is one Restock List row with Buy switched on that is still short in your
+    bags. ITEM_COUNT is the right-hand value of an order's row: { have,
+    wanted }, the ratio RESTOCKER_REMINDER_ITEM prints. Wordless, so there is
+    nothing to translate, but a key anyway for the same reason that one is.
 
-    The count only ever stands in for a list too long to show, so it is never
-    one and needs no singular.
-
-    The count sits in the tooltip's right column, beside the header, so it has
-    to stay short enough to read as a value rather than a sentence. The
-    all-stocked case has no header and no count: STOCKED replaces the whole
-    row, on a wrapping line of its own, so it can be a full sentence. EMPTY is
-    the line under the header when the list holds nothing at all, which is not
-    the same as being stocked.
-
-    ITEM_COUNT is the right-hand value of a listed row: { have, wanted }, the
-    ratio RESTOCKER_REMINDER_ITEM prints. Wordless, so there is nothing to
-    translate, but a key anyway for the same reason that one is.
+    STOCKED replaces the orders when nothing is short, so it can be a full
+    sentence. EMPTY is the line in their place when the list holds nothing at
+    all, which is not the same as being stocked.
 ]]
-L["MINIMAP_RESTOCKER_REPORT"] = "Rapporto di Restocker"
-L["MINIMAP_RESTOCKER_NEEDED"] = "%d ordini in sospeso"
 L["MINIMAP_RESTOCKER_ITEM_COUNT"] = "%d/%d"
 L["MINIMAP_RESTOCKER_STOCKED"] = "Complimenti, hai le scorte al completo!"
 L["MINIMAP_RESTOCKER_EMPTY"] = "La tua lista è vuota."
 
 --[[
-    The Restocker List block, above the class notes: its title, a line saying
-    what the list is for, and its click, which sits beside MINIMAP_OPEN. "Your
-    list" in the description and in MINIMAP_RESTOCKER_EMPTY is this list. The
-    Options entry is always the tooltip's last block and has no action label.
+    The Restocker block's line saying what the list is for. "Your list" in the
+    description and in MINIMAP_RESTOCKER_EMPTY is this list. MENU_OPTIONS is
+    the menu's last row.
 ]]
-L["MENU_RESTOCKER"] = "Lista di Restocker"
 L["MENU_RESTOCKER_DESCRIPTION"] = "Compra e deposita in banca gli oggetti della tua lista."
-L["MENU_RESTOCKER_KEYBIND"] = "Maiusc + clic destro"
 L["MENU_OPTIONS"] = "Opzioni di C & R"
-L["MENU_OPTIONS_KEYBIND"] = "Maiusc + clic centrale"
 
 --------------------------------------------------------------------------------
 -- Class Notes
 --------------------------------------------------------------------------------
 
 --[[
-    The class block of the mini-map tooltip: a class-colored header, which is
-    the client's name for the player's class and has no key here, the items
-    the class's own macro will use (a Hunter's pet food, a Rogue's two poisons,
-    titled in the Minimap Tooltip section above), then one group per macro.
+    The mini-map menu's [Class] Macros flyout. MENU_CLASS_MACROS, with the UI
+    Labels, titles it with the client's name for the player's class. The items
+    the class's own macros will use (a Hunter's pet food, a Rogue's two poisons)
+    list under that title in the menu, each beside the client's slot name or
+    LABEL_PET_FOOD.
 ]]
 
 --[[
-    A group is the macro's name, then one row per click: the click on the left
-    and what it does on the right. The right-hand column never wraps, so each
-    result stays a few words. A spell the row casts is named by the client
-    (Mend Pet, Ritual of Refreshment, Ritual of Souls) and has no key here, and
-    a plain click reuses MINIMAP_LEFT_CLICK, MINIMAP_RIGHT_CLICK or
-    MINIMAP_MIDDLE_CLICK.
+    A group is the macro's name, then one row per click: what it does on the
+    left and the click on the right. Neither side wraps, so each stays a few
+    words. A spell the row casts is named by the client (Mend Pet, Ritual of
+    Refreshment, Ritual of Souls) and has no key here, and a plain click
+    reuses MENU_CLICK_LEFT, MENU_CLICK_RIGHT or MENU_CLICK_MIDDLE.
 ]]
 L["NOTE_MACRO_FEED_PET"] = "Macro Nutri Famiglio"
 L["NOTE_MACRO_FOOD_WATER"] = "Macro Cibo e Acqua"
@@ -317,7 +306,8 @@ L["NOTE_PET_DISMISS"] = "Congeda"
 --[[
     Mage and Warlock. The verb tracks the real spell names, which differ by
     class: mages Conjure, warlocks Create. A second Right-Click makes the next
-    rank down, since the bags hold one of each rank.
+    rank down (NOTE_CONJURE_LOWER_RANK, NOTE_CREATE_LOWER_RANK), since the bags
+    hold one of each rank.
 
     Target downranking is per-macro, not block-wide: it applies only to the
     mage's Food and Water and the warlock's Healthstone, so each line closes
@@ -326,12 +316,15 @@ L["NOTE_PET_DISMISS"] = "Congeda"
 L["NOTE_CONJURE"] = "Evoca"
 L["NOTE_CREATE"] = "Crea"
 L["NOTE_RIGHT_CLICK_AGAIN"] = "Clic destro di nuovo"
-L["NOTE_LOWER_RANK_BACKUP"] = "Scorta di grado inferiore"
+L["NOTE_CONJURE_LOWER_RANK"] = "Evoca il grado inferiore"
+L["NOTE_CREATE_LOWER_RANK"] = "Crea il grado inferiore"
 L["NOTE_MAGE_TARGET_LEVEL"] = "Seleziona un giocatore di livello inferiore per evocare in base al suo livello."
 L["NOTE_WARLOCK_TARGET_LEVEL"] = "Seleziona un giocatore di livello inferiore per crearne una in base al suo livello."
 
--- Rogue. A Left-Click and a Right-Click on the Poisons macro show the client's slot names, MAINHANDSLOT and SECONDARYHANDSLOT.
-L["NOTE_POISONS_WINDOW"] = "Finestra dei Veleni"
+-- Rogue. What a Left-Click, a Right-Click and a Middle-Click on the Poisons macro do.
+L["NOTE_APPLY_OFF_HAND"] = "Applica alla mano secondaria"
+L["NOTE_APPLY_MAIN_HAND"] = "Applica alla mano primaria"
+L["NOTE_OPEN_POISONS_WINDOW"] = "Apri la finestra dei veleni"
 L["NOTE_POISONS_REPLACED"] = "Sostituisce automaticamente i vecchi veleni."
 
 --------------------------------------------------------------------------------
@@ -340,7 +333,7 @@ L["NOTE_POISONS_REPLACED"] = "Sostituisce automaticamente i vecchi veleni."
 
 --[[
     One label per macro type, dropped as-is into MESSAGE_NO_ITEM ("No suitable
-    %s found...") from ConnoisseurNoItem and the mini-map tooltip. LABEL_WATER
+    %s found...") from ConnoisseurNoItem and the mini-map menu. LABEL_WATER
     is also the staples pop-up's Water checkbox.
 ]]
 
@@ -360,42 +353,85 @@ L["LABEL_WATER"] = "Acqua"
 -- UI Labels
 --------------------------------------------------------------------------------
 
--- Generic labels used in the mini-map tooltip.
+-- Generic labels used in the mini-map menu: the Toggle and Open rows, and the clicks the macro notes name.
 
-L["MINIMAP_ENABLED"] = "Attivato"
-L["MINIMAP_DISABLED"] = "Disattivato"
-L["MINIMAP_TOGGLE"] = "Attiva/disattiva"
-L["MINIMAP_OPEN"] = "Apri"
-L["MINIMAP_LEFT_CLICK"] = "Clic sinistro"
-L["MINIMAP_RIGHT_CLICK"] = "Clic destro"
-L["MINIMAP_MIDDLE_CLICK"] = "Clic centrale"
-L["MINIMAP_SHIFT_LEFT"] = "Maiusc + clic sinistro"
+L["MENU_TOGGLE"] = "Attiva/disattiva"
+L["MENU_OPEN"] = "Apri"
+L["MENU_CLICK_LEFT"] = "Clic sinistro"
+L["MENU_CLICK_RIGHT"] = "Clic destro"
+L["MENU_CLICK_MIDDLE"] = "Clic centrale"
+
+-- The words on the right of a block's title.
+L["MENU_ON"] = "Attivo"
+L["MENU_OFF"] = "Disattivo"
+
+-- The note after a list cut short at eight rows: %d is how many more there are, so it is never one.
+L["MENU_MORE"] = "Altri %d"
+
+--[[
+    More Features, the row that opens the flyout of every feature without a
+    block of its own, and its right side: how many of those are off and on,
+    side by side, so each count can take its own color.
+]]
+L["MENU_MORE_FEATURES"] = "Altre funzioni"
+L["MENU_FEATURE_COUNT_ON"] = "%d attive"
+L["MENU_FEATURE_COUNT_OFF"] = "%d disattive"
+
+-- The row opening the class's macro notes, in the class color. %s is the client's name for the player's class.
+L["MENU_CLASS_MACROS"] = "Macro (%s)"
 
 --------------------------------------------------------------------------------
--- Mode Values
+-- Group Contexts
 --------------------------------------------------------------------------------
 
 --[[
-    The one when-to-use list, offered by every mode dropdown: Prioritize Buff
-    Food, Enable Scroll Buffs, Use Pet Food Buffs, and Use Conjured Food &
-    Water First. %s in OPTIONS_MODE_DESCRIPTION is the feature's name,
-    FEATURE_BUFF_FOOD, FEATURE_SCROLL_BUFFS or OPTIONS_PET_HEADER; the
-    conjured dropdown has hover text of its own. The dropdowns have no
-    caption, so each value carries its own "when". Leveling means below the
-    client's max level.
+    The checkboxes for when a feature acts by group, on every panel that has
+    them, always in this order. Each description is the checkbox's hover text,
+    saying when that context holds: a battleground or arena is always
+    Battleground, even though its group is a raid. GROUP_CONTEXT_NEVER is the
+    mini-map menu's label for a feature on with none of them ticked.
+]]
+L["GROUP_CONTEXT_SOLO"] = "Da solo"
+L["GROUP_CONTEXT_SOLO_DESCRIPTION"] = "Quando non sei in un gruppo o in un'incursione."
+L["GROUP_CONTEXT_PARTY"] = "Gruppo"
+L["GROUP_CONTEXT_PARTY_DESCRIPTION"] =
+	"Quando sei in un gruppo, anche in una spedizione trovata con la ricerca di gruppo."
+L["GROUP_CONTEXT_RAID"] = "Incursione"
+L["GROUP_CONTEXT_RAID_DESCRIPTION"] =
+	"Quando sei in un'incursione. L'incursione di un campo di battaglia conta come Campo di battaglia."
+L["GROUP_CONTEXT_BATTLEGROUND"] = "Campo di battaglia"
+L["GROUP_CONTEXT_BATTLEGROUND_DESCRIPTION"] =
+	"Quando sei in un campo di battaglia o in un'arena, qualunque sia il tuo gruppo."
+L["GROUP_CONTEXT_NEVER"] = "Mai"
 
-    In the mini-map tooltip, the Buff Food & Scrolls block, while a switch is
-    on but no choice applies, shows that choice's label in place of
-    MINIMAP_ENABLED, so every label has to read as a state too.
+--------------------------------------------------------------------------------
+-- When to Use
+--------------------------------------------------------------------------------
+
+--[[
+    Every consumable's When to Use (Prioritize Buff Food, Enable Scroll
+    Buffs, Use Pet Food Buffs, and Use Conjured Food & Water First): the level
+    filter dropdown on a row captioned OPTIONS_MODE_CAPTION, then the group
+    context checkboxes (GROUP_CONTEXT_*) under it. %s in
+    OPTIONS_MODE_DESCRIPTION is the feature's name, FEATURE_BUFF_FOOD,
+    FEATURE_SCROLL_BUFFS or OPTIONS_PET_HEADER; the conjured dropdown has
+    hover text of its own. Leveling means below the client's max level.
+    OPTIONS_GROUPS_NONE shows in red under the checkboxes while none is
+    ticked.
+
+    In the mini-map menu, the Buff Food & Scrolls block, while a switch is
+    on but its When to Use doesn't hold, shows the level label holding it back
+    in place of MENU_ON, so every level label has to read as a state
+    too. When the checkboxes hold it back, it lists the ticked contexts'
+    labels instead, or GROUP_CONTEXT_NEVER with none.
 ]]
 L["OPTIONS_MODE_DESCRIPTION"] =
-	'Determina quando la tua macro Cibo propone "%s": sempre, oppure soltanto quando giochi da solo, sei in gruppo o incursione, sei in incursione, stai salendo di livello o sei al livello massimo.'
-L["MODE_ALWAYS"] = "Sempre"
-L["MODE_SOLO"] = "Da solo"
-L["MODE_PARTY"] = "In gruppo o incursione"
-L["MODE_RAID"] = "In incursione"
-L["MODE_LEVELING"] = "Mentre sali di livello"
-L["MODE_MAX_LEVEL"] = "Al livello massimo"
+	'Determina a quali livelli la tua macro Cibo propone "%s". Scegli qualsiasi livello, solo mentre sali di livello o solo al livello massimo. Le caselle qui sotto determinano in quali gruppi.'
+L["OPTIONS_MODE_CAPTION"] = "Quando usarlo"
+L["OPTIONS_GROUPS_NONE"] = "Non è spuntato nulla, quindi non viene mai usato."
+L["LEVEL_FILTER_ANY"] = "A qualsiasi livello"
+L["LEVEL_FILTER_LEVELING"] = "Mentre sali di livello"
+L["LEVEL_FILTER_MAX_LEVEL"] = "Al livello massimo"
 
 --------------------------------------------------------------------------------
 -- Inventory Report
@@ -403,23 +439,23 @@ L["MODE_MAX_LEVEL"] = "Al livello massimo"
 
 --[[
     The block Features/Inventory-Report.lua adds under an item's own tooltip
-    lines. Its header is "C & R // Inventory Report": ADDON_SHORT_NAME, then the
-    title, in the chat prints' branded colors, with the total at its right
-    edge. Under it, one line per character, this one first: the name on the
-    left (the client's own character names, so no keys here), its counts at
-    the right edge.
+    lines. Its header is "Inventory Report // C & R": the title in gold, then
+    "//" and ADDON_SHORT_NAME in gray. Under it, one line per character
+    holding some, this one first: the name on the left (the client's own
+    character names, so no keys here), its counts at the right edge.
+    "Total … 37" is the last line.
 
     Keep the counts short: they share a line with a name, and the tooltip is
     as wide as its longest line.
 ]]
 L["INVENTORY_REPORT_TITLE"] = "Rapporto di inventario"
--- A character's bags, then its bank: "Bag 39, Bank 1". The words show gray and each count white.
-L["INVENTORY_REPORT_COUNTS"] = "Borse %s, Banca %s"
+-- A character's bags, then its bank: "39 Bag, 1 Bank". Each count shows white and the words gray.
+L["INVENTORY_REPORT_COUNTS"] = "%s Borse, %s Banca"
 -- The same row when only one of the two holds some; a place holding none is left out.
-L["INVENTORY_REPORT_BAG"] = "Borse %s"
-L["INVENTORY_REPORT_BANK"] = "Banca %s"
--- On the header's right: every character on the realm added up, the word gray and the count white.
-L["INVENTORY_REPORT_TOTAL"] = "Totale %s"
+L["INVENTORY_REPORT_BAG"] = "%s Borse"
+L["INVENTORY_REPORT_BANK"] = "%s Banca"
+-- The last line's left, in gold: every character on the realm added up, its count white at the right edge.
+L["INVENTORY_REPORT_TOTAL"] = "Totale"
 
 --------------------------------------------------------------------------------
 -- Options Panel
@@ -533,7 +569,7 @@ L["OPTIONS_FOOD_WATER_DESCRIPTION"] =
 
 --[[
     Buff Food, the first option under Food & Water. Its hover text carries the
-    arena exception, which the mini-map tooltip's shared Buff Food & Scrolls
+    arena exception, which the mini-map menu's shared Buff Food & Scrolls
     line has no room for.
 ]]
 L["OPTIONS_BUFF_FOOD"] = "Dai priorità al cibo con buff"
@@ -555,7 +591,7 @@ L["OPTIONS_CONJURED_FIRST"] = "Usa prima cibo e acqua evocati"
 L["OPTIONS_CONJURED_FIRST_DESCRIPTION"] =
 	'Le tue macro Cibo e Acqua usano cibo e acqua evocati prima di qualsiasi altra cosa, anche se qualcosa nelle tue borse ripristina di più, perché non costano nulla e svaniscono poco dopo la disconnessione. Il cibo con buff resta comunque al primo posto finché "Dai priorità al cibo con buff" è attivo.'
 L["OPTIONS_CONJURED_FIRST_MODE_DESCRIPTION"] =
-	"Determina quando cibo e acqua evocati hanno la precedenza: sempre, oppure soltanto quando giochi da solo, sei in gruppo o incursione, sei in incursione, stai salendo di livello o sei al livello massimo."
+	"Determina a quali livelli cibo e acqua evocati hanno la precedenza. Scegli qualsiasi livello, solo mentre sali di livello o solo al livello massimo. Le caselle qui sotto determinano in quali gruppi."
 
 -- Use Restock List Food & Water Last, the fourth option under Food & Water.
 L["OPTIONS_RESTOCK_LAST"] = "Usa per ultimi cibo e acqua della lista di rifornimento"
@@ -606,6 +642,12 @@ L["OPTIONS_USE_PET_BUFFS_DESCRIPTION_FORMAT"] =
 	'Aggiunge il cibo per famigli alla tua macro Cibo quando al tuo famiglio manca il buff "%s", tranne nelle arene.'
 -- The pet food toggles under this heading carry the client's own item names, so they have no keys here.
 L["OPTIONS_PET_BUFF_TYPES"] = "Includi i tipi di cibo per famigli nel controllo"
+-- Avoid Crafting Reagents, in the Pet Food section (WoW Forever). The format's %s are the client's names for Big Bear Meat, then Oily Blackmouth; the plain line shows until they load.
+L["OPTIONS_PET_FOOD_AVOID_REAGENTS"] = "Evita i materiali di creazione"
+L["OPTIONS_PET_FOOD_AVOID_REAGENTS_DESCRIPTION"] =
+	"Nutri Famiglio salta la carne e il pesce usati in cucina o nelle professioni."
+L["OPTIONS_PET_FOOD_AVOID_REAGENTS_DESCRIPTION_FORMAT"] =
+	"Nutri Famiglio salta la carne e il pesce usati in cucina o nelle professioni, come %s e %s."
 
 -- Explosives
 L["OPTIONS_EXPLOSIVES_HEADER"] = "Esplosivi"
@@ -649,7 +691,7 @@ L["DRUID_FORM_CAT"] = "Torna in Forma Felina"
 
 -- Rogues
 L["OPTIONS_POISONS_DESCRIPTION"] =
-	"Mantiene la macro Veleni carica con il miglior grado utilizzabile di ogni tipo di veleno: clic sinistro applica alla mano secondaria, clic destro alla mano primaria, e i veleni esistenti vengono sostituiti automaticamente."
+	"Mantiene la macro Veleni carica con il miglior grado utilizzabile di ogni tipo di veleno. Clic sinistro applica alla mano secondaria, clic destro alla mano primaria, e i veleni esistenti vengono sostituiti automaticamente."
 L["OPTIONS_POISON_MAIN_HAND"] = "Tipo di veleno mano primaria"
 L["OPTIONS_POISON_OFF_HAND"] = "Tipo di veleno mano secondaria"
 L["OPTIONS_POISON_MAIN_HAND_DESCRIPTION"] =
@@ -686,19 +728,32 @@ L["OPTIONS_CANNIBALIZE_DRINKING_DESCRIPTION"] =
 	"Finché il tuo bersaglio è un cadavere su cui funziona %s e l'abilità è pronta, la tua macro Acqua la usa invece di bere. Altrimenti beve come al solito. Le bevande con buff hanno ancora la precedenza."
 
 --[[
+    Trolls, headed with the client's name for the race. In the five texts
+    below, %s is the client's name for Rapid Regeneration. WoW Forever only.
+]]
+L["OPTIONS_RAPID_REGENERATION_DESCRIPTION"] =
+	"%s ti cura anche in combattimento, dove non puoi mangiare. La tua macro Cibo può usarla in combattimento e la tua macro Benda fuori dal combattimento, risparmiando le bende."
+L["OPTIONS_RAPID_REGENERATION_EATING"] = "Usa %s invece di mangiare in combattimento"
+L["OPTIONS_RAPID_REGENERATION_EATING_DESCRIPTION"] =
+	"In combattimento, dove non puoi mangiare, la tua macro Cibo usa %s al suo posto. Fuori dal combattimento mangia come al solito."
+L["OPTIONS_RAPID_REGENERATION_BANDAGE"] = "Usa %s invece di una benda fuori dal combattimento"
+L["OPTIONS_RAPID_REGENERATION_BANDAGE_DESCRIPTION"] =
+	"Fuori dal combattimento, finché %s non è in recupero, la tua macro Benda la usa al suo posto, risparmiando le bende. In recupero, o in combattimento, usa una benda come al solito."
+
+--[[
     Ignore List panel (Options-Ignore-List.lua). One tree scope per list: the
     Global list, then the character playing and every other character with
     something ignored, each under its profile's name, which is never
     translated and has no key here. The rows are items, so the copy here is
     the panel description, the scope and promote labels, the add box, Remove,
     the empty-list line, and LOADING_ITEM, the placeholder shown while the
-    client is still resolving an item's name (the mini-map tooltip, the Macros
-    panel, and the staples pop-up use it too). The mini-map tooltip's section
+    client is still resolving an item's name (the mini-map menu, the Macros
+    panel, and the staples pop-up use it too). The mini-map menu's section
     keeps its own MINIMAP_IGNORE_LIST and MENU_CLEAR_IGNORE keys.
 ]]
 L["TAB_IGNORE_LIST"] = "Lista ignorati"
 L["OPTIONS_IGNORE_LIST_DESCRIPTION"] =
-	"Gli oggetti ignorati non vengono mai scelti da nessuna macro. Cibo, acqua, pozioni, qualsiasi cosa. La lista Globale vale per tutti i personaggi; quella di un personaggio vale solo per lui. Fai clic destro sul pulsante della minimappa per ignorare il tuo miglior cibo attuale."
+	"Gli oggetti ignorati non vengono mai scelti da nessuna macro. Cibo, acqua, pozioni, qualsiasi cosa. La lista Globale vale per tutti i personaggi; quella di un personaggio vale solo per lui."
 L["OPTIONS_IGNORE_GLOBAL"] = "Globale"
 L["OPTIONS_IGNORE_PROMOTE_DESCRIPTION"] =
 	"Sposta questo oggetto nella lista Globale, così viene ignorato su tutti i personaggi."
@@ -707,9 +762,9 @@ L["OPTIONS_IGNORE_ADD_FROM_BAGS_DESCRIPTION"] =
 	"Scegli qualsiasi cosa tu abbia con te. Le borse si chiudono quando si apre l'interfaccia delle opzioni, quindi questo sostituisce il trascinamento di un oggetto qui."
 L["OPTIONS_IGNORE_ADD_ID"] = "Aggiungi tramite ID oggetto"
 L["OPTIONS_IGNORE_ADD_ID_DESCRIPTION"] =
-	"Digita un ID oggetto, oppure fai Maiusc + clic su un collegamento a un oggetto in chat mentre questo campo è attivo."
+	"Digita un ID oggetto, oppure fai Maiusc + clic sinistro su un collegamento a un oggetto in chat mentre questo campo è attivo."
 L["OPTIONS_IGNORE_ADD_ID_INVALID"] =
-	"Digita un ID oggetto, oppure fai Maiusc + clic su un collegamento a un oggetto in chat."
+	"Digita un ID oggetto, oppure fai Maiusc + clic sinistro su un collegamento a un oggetto in chat."
 L["OPTIONS_IGNORE_REMOVE"] = "Rimuovi"
 L["OPTIONS_IGNORE_EMPTY"] = "Questa lista è vuota."
 L["OPTIONS_IGNORE_CLEAR"] = "Svuota lista"
@@ -719,6 +774,8 @@ L["OPTIONS_IGNORE_CLEAR_CONFIRM"] =
 	"Rimuovere tutti gli oggetti da questa lista? L'operazione non può essere annullata."
 -- %d is the item ID, shown while the client is still resolving the item.
 L["LOADING_ITEM"] = "Caricamento ID: %d"
+-- %d is how many of an item the bags hold, after its name on a menu's item row.
+L["ITEM_QUANTITY"] = "x%d"
 
 --[[
     Restocker options panel. The tree label stays "Restocker" in every locale:
@@ -731,8 +788,16 @@ L["OPTIONS_RESTOCKER_OPEN_BANK"] = "Apri in banca"
 L["OPTIONS_RESTOCKER_OPEN_BANK_DESCRIPTION"] = "Apre la tua lista di rifornimento quando visiti la banca."
 L["OPTIONS_RESTOCKER_OPEN_MERCHANT"] = "Apri dal mercante"
 L["OPTIONS_RESTOCKER_OPEN_MERCHANT_DESCRIPTION"] = "Apre la tua lista di rifornimento quando visiti un mercante."
+-- Restock List Position: a Reset row on the Restocker page; the button puts the window back where it first appears.
+L["RESTOCKER_RESET_LIST_POSITION"] = "Posizione della lista di rifornimento"
+L["OPTIONS_RESET"] = "Ripristina"
+L["OPTIONS_RESET_POSITION_DESCRIPTION"] = "Riporta la finestra dove appare all'inizio."
 -- The header over the three reminder rows below, which follow the Staples Pop-Up and Gold Reserve rows on the page.
 L["OPTIONS_RESTOCKER_REMINDERS_HEADER"] = "Promemoria"
+-- Low Means Under, the dropdown above the three reminders: the share of a row's Keep amount below which they call it low. Its values are percentages, written the same in every locale.
+L["OPTIONS_RESTOCKER_LOW_THRESHOLD"] = "Poco significa sotto il"
+L["OPTIONS_RESTOCKER_LOW_THRESHOLD_DESCRIPTION"] =
+	"Un oggetto conta come poco quando ne hai meno di questa quota di quanto chiede la tua lista di rifornimento, e come finito quando non ne hai più. Sopra la soglia non viene menzionato."
 L["OPTIONS_RESTOCKER_REMIND"] = "Attiva i promemoria di rifornimento in città"
 L["OPTIONS_RESTOCKER_REMIND_DESCRIPTION"] =
 	"Mostra un promemoria in chat quando ti manca qualcosa della tua lista di rifornimento e raggiungi una locanda o una città, o ti trovi già in una all'accesso."
@@ -794,6 +859,17 @@ L["OPTIONS_INVENTORY_REPORT_DESCRIPTION"] =
 	"Aggiunge al tooltip di un oggetto quanti ne hai nelle tue borse, nella tua banca e sugli altri tuoi personaggi. Disattivalo se un altro add-on mostra già questi conteggi."
 
 --[[
+    Recorded Characters: under the switch, each other character on this realm
+    the Inventory Report holds, with a remove icon whose hover text is
+    INVENTORY_REPORT_FORGET_CHARACTER. Its confirm's %s is the character's
+    name in its class color.
+]]
+L["INVENTORY_REPORT_RECORDED_CHARACTERS_HEADER"] = "Personaggi registrati"
+L["INVENTORY_REPORT_FORGET_CHARACTER"] = "Dimentica"
+L["INVENTORY_REPORT_FORGET_CHARACTER_CONFIRM"] =
+	"Dimenticare %s? Le sue borse e la sua banca spariscono dai tooltip di tutti gli oggetti e la sua scelta della lista di rifornimento viene cancellata. Accedendo con quel personaggio verrà registrato di nuovo."
+
+--[[
     Praise for the adopted Restocker code. The three names are proper nouns and
     stay as written in every locale; the sentences around them translate.
 ]]
@@ -820,15 +896,15 @@ L["OPTIONS_READINESS_DESCRIPTION"] =
     only the active profile, so nothing else on any panel can return them to
     their defaults.
 
-    The confirm names the one consequence a player would not otherwise predict.
-    Off is what the report ships as, so resetting switches it back off, and a
-    page that emptied itself with no warning would read as a bug.
+    The report's own on/off switch is left as it is, so resetting never
+    empties the page, and the button grays out while every setting is at its
+    default.
 ]]
 L["OPTIONS_READINESS_RESET"] = "Ripristina le impostazioni del rapporto di preparazione"
 L["OPTIONS_READINESS_RESET_DESCRIPTION"] =
 	"Riporta ai valori predefiniti ogni casella ed entrambe le soglie di questa pagina."
 L["OPTIONS_READINESS_RESET_CONFIRM"] =
-	"Ripristinare tutte le impostazioni del rapporto di preparazione ai valori predefiniti? Questo disattiva di nuovo anche il rapporto stesso."
+	"Ripristinare tutte le impostazioni del rapporto di preparazione ai valori predefiniti?"
 
 --[[
     The three sections, each a real header over the switches it covers. They
@@ -838,6 +914,11 @@ L["OPTIONS_READINESS_RESET_CONFIRM"] =
 L["OPTIONS_READINESS_BUFFS_HEADER"] = "Buff mancanti"
 L["OPTIONS_READINESS_ITEMS_HEADER"] = "Oggetti mancanti"
 L["OPTIONS_READINESS_CHARACTER_HEADER"] = "Personaggio"
+-- The summary line under each of the Readiness Report's three headers.
+L["OPTIONS_READINESS_BUFFS_SUMMARY"] = "I potenziamenti che dovresti avere prima dello scontro."
+L["OPTIONS_READINESS_ITEMS_SUMMARY"] =
+	"I consumabili che dovresti avere con te, e l'equipaggiamento che vale la pena riparare."
+L["OPTIONS_READINESS_CHARACTER_SUMMARY"] = "Impostazioni del tuo personaggio facili da dimenticare."
 
 -- Missing Buffs
 L["OPTIONS_READINESS_FLASK_DESCRIPTION"] =
@@ -855,22 +936,25 @@ L["OPTIONS_READINESS_SCROLLS_DESCRIPTION"] =
 ]]
 L["OPTIONS_READINESS_SOULSTONE_DESCRIPTION"] =
 	"Segnala quando nessuno nel tuo gruppo ha una Pietra dell'Anima attiva; una rimasta in una borsa non conta. Segnalato solo a uno Stregone che può crearne una."
-L["OPTIONS_READINESS_MAIN_HAND"] = "Buff arma (mano primaria)"
+L["OPTIONS_READINESS_MAIN_HAND"] = "Mano primaria"
 --[[
     Says the Shaman exemption outright, because a main-hand line that goes quiet
     the moment a Shaman joins reads as a broken switch otherwise.
 ]]
 L["OPTIONS_READINESS_MAIN_HAND_DESCRIPTION"] =
 	"Segnala un'arma nella mano primaria senza incantamento temporaneo. Conta qualsiasi incantamento, e resta in silenzio quando nel tuo gruppo c'è uno Sciamano."
-L["OPTIONS_READINESS_OFF_HAND"] = "Buff arma (mano secondaria)"
+-- WoW Forever, where Windfury Totem leaves the weapon alone, so no Shaman sentence.
+L["OPTIONS_READINESS_MAIN_HAND_DESCRIPTION_FOREVER"] =
+	"Segnala un'arma nella mano primaria senza incantamento temporaneo. Conta qualsiasi incantamento, come una pietra, un olio, un veleno o un buff arma da Sciamano."
+L["OPTIONS_READINESS_OFF_HAND"] = "Mano secondaria"
 L["OPTIONS_READINESS_OFF_HAND_DESCRIPTION"] =
-	"Segnala un'arma nella mano secondaria senza incantamento temporaneo. Conta qualsiasi incantamento: una pietra, un olio, un veleno o un buff arma da Sciamano."
+	"Segnala un'arma nella mano secondaria senza incantamento temporaneo. Conta qualsiasi incantamento, come una pietra, un olio, un veleno o un buff arma da Sciamano."
 --[[
     Names the OTHER threshold so the two cannot be mistaken for each other: the
     Macros panel has one that decides when a macro treats a buff as spent, and
     this one only decides when the report mentions it.
 ]]
-L["OPTIONS_READINESS_EXPIRING"] = "Buff in scadenza entro"
+L["OPTIONS_READINESS_EXPIRING"] = "In scadenza"
 L["OPTIONS_READINESS_EXPIRING_DESCRIPTION"] =
 	'Elenca ogni buff su di te che sta per scadere, non solo quelli applicati da Connoisseur & Restocker, ed è indipendente da "Rinnovo dei buff" nel pannello Macro.'
 -- %s is a whole or half number of minutes.
@@ -892,7 +976,7 @@ L["OPTIONS_READINESS_MANA_POTION_DESCRIPTION"] =
 -- %s is the client's name for the First Aid skill line.
 L["OPTIONS_READINESS_BANDAGES_SKILL_DESCRIPTION"] =
 	"Segnala quando non porti con te nessuna benda che la tua abilità in %s ti permetta di usare."
-L["OPTIONS_READINESS_DURABILITY"] = "Equipaggiamento danneggiato sotto"
+L["OPTIONS_READINESS_DURABILITY"] = "Equipaggiamento danneggiato"
 L["OPTIONS_READINESS_DURABILITY_DESCRIPTION"] =
 	"Mostra il collegamento di ogni oggetto equipaggiato con integrità inferiore a questa soglia, calcolata oggetto per oggetto, così compare anche una sola arma rotta."
 -- %d is a durability percentage.
@@ -927,21 +1011,23 @@ L["RESTOCKER_BANK_NOT_OPEN"] = "La banca non è aperta."
 L["RESTOCKER_DISABLED"] = "Il Restocker è disattivato. Attivalo in Opzioni > Add-on > Connoisseur & Restocker."
 --[[
     %s is the /crs slash command, colored at the call site. Only the bank flow
-    prints this, so the Shift hint names the bank; Shift is read as the window
+    prints this, the first time in a session, so the Shift hint names the bank;
+    later visits print RESTOCKER_COMPLETE_SHORT. Shift is read as the window
     opens (ns.OnRestockerBankFrameOpened), not stored as a preference.
 ]]
 L["RESTOCKER_COMPLETE"] =
 	"Rifornimento completato. Tieni premuto Maiusc mentre apri la banca per saltare il rifornimento. Digita %s per modificare la tua lista di rifornimento."
+L["RESTOCKER_COMPLETE_SHORT"] = "Rifornimento completato."
 L["RESTOCKER_STOPPED_BOTH_FULL"] = "Rifornimento interrotto. Le tue borse e la tua banca sono piene."
 L["RESTOCKER_STOPPED_BANK_FULL"] = "Rifornimento interrotto. La tua banca è piena; libera uno spazio e riaprila."
 L["RESTOCKER_STOPPED_BAG_FULL"] =
 	"Rifornimento interrotto. Le tue borse sono piene; libera uno spazio e riapri la banca."
 L["RESTOCKER_STOPPED_NO_PROGRESS"] = "Rifornimento interrotto. Nessun progresso possibile."
-L["RESTOCKER_STOPPED_COULD_NOT_MOVE"] = "Rifornimento interrotto. Impossibile spostare: %s."
+L["RESTOCKER_STOPPED_COULD_NOT_MOVE"] = "Rifornimento interrotto. Impossibile spostare %s."
 -- { count, item name }
 L["RESTOCKER_STUCK_ITEM_FORMAT"] = "%dx %s"
 L["RESTOCKER_STUCK_ITEM_EXTRA_FORMAT"] = "%dx %s (in eccesso)"
-L["RESTOCKER_STOPPED_ERROR"] = "Rifornimento interrotto a causa di un errore: %s"
+L["RESTOCKER_STOPPED_ERROR"] = "Rifornimento interrotto a causa di un errore. %s"
 --[[
     Printed during a merchant restock when the crafting-reagent buyer stands
     down: this merchant stocks some of the reagents the Restock List needs but
@@ -950,29 +1036,55 @@ L["RESTOCKER_STOPPED_ERROR"] = "Rifornimento interrotto a causa di un errore: %s
 ]]
 L["RESTOCKER_REAGENTS_SKIPPED"] =
 	"Questo mercante non vende tutti gli ingredienti necessari ai tuoi veleni. Non ne verrà comprato nessuno."
--- Printed on reaching an inn or a city while the Restock List is short of something.
-L["RESTOCKER_TOWN_REMINDER"] = "Non dimenticare di fare rifornimento mentre sei in città!"
+-- Printed on reaching an inn or a city while something on the Restock List is low or out. %s is the counts sentence (RESTOCKER_LOW_ONE and the rest, below).
+L["RESTOCKER_TOWN_REMINDER"] = "Ricorda di fare rifornimento mentre sei in città! %s"
 
 --[[
-    Headline for the merchant and bank reminders, which report on the way out
-    rather than nudging on arrival, so the count is the message. The in-town
-    reminder keeps its own line above.
+    The Restock window's status line (Restocker-Window-Footer.lua): every row
+    still short in your bags, Buy on or off, whatever the reminders' Low Means
+    Under threshold, then how many of those a merchant would buy. The window
+    is the full picture; the reminders say only what is low or out, in the
+    counts sentence below.
 
-    The count is of restocking orders -- Restock List rows with Buy switched on
-    that are still short in your bags -- so it never says "items", and never
-    puts a bare count after "short": "short 9 apples" reads as nine apples
-    missing, while the number here is nine ROWS, each short by anything from one
-    juice to a full stack. "Order" can only mean a line on a list, and it is the
-    word the code uses (BuildPurchaseOrder, purchaseOrders).
-
-    "Outstanding" is load-bearing, not decoration. "Restocking order" alone can
-    be read as the sequence restocking happens in, and the list UI is sortable,
-    so the word forcing the purchase-order sense has to stay beside the noun.
-    Same job as "filled" on RESTOCKER_RESTOCKED_ONE -- never print the bare
-    noun without one of them.
+    TRANSLATORS: the counts are of Restock List rows ("items"), each short by
+    anything from one to a full stack. In SHORT_BUY the first %d is the short
+    rows and the second the ones with Buy on. With none to buy, the rest come
+    from the bank. SHORT_ITEMS_TITLE titles the line's hover, which lists
+    every short item with SHORT_ITEMS_COUNT, { have, keep }, then
+    RESTOCKER_REPORT_MORE when the list is longer than it shows.
 ]]
-L["RESTOCKER_STILL_SHORT_ONE"] = "1 ordine di rifornimento in sospeso."
-L["RESTOCKER_STILL_SHORT_MANY"] = "%d ordini di rifornimento in sospeso."
+L["RESTOCKER_SHORT_BUY"] = "Mancano %d oggetti, %d da comprare."
+L["RESTOCKER_SHORT_ONE_BUY"] = "Manca 1 oggetto, 1 da comprare."
+L["RESTOCKER_SHORT_NONE_TO_BUY"] = "Mancano %d oggetti. Prendili dalla banca."
+L["RESTOCKER_SHORT_ONE_NONE_TO_BUY"] = "Manca 1 oggetto. Prendilo dalla banca."
+L["RESTOCKER_SHORT_ITEMS_TITLE"] = "Oggetti mancanti"
+L["RESTOCKER_SHORT_ITEMS_COUNT"] = "%d/%d"
+
+--[[
+    The counts sentence every reminder's headline is built on
+    (ns.RestockReminderCounts). OUT counts rows the bags hold none of; LOW
+    counts rows they hold some of but less than the Low Means Under share of
+    their Keep amount (restockLowThreshold). Rows at or above that line are
+    never mentioned. Out leads, so an empty slot is the first thing read.
+
+    The plain forms follow RESTOCKER_TOWN_REMINDER on arriving in town; the
+    STILL forms stand alone after closing a merchant or the bank, since you
+    have just shopped. When both counts are present only the out count takes
+    a noun, so OUT_AND_LOW_ONE is "out of 1 item" and the low %d needs none;
+    a locale whose grammar wants a noun on both can add one in its own words.
+]]
+L["RESTOCKER_LOW_ONE"] = "Ti resta poco di 1 oggetto."
+L["RESTOCKER_LOW_MANY"] = "Ti resta poco di %d oggetti."
+L["RESTOCKER_OUT_ONE"] = "Hai finito 1 oggetto."
+L["RESTOCKER_OUT_MANY"] = "Hai finito %d oggetti."
+L["RESTOCKER_OUT_AND_LOW_ONE"] = "Hai finito 1 oggetto, e ti resta poco di %d."
+L["RESTOCKER_OUT_AND_LOW_MANY"] = "Hai finito %d oggetti, e ti resta poco di %d."
+L["RESTOCKER_STILL_LOW_ONE"] = "Ti resta ancora poco di 1 oggetto."
+L["RESTOCKER_STILL_LOW_MANY"] = "Ti resta ancora poco di %d oggetti."
+L["RESTOCKER_STILL_OUT_ONE"] = "Ti manca ancora del tutto 1 oggetto."
+L["RESTOCKER_STILL_OUT_MANY"] = "Ti mancano ancora del tutto %d oggetti."
+L["RESTOCKER_STILL_OUT_AND_LOW_ONE"] = "Ti manca ancora del tutto 1 oggetto, e ti resta poco di %d."
+L["RESTOCKER_STILL_OUT_AND_LOW_MANY"] = "Ti mancano ancora del tutto %d oggetti, e ti resta poco di %d."
 
 --[[
     Level-up upgrades. The headline makes the Restock List the subject, so
@@ -998,15 +1110,15 @@ L["RESTOCKER_REMINDER_ITEM"] = "%d/%d %s"
 
 --[[
     Printed after buying at a vendor. Counts restocking orders FILLED -- Restock
-    List rows and poison ingredients whose whole requested amount was ordered --
+    List rows and poison ingredients whose whole requested amount arrived --
     not BuyMerchantItem calls. Forty juice bought in two stacks of twenty is one
     order filled; six of a requested twenty is not one at all, and belongs to
     the partial line below.
 
-    The claim has to be earned: PurchaseMerchantItem returns nothing, and the
-    caller decides filled or partly filled once per order, after the last slot,
-    from the units that order bought. What the vendor did not stock is
-    deliberately not mentioned here: the mini-map's Restocker Report owns the
+    The claim has to be earned: the summary decides filled or partly filled
+    once per order, after the buys have landed, from the units that reached
+    the bags. What the vendor did not stock is
+    deliberately not mentioned here: the mini-map menu's Restocker block owns the
     outstanding state, this line owns the event, and neither repeats the other.
 ]]
 L["RESTOCKER_RESTOCKED_ONE"] = "1 ordine di rifornimento evaso."
@@ -1014,7 +1126,7 @@ L["RESTOCKER_RESTOCKED_MANY"] = "%d ordini di rifornimento evasi."
 
 --[[
     The vendor had some of what an order asked for but not all of it. Its own
-    line rather than a clause on the one above, so the two counts stay
+    sentence rather than a clause on the one above, so the two counts stay
     independent and a mixed run needs no combined string -- both print when
     both are non-zero, and a run with no partials never mentions them.
 
@@ -1023,9 +1135,20 @@ L["RESTOCKER_RESTOCKED_MANY"] = "%d ordini di rifornimento evasi."
 ]]
 L["RESTOCKER_RESTOCKED_PARTIAL_ONE"] = "1 ordine di rifornimento evaso in parte."
 L["RESTOCKER_RESTOCKED_PARTIAL_MANY"] = "%d ordini di rifornimento evasi in parte."
+--[[
+    Follows the counts above on the same line: %s is what arrived, each item as
+    RESTOCKER_PURCHASED_ITEM and joined with LIST_SEPARATOR; the second %s is
+    what it cost, in gold, silver and copper. "Purchased [Item] x28, [Item] x20
+    for 1g 12s 40c."
+]]
+L["RESTOCKER_PURCHASED"] = "Hai acquistato %s per %s."
+-- One item in RESTOCKER_PURCHASED: { item link, units that arrived }. Wordless, kept a key so a locale can reorder it.
+L["RESTOCKER_PURCHASED_ITEM"] = "%s x%d"
+-- Joins the summary's sentences into one chat line: { what comes before, next sentence }.
+L["RESTOCKER_SUMMARY_FORMAT"] = "%s %s"
 -- Printed after the counts above when the bags ran out of room before every order was bought.
 L["RESTOCKER_BAGS_FULL_PARTIAL"] = "Le tue borse si sono riempite prima che fosse comprato tutto."
--- Printed after the counts above when gold ran out before every order was bought, while the Gold Reserve is off.
+-- Printed after the counts above when gold ran out before every order was bought, while the Gold Reserve is off or the purse started above it.
 L["RESTOCKER_OUT_OF_GOLD"] = "Oro insufficiente per completare il rifornimento."
 --[[
     RESTOCKER_OUT_OF_GOLD's line while the Gold Reserve is on, whole so each
@@ -1039,12 +1162,28 @@ L["RESTOCKER_OUT_OF_GOLD_RESERVE"] =
 -- /crs help lines. The command literals stay in code; these are the descriptions, and the show line reuses RESTOCKER_COMMAND_DESCRIPTION.
 
 -- Stands for the list name the player types after a /crs profile subcommand.
+L["RESTOCKER_HELP_TITLE"] = "Comandi della lista di rifornimento"
 L["RESTOCKER_HELP_NAME_PLACEHOLDER"] = "[nome]"
 L["RESTOCKER_HELP_PROFILE_ADD"] = "Aggiunge una lista con quel nome."
 L["RESTOCKER_HELP_PROFILE_DELETE"] = "Elimina la lista con quel nome."
 L["RESTOCKER_HELP_PROFILE_RENAME"] = "Rinomina la lista attuale con quel nome."
 L["RESTOCKER_HELP_PROFILE_COPY"] = "Sostituisce la lista attuale con una copia della lista con quel nome."
 L["RESTOCKER_HELP_PROFILE_USE"] = "Assegna a questo personaggio la lista con quel nome."
+--[[
+    /crs: RESTOCKER_LIST_NOT_FOUND is printed for a name after profile use,
+    delete or copy that matches no list (%s, the name typed).
+    RESTOCKER_SLASH_UNKNOWN is printed for a word the command doesn't know,
+    before the command list (the first %s, the word typed; the second, /crs
+    help in blue). Then the profile copy confirm (%s, the list in use, then the
+    list copied), the line naming the other characters on the list in use, and
+    the confirm's button.
+]]
+L["RESTOCKER_LIST_NOT_FOUND"] = 'Nessuna lista di rifornimento chiamata "%s".'
+L["RESTOCKER_SLASH_UNKNOWN"] = 'Comando Restocker sconosciuto "%s". Digita %s per l\'elenco.'
+L["RESTOCKER_PROFILE_COPY_CONFIRM"] =
+	"Sostituire tutto il contenuto di %s con una copia di %s? L'operazione non può essere annullata."
+L["RESTOCKER_PROFILE_COPY_CONFIRM_ALSO_USED_BY"] = "%s è usata anche da %s."
+L["RESTOCKER_REPLACE"] = "Sostituisci"
 
 --[[
     Starter List pop-up, the staples window: offers staples at login when the
@@ -1101,9 +1240,9 @@ L["STARTER_POPUP_ARROWS"] = "Frecce"
 ]]
 L["STARTER_POPUP_REAGENTS_HEADER"] = "Reagenti e strumenti"
 L["STARTER_POPUP_POISONS_HEADER"] = "Veleni"
--- %s is the client's name for the Rogue class, rogue-colored; the spaced colon is deliberate.
+-- %s is the client's name for the Rogue class, rogue-colored.
 L["STARTER_POPUP_POISONS_NOTE"] =
-	"%s : aggiungi il veleno finito alla tua lista e Connoisseur & Restocker comprerà automaticamente gli ingredienti da qualsiasi mercante che li venda tutti."
+	"%s. Aggiungi il veleno finito alla tua lista e Connoisseur & Restocker comprerà automaticamente gli ingredienti da qualsiasi mercante che li venda tutti."
 --[[
     Checkbox tooltips: { item name, amount }. The first is for ladder items;
     the second for single-tier reagents, which never upgrade.
@@ -1181,16 +1320,21 @@ L["RESTOCKER_ADD_FROM_BAGS_NONE"] = "Nulla da aggiungere dalle tue borse"
     the list, and Manage Lists.
 
     USED_BY's %s is those characters, the client's own names joined with
-    LIST_SEPARATOR, which also joins them on the selector's menu and in the
-    delete confirmation. Each name is colored by its class at the call site.
-    Keep USED_BY short: the line shares its row with the selector and the
-    Manage Lists button, and truncates when it outgrows the space. MANAGE is
-    that button's caption and the title of its tooltip.
+    LIST_SEPARATOR, which also joins them in LIST_USED_BY_NOTE, the note under
+    each list on the selector's menu, and in the delete confirmation. Each name
+    is colored by its class at the call site. Keep USED_BY short: the line
+    shares its row with the selector and the Manage Lists button, and
+    truncates when it outgrows the space. LIST_USED_BY_COUNT's %d is how many
+    characters use the list, on the right of the Manage Lists menu's Delete.
+    MANAGE is that button's caption, the title of its tooltip and its menu's
+    header.
 ]]
 L["RESTOCKER_PROFILE_LABEL"] = "Lista"
 L["RESTOCKER_PROFILE_TOOLTIP"] =
 	"Clicca per assegnare a questo personaggio un'altra lista di rifornimento o per iniziarne una nuova."
 L["RESTOCKER_USED_BY"] = "Usata da %s"
+L["RESTOCKER_LIST_USED_BY_NOTE"] = "Usata da %s."
+L["RESTOCKER_LIST_USED_BY_COUNT"] = "Usata da %d"
 L["RESTOCKER_MANAGE"] = "Gestisci liste"
 L["RESTOCKER_MANAGE_TOOLTIP"] = "Inizia una nuova lista, oppure copia, rinomina o elimina questa."
 --[[
@@ -1279,12 +1423,14 @@ L["RESTOCKER_COLUMN_AMOUNT"] = "Tieni"
 --[[
     A toggle column's heading sets the column for every item shown. HINT closes
     the heading's tooltip; ON and OFF are the two entries of the menu a click on
-    the heading opens, where %d is how many of the items shown the column can be
-    set on. Menu entries: title case, no terminal punctuation.
+    the heading opens, and SHOWN sits on the right of each, where %d is how many
+    of the items shown the column can be set on. Menu entries: title case, no
+    terminal punctuation.
 ]]
 L["RESTOCKER_COLUMN_BULK_HINT"] = "Clicca sull'intestazione per impostare questa opzione su tutti gli oggetti mostrati."
-L["RESTOCKER_BULK_ON"] = "Attiva (mostrati: %d)"
-L["RESTOCKER_BULK_OFF"] = "Disattiva (mostrati: %d)"
+L["RESTOCKER_BULK_ON"] = "Attiva"
+L["RESTOCKER_BULK_OFF"] = "Disattiva"
+L["RESTOCKER_BULK_SHOWN"] = "%d mostrati"
 
 L["RESTOCKER_GROUP_OTHER"] = "Altro"
 --[[
@@ -1314,22 +1460,15 @@ L["RESTOCKER_NO_MATCH_FILTER"] = "Nessun oggetto in questa lista corrisponde al 
 L["RESTOCKER_NO_MATCH_GROUP"] = "Non è rimasto nulla in questa categoria."
 
 --[[
-    The status line under the list. The orders count itself is
-    RESTOCKER_STILL_SHORT_ONE / _MANY above, and the all-stocked line is
-    MINIMAP_RESTOCKER_STOCKED, so the window, the reminders and the mini-map
-    tooltip say the same thing in the same words.
+    The status line under the list. Its counts are RESTOCKER_SHORT_BUY and the
+    rest above, and the all-stocked line is MINIMAP_RESTOCKER_STOCKED, so the
+    window and the mini-map menu say the same thing in the same words.
 
-    NO_ORDERS is the in-between: nothing for a merchant to fill, but a row with
-    Buy off is still short in the bags (its Keep number is yellow), so the
-    congratulation would be untrue. "Outstanding" stays beside the noun, as in
-    the counts.
-
-    REPORT_MORE closes the orders tooltip when the list is longer than it shows:
-    %d is how many were left out. REMOVED_ITEM's %s is the item's icon and name,
+    REPORT_MORE closes the short items tooltip when the list is longer than it
+    shows: %d is how many were left out. REMOVED_ITEM's %s is the item's icon and name,
     and UNDO is the button beside it that puts the item back; UNDO_TOOLTIP
     renders in the title slot.
 ]]
-L["RESTOCKER_NO_ORDERS"] = "Nessun ordine di rifornimento in sospeso."
 L["RESTOCKER_REPORT_MORE"] = "e %d in più"
 L["RESTOCKER_REMOVED_ITEM"] = "Hai rimosso %s."
 L["RESTOCKER_UNDO"] = "Annulla"
@@ -1373,16 +1512,16 @@ L["RESTOCKER_DEPOSIT_TOOLTIP_BODY"] =
 L["RESTOCKER_WITHDRAW_TOOLTIP_TITLE"] = "Preleva dalla banca"
 L["RESTOCKER_WITHDRAW_TOOLTIP_BODY"] = "Preleva dalla banca gli oggetti necessari quando la banca è aperta."
 
--- Required-reputation control (per-item vendor gate).
-L["RESTOCKER_REPUTATION_MENU_TITLE"] = "Reputazione richiesta"
 --[[
-    { standing label, discount percent }. The standings are the client's own
-    labels (FACTION_STANDING_LABEL5 to 8), so only "Any" has a key here.
+    Required-reputation control (per-item vendor gate). DISCOUNT is a standing's
+    discount percent, on the right of its row in the standings menu. The
+    standings are the client's own labels (FACTION_STANDING_LABEL5 to 8), so
+    only "Any" has a key here.
 
     Run through string.format, so its literal percent sign is escaped as %%,
     as is RESTOCKER_REPUTATION_TOOLTIP_DISCOUNTS' below.
 ]]
-L["RESTOCKER_REPUTATION_DISCOUNT_FORMAT"] = "%s (%d%% di sconto)"
+L["RESTOCKER_REPUTATION_DISCOUNT"] = "%d%% di sconto"
 L["RESTOCKER_REPUTATION_ANY"] = "Qualsiasi"
 L["RESTOCKER_REPUTATION_TOOLTIP_TITLE"] = "Reputazione richiesta con il mercante"
 --[[
@@ -1393,7 +1532,7 @@ L["RESTOCKER_REPUTATION_TOOLTIP_TITLE"] = "Reputazione richiesta con il mercante
     last sentence names the dash; "Any" is still the menu's first entry.
 ]]
 L["RESTOCKER_REPUTATION_TOOLTIP_DISCOUNTS"] =
-	"Clicca per impostare la reputazione che un mercante richiede prima che Connoisseur & Restocker compri da lui, il che riduce anche il prezzo: %s 5%%, %s 10%%, %s 15%%, %s 20%%. Con un trattino, Connoisseur & Restocker compra da qualsiasi mercante."
+	"Clicca per impostare la reputazione che un mercante richiede prima che Connoisseur & Restocker compri da lui, il che riduce anche il prezzo (%s 5%%, %s 10%%, %s 15%%, %s 20%%). Con un trattino, Connoisseur & Restocker compra da qualsiasi mercante."
 
 --[[
     Why a cell cannot be set on its row: the tooltip a dimmed cell shows under

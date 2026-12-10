@@ -25,9 +25,12 @@ local REGISTRY = ns.OPTIONS_REGISTRY
     panel passes the ID its parent's registration returned; Settings.GetCategory
     searches subcategories, and the tree draws each level indented.
 ]]
+local categoryIDs = {} -- Each panel's category ID by its registry name, for ns:OpenOptionsPanel
+
 local function RegisterChild(appName, builder, displayName, parentID)
 	AceConfig:RegisterOptionsTable(appName, builder)
 	local _, categoryID = AceConfigDialog:AddToBlizOptions(appName, displayName, parentID or L["ADDON_TITLE"])
+	categoryIDs[appName] = categoryID
 	return categoryID
 end
 
@@ -35,6 +38,7 @@ function ns.RegisterOptionsPanels()
 	AceConfig:RegisterOptionsTable(REGISTRY.General, ns.BuildGeneralOptions)
 	local mainPanel, mainCategoryID = AceConfigDialog:AddToBlizOptions(REGISTRY.General, L["ADDON_TITLE"])
 	ns.optionsFrames = { main = mainPanel, categoryID = mainCategoryID }
+	categoryIDs[REGISTRY.General] = mainCategoryID
 
 	--[[
 	    Macros panel (Options-Macros.lua) -- every macro setting, led by the
@@ -112,14 +116,18 @@ end
 -- Panel Navigation
 --------------------------------------------------------------------------------
 
-function ns.OpenOptionsPanel()
+--[[
+    Opens the root panel, or any panel by its registry key (ns.OPTIONS_REGISTRY),
+    inside the Blizzard Settings window.
+]]
+function ns:OpenOptionsPanel(key)
 	--[[
 	    Combat first: Blizzard's Settings panel is protected in combat, so every
 	    route below is blocked and the player would get an
 	    ADDON_ACTION_BLOCKED error naming the add-on instead of an answer. The
 	    gate sits at this single entry point, so the slash command and the
-	    mini-map button's Shift + Middle-Click answer identically. It returns --
-	    never queues the open for when combat ends.
+	    mini-map button's Right-Click answer identically. It returns -- never
+	    queues the open for when combat ends.
 	]]
 	if InCombatLockdown() then
 		ns.PrintMessage(L["CHAT_OPTIONS_IN_COMBAT"])
@@ -129,11 +137,13 @@ function ns.OpenOptionsPanel()
 	if not ns.optionsFrames then
 		return
 	end
-	if Settings and Settings.OpenToCategory and ns.optionsFrames.categoryID then
-		Settings.OpenToCategory(ns.optionsFrames.categoryID)
+	local appName = REGISTRY[key] or REGISTRY.General
+	local categoryID = categoryIDs[appName] or ns.optionsFrames.categoryID
+	if Settings and Settings.OpenToCategory and categoryID then
+		Settings.OpenToCategory(categoryID)
 		return
 	end
-	AceConfigDialog:Open(REGISTRY.General)
+	AceConfigDialog:Open(appName)
 end
 
 --------------------------------------------------------------------------------
@@ -142,7 +152,7 @@ end
 
 SLASH_CONNOISSEUR1 = "/foodie"
 SlashCmdList["CONNOISSEUR"] = function()
-	ns.OpenOptionsPanel()
+	ns:OpenOptionsPanel()
 end
 
 --[[

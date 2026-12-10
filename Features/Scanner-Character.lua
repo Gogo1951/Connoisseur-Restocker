@@ -18,6 +18,12 @@ ns.currentEngineeringSkill = 0
 -- Profession Skills
 --------------------------------------------------------------------------------
 
+local PROFESSIONS = {
+	{ idKey = "FIRST_AID_SKILL_LINE_ID", field = "currentFirstAidSkill" },
+	{ idKey = "ALCHEMY_SKILL_LINE_ID", field = "currentAlchemySkill" },
+	{ idKey = "ENGINEERING_SKILL_LINE_ID", field = "currentEngineeringSkill" },
+}
+
 --[[
     A profession's rank by its skill line ID (Game-IDs). 0 while unlearned.
 
@@ -28,51 +34,167 @@ ns.currentEngineeringSkill = 0
     be named apart from its skill line (French First Aid is "Premiers soins" as
     a spell but "Secourisme" as a skill line).
 
-    That list leaves out the lines under a collapsed header, so a skill not
-    found while a header is collapsed answers nil, and the caller keeps the last
-    rank read rather than reading the profession as unlearned.
+    That list leaves out the lines under a collapsed header. When a profession
+    is missing and a header is collapsed, the read opens the collapsed headers,
+    reads, and closes the same headers again, so the Skills tab looks as the
+    player left it. Headers are opened only out of combat with the Skills tab
+    closed; otherwise the last ranks stand until combat ends or the next skill
+    change.
+
+    Opening and closing a header fires SKILL_LINES_CHANGED, which reads the
+    skills again. isOpeningHeaders turns away the events fired during the read
+    itself. An event the client delivers later lands inside REOPEN_INTERVAL,
+    whose read does not open the headers again, and so does not fire another
+    event. A rank such a read can't see keeps its last value.
 ]]
 local GetSkillLineInfoByID = C_SkillInfo and C_SkillInfo.GetSkillLineInfoByID
 
-local function ReadSkillRank(skillLineID)
-	if GetSkillLineInfoByID then
-		local info = GetSkillLineInfoByID(skillLineID)
-		return info and info.rank or 0
-	end
+local REOPEN_INTERVAL = 0.5
 
-	local skillLineName = C_TradeSkillUI.GetTradeSkillDisplayName(skillLineID)
-	if not skillLineName or skillLineName == "" then
-		return 0
-	end
+local isOpeningHeaders = false
+local rereadPending = false
+local lastOpenedAt
 
-	local headerCollapsed = false
-	for i = 1, ns.GetNumSkillLines() do
-		local skillName, isHeader, isExpanded, skillRank = ns.GetSkillLineInfo(i)
+local function ReadListedRanks()
+	local ranks, anyCollapsed = {}, false
+	for index = 1, ns.GetNumSkillLines() or 0 do
+		local skillName, isHeader, isExpanded, skillRank = ns.GetSkillLineInfo(index)
 		if isHeader then
 			if not isExpanded then
-				headerCollapsed = true
+				anyCollapsed = true
 			end
-		elseif skillName == skillLineName then
-			return skillRank
+		elseif skillName then
+			ranks[skillName] = skillRank
+		end
+	end
+	return ranks, anyCollapsed
+end
+
+--[[
+    Back to front both ways: opening or closing a header adds or removes the
+    lines after it, which leaves the indices before it where they were.
+]]
+local function OpenCollapsedHeaders(opened)
+	for index = ns.GetNumSkillLines() or 0, 1, -1 do
+		local skillName, isHeader, isExpanded = ns.GetSkillLineInfo(index)
+		if isHeader and not isExpanded and skillName then
+			opened[skillName] = true
+			ns.ExpandSkillHeader(index)
+		end
+	end
+end
+
+local function CloseHeaders(opened)
+	for index = ns.GetNumSkillLines() or 0, 1, -1 do
+		local skillName, isHeader, isExpanded = ns.GetSkillLineInfo(index)
+		if isHeader and isExpanded and opened[skillName] then
+			ns.CollapseSkillHeader(index)
+		end
+	end
+end
+
+--[[
+    Ranks by skill line name for the names given. The second value is whether
+    the whole list was read: when false, a name missing from the ranks may sit
+    under a collapsed header rather than be unlearned.
+]]
+local function ReadRanksByName(names)
+	local ranks, anyCollapsed = ReadListedRanks()
+	if not anyCollapsed then
+		rereadPending = false
+		return ranks, true
+	end
+
+	local anyMissing = false
+	for _, name in ipairs(names) do
+		if ranks[name] == nil then
+			anyMissing = true
+			break
+		end
+	end
+	if not anyMissing then
+		rereadPending = false
+		return ranks, true
+	end
+
+	if not (ns.ExpandSkillHeader and ns.CollapseSkillHeader) then
+		return ranks, false
+	end
+	if lastOpenedAt and GetTime() - lastOpenedAt < REOPEN_INTERVAL then
+		return ranks, false
+	end
+	if InCombatLockdown() or (SkillFrame and SkillFrame:IsShown()) then
+		rereadPending = true
+		return ranks, false
+	end
+
+	isOpeningHeaders = true
+	local opened = {}
+	OpenCollapsedHeaders(opened)
+	local openedRanks = ReadListedRanks()
+	CloseHeaders(opened)
+	isOpeningHeaders = false
+	lastOpenedAt = GetTime()
+	rereadPending = false
+
+	return openedRanks, true
+end
+
+local function SetRank(field, rank)
+	if rank ~= ns[field] then
+		ns[field] = rank
+		return true
+	end
+	return false
+end
+
+-- Reads every profession rank the macros use; true when any of them moved.
+function ns.UpdateProfessionSkills()
+	if isOpeningHeaders then
+		return false
+	end
+
+	local changed = false
+	if GetSkillLineInfoByID then
+		for _, profession in ipairs(PROFESSIONS) do
+			local info = GetSkillLineInfoByID(ns[profession.idKey])
+			changed = SetRank(profession.field, info and info.rank or 0) or changed
+		end
+		return changed
+	end
+
+	local names, nameOf = {}, {}
+	for _, profession in ipairs(PROFESSIONS) do
+		local name = C_TradeSkillUI.GetTradeSkillDisplayName(ns[profession.idKey])
+		if name and name ~= "" then
+			names[#names + 1] = name
+			nameOf[profession] = name
 		end
 	end
 
-	if headerCollapsed then
-		return nil
+	local ranks, complete = ReadRanksByName(names)
+	for _, profession in ipairs(PROFESSIONS) do
+		local name = nameOf[profession]
+		local rank = name and ranks[name]
+		if rank == nil then
+			-- Missing from a list read in part: keep the last rank rather than reading it as unlearned.
+			rank = (name and not complete) and ns[profession.field] or 0
+		end
+		changed = SetRank(profession.field, rank) or changed
 	end
-	return 0
+	return changed
 end
 
-function ns.UpdateFirstAidSkill()
-	ns.currentFirstAidSkill = ReadSkillRank(ns.FIRST_AID_SKILL_LINE_ID) or ns.currentFirstAidSkill
+function ns.DeferProfessionSkillsRead()
+	rereadPending = true
 end
 
-function ns.UpdateAlchemySkill()
-	ns.currentAlchemySkill = ReadSkillRank(ns.ALCHEMY_SKILL_LINE_ID) or ns.currentAlchemySkill
-end
-
-function ns.UpdateEngineeringSkill()
-	ns.currentEngineeringSkill = ReadSkillRank(ns.ENGINEERING_SKILL_LINE_ID) or ns.currentEngineeringSkill
+function ns.RereadProfessionSkillsIfPending()
+	if not rereadPending then
+		return false
+	end
+	rereadPending = false
+	return ns.UpdateProfessionSkills()
 end
 
 --------------------------------------------------------------------------------
@@ -100,6 +222,12 @@ function ns.InitializeCharacterConstants()
 	ns.isForsaken = (raceToken == "Scourge")
 	if ns.isForsaken then
 		ns.cannibalizeSpellName = C_Spell.GetSpellName(ns.CANNIBALIZE_SPELL_ID)
+	end
+
+	-- Rapid Regeneration exists only where the data folder names it (WoW Forever).
+	ns.isTroll = (raceToken == "Troll")
+	if ns.isTroll and ns.RAPID_REGENERATION_SPELL_ID then
+		ns.rapidRegenerationSpellName = C_Spell.GetSpellName(ns.RAPID_REGENERATION_SPELL_ID)
 	end
 
 	--[[
@@ -135,7 +263,5 @@ function ns.InitializeCharacterConstants()
 		end
 	end
 
-	ns.UpdateFirstAidSkill()
-	ns.UpdateAlchemySkill()
-	ns.UpdateEngineeringSkill()
+	ns.UpdateProfessionSkills()
 end

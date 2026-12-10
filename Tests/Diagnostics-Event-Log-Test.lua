@@ -12,8 +12,8 @@
     WHAT IS PINNED HERE. A bounded log that fills with noise evicts the entries a
     bug report needs, so uncorrelated UI_ERROR_MESSAGE traffic folds into one
     counted row. The filter must never swallow what the add-on acts on, and a
-    firing it cannot classify is signal, so it logs verbatim. UNIT_AURA is only
-    counted at capture, and its handler writes the firings that mattered.
+    firing it cannot classify is signal, so it logs verbatim. UNIT_AURA is
+    dropped at capture, and its handler writes the firings that mattered.
 ]]
 
 local ROOT = arg[1] or "."
@@ -54,7 +54,8 @@ local SECRET = setmetatable({}, {
 		error("attempt to use a secret value")
 	end,
 })
-function ns.IsSecretValue(value)
+-- Event-Log.lua reads the client's own issecretvalue, so the stand-in is global.
+function issecretvalue(value)
 	return value == SECRET
 end
 
@@ -108,7 +109,7 @@ for _ = 1, 50 do
 end
 local report = ns:BuildEventLogReport()
 check("no log lines", #logLines(report), 0)
-check("counted row", hasLine(report, "UI_ERROR_MESSAGE(Ability is not ready yet.) x50"), true)
+check("counted row", hasLine(report, "UI_ERROR_MESSAGE(56, Ability is not ready yet.) x50"), true)
 
 say("2. A message the add-on acts on still logs as a full line")
 ns:StartEventLog()
@@ -118,22 +119,22 @@ check("one log line", #logLines(report), 1)
 check("full line", logLines(report)[1], "1000.000 UI_ERROR_MESSAGE(3, You can't use that item in this zone.)")
 check("nothing suppressed", report:find("Suppressed", 1, true), nil)
 
-say("3. A firing without a string message logs verbatim and is not counted")
+say("3. A firing without a numeric message id logs verbatim and is not counted")
 ns:StartEventLog()
-ns:LogEvent("UI_ERROR_MESSAGE", 56, 12)
+ns:LogEvent("UI_ERROR_MESSAGE", "Ability is not ready yet.")
 report = ns:BuildEventLogReport()
 check("one log line", #logLines(report), 1)
-check("verbatim", logLines(report)[1], "1000.000 UI_ERROR_MESSAGE(56, 12)")
+check("verbatim", logLines(report)[1], "1000.000 UI_ERROR_MESSAGE(Ability is not ready yet.)")
 check("nothing suppressed", report:find("Suppressed", 1, true), nil)
 
-say("4. UNIT_AURA is counted at capture, and ns:LogEventNow writes the firing that mattered")
+say("4. UNIT_AURA is dropped at capture, and ns:LogEventNow writes the firing that mattered")
 ns:StartEventLog()
 for _ = 1, 3 do
 	ns:LogEvent("UNIT_AURA", "player")
 end
 report = ns:BuildEventLogReport()
 check("no log lines", #logLines(report), 0)
-check("counted row", hasLine(report, "UNIT_AURA(player) x3"), true)
+check("nothing suppressed", report:find("Suppressed", 1, true), nil)
 ns:LogEventNow("UNIT_AURA", "player")
 report = ns:BuildEventLogReport()
 check("one log line", #logLines(report), 1)

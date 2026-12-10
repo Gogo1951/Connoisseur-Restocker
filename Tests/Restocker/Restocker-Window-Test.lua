@@ -10,8 +10,8 @@
     list, ladders and enUS strings -- and then drives it the way a player does: it clicks the
     buttons the window created, types in its boxes, hovers its cells and picks from its menus.
     Only the client is simulated: a frame is a table whose state (its scripts, its text, its
-    color, whether it is shown) is kept beside it, the bags are a table of counts, and an
-    AceGUI pullout is a list of entries that can be picked.
+    color, whether it is shown) is kept beside it, the bags are a table of counts, and a
+    Menu-Kit menu is a list of entries that can be picked.
 
     The widget mock is strict on purpose. It answers the methods the window is known to call
     and raises on any other, so a misspelt method fails here rather than in the client, where
@@ -23,10 +23,10 @@
          Keep box, which is what puts the number beside the item it belongs to.
       2. The yellow Keep mark follows the bags, bags only, and follows them live. It is
          never the red an error is drawn in.
-      3. The status line says what the reminders say, and says it three ways: orders
-         outstanding, in the Keep marks' own yellow; no orders while a Buy-off row is still
-         short; and fully stocked.
-      4. The orders tooltip lists what the mini-map's Restocker Report lists, capped.
+      3. The status line counts every row the Keep marks show, Buy on or off, and how many
+         of them it buys, in the Keep marks' own yellow; with none to buy it sends the rest
+         to the bank; and it says fully stocked.
+      4. The Short Items tooltip lists every short item, have/keep, capped.
       5. Rep rides on Buy, and draws a dash rather than the word "Any".
       6. A cell that cannot be set says why, and a one-tier ladder cannot upgrade.
       7. A column heading sets its column for the rows shown, and only those.
@@ -41,7 +41,8 @@
      13. An add that fails says why in the add box, or in chat with the window closed.
      14. Pick Staples leaves the window open.
      15. One menu at a time, and none outlives the window.
-     16. Add Item from Bags lists what the bags hold that the list lacks, and a pick adds it.
+     16. Add Item from Bags lists what the bags hold that the list lacks, with the count
+         carried and the item's own tooltip on hover, and a pick adds it.
      17. On Forever a character is its first name and surname, everywhere it is named or kept.
      18. A double-click on Remove takes off one row, not also the one that moves up under it.
      19. The filter lets go of the keyboard on Enter, and the add box after a drop.
@@ -97,7 +98,7 @@ local IGNORED = {}
 for name in
 	([[
 	EnableKeyboard EnableMouse EnableMouseWheel HighlightText RegisterForDrag SetAllPoints SetAlpha
-	SetAutoFocus SetClampedToScreen SetCursorPosition SetFrameStrata
+	SetAutoFocus SetClampedToScreen SetCursorPosition SetFrameStrata SetMaxLetters
 	SetHighlightFontObject SetJustifyH SetMovable SetNormalFontObject SetNormalTexture SetNumeric
 	SetPushedTexture SetResizable SetResizeBounds SetTexCoord SetTextInsets SetTexture
 	SetVertexColor SetWordWrap StartMoving StartSizing StopMovingOrSizing
@@ -139,6 +140,15 @@ end
 
 function methods:SetScript(name, handler)
 	state[self].scripts[name] = handler
+end
+function methods:HookScript(name, handler)
+	local before = state[self].scripts[name]
+	state[self].scripts[name] = function(...)
+		if before then
+			before(...)
+		end
+		return handler(...)
+	end
 end
 function methods:Show()
 	if not state[self].shown then
@@ -325,7 +335,7 @@ end
 local function session(opts)
 	opts = opts or {}
 	local ns = {}
-	local bags, printed, pullouts = {}, {}, {}
+	local bags, printed, kitMenus = {}, {}, {}
 	local cursor, popup
 	local staplesOpened, bankStops = 0, 0
 	focus = nil
@@ -368,8 +378,12 @@ local function session(opts)
 
 	-- The tooltip remembers its lines: a title or a line is a string, a double line a pair.
 	GameTooltip = { lines = {} }
-	function GameTooltip:SetOwner()
+	function GameTooltip:SetOwner(owner)
 		self.lines = {}
+		self.owner = owner
+	end
+	function GameTooltip:IsOwned(frame)
+		return self.owner == frame
 	end
 	function GameTooltip:SetText(line)
 		self.lines = { line }
@@ -383,9 +397,13 @@ local function session(opts)
 	function GameTooltip:SetHyperlink(link)
 		self.lines = { link }
 	end
+	function GameTooltip:SetItemByID(itemID)
+		self.lines = { "item:" .. itemID }
+	end
 	function GameTooltip:Show() end
 	function GameTooltip:Hide()
 		self.lines = {}
+		self.owner = nil
 	end
 
 	-- Every item is resolved; IDs from 900000 up stand in for a typo, with no item behind them.
@@ -510,68 +528,80 @@ local function session(opts)
 	end
 
 	--[[
-	    AceGUI's pullout and its items, as far as the window uses them. Clear lets go of the
-	    items it held, as the real one releases them, so an entry picked from a menu that has
-	    since been rebuilt no longer knows its pullout.
+	    Menu-Kit, as far as the window's menus use it: a menu is the list of entries it
+	    was last shown with, and whether it is shown. A dropdown marks each clickable
+	    entry to close it first, as the real one does, and its panel is a global under
+	    its name, as the real one's is, so the window can watch the rows it enters.
 	]]
-	local function newPullout()
-		local pullout = { items = {}, callbacks = {}, open = false, slider = {} }
-		-- The scroll bar, which the bag menu winds back to the top on every open.
-		function pullout.slider:SetValue(value)
-			pullout.scroll = value
-		end
-		function pullout:SetMaxHeight() end
-		function pullout:SetCallback(name, handler)
-			self.callbacks[name] = handler
-		end
-		function pullout:Clear()
-			for _, item in ipairs(self.items) do
-				item.pullout = nil
+	local function copyClosing(entries)
+		local list = {}
+		for index, entry in ipairs(entries) do
+			if entry.onClick and not entry.keepOpen and not entry.closes then
+				local copy = {}
+				for key, value in pairs(entry) do
+					copy[key] = value
+				end
+				copy.closes = true
+				entry = copy
 			end
-			self.items = {}
+			list[index] = entry
 		end
-		function pullout:AddItem(item)
-			self.items[#self.items + 1] = item
-			item.pullout = self
-		end
-		function pullout:SetWidth() end
-		function pullout:Open()
-			self.open = true
-		end
-		function pullout:Close()
-			self.open = false
-			if self.callbacks.OnClose then
-				self.callbacks.OnClose()
-			end
-		end
-		pullouts[#pullouts + 1] = pullout
-		return pullout
+		return list
 	end
-	local function newItem(kind)
-		local item = { kind = kind, callbacks = {} }
-		function item:SetText(label)
-			self.text = label
-		end
-		function item:SetValue(value)
-			self.value = value
-		end
-		function item:SetCallback(name, handler)
-			self.callbacks[name] = handler
-		end
-		function item:SetDisabled(disabled)
-			self.disabled = disabled
-		end
-		return item
-	end
-	local AceGUI = {
-		Create = function(_, kind)
-			if kind == "Dropdown-Pullout" then
-				return newPullout()
+	ns.MenuKit = {
+		CreateDropdownMenu = function(name)
+			local menu = { shown = false }
+			_G[name] = {}
+			function menu:Close()
+				if self.shown then
+					self.shown = false
+					local onClose = self.onClose
+					self.onClose = nil
+					if onClose then
+						onClose()
+					end
+				end
 			end
-			return newItem(kind)
+			function menu:IsOpenFor(owner)
+				return self.shown and self.anchor == owner
+			end
+			function menu:Open(owner, entries, onClose)
+				if self:IsOpenFor(owner) then
+					self:Close()
+					return
+				end
+				self:Close()
+				self.entries, self.onClose, self.anchor, self.shown = copyClosing(entries), onClose, owner, true
+			end
+			menu.panel = _G[name]
+			kitMenus[#kitMenus + 1] = menu
+			return menu
 		end,
-		Release = function(_, released)
-			released.open = false
+		CreateMenu = function(spec)
+			local hooks = {}
+			local menu = { shown = false, state = {} }
+			menu.frame = {
+				SetFrameStrata = function() end,
+				HookScript = function(_, script, handler)
+					hooks[script] = handler
+				end,
+			}
+			function menu:Show(owner)
+				self.state.anchor, self.entries, self.shown = owner, spec.build(), true
+			end
+			function menu:Hide()
+				if self.shown then
+					self.shown = false
+					if hooks.OnHide then
+						hooks.OnHide()
+					end
+				end
+			end
+			function menu:IsShown()
+				return self.shown
+			end
+			kitMenus[#kitMenus + 1] = menu
+			return menu
 		end,
 	}
 
@@ -587,7 +617,7 @@ local function session(opts)
 				end,
 			}
 		end
-		return AceGUI
+		return {}
 	end
 
 	-- What the window's files take from the rest of the add-on.
@@ -621,6 +651,7 @@ local function session(opts)
 	loadAddonFile("Features/Restocker/Restocker-Saved-Lists.lua")
 	loadAddonFile("Features/Restocker/Restocker-Bags.lua")
 	loadAddonFile("Features/Restocker/Restocker-Merchant.lua")
+	loadAddonFile("Features/Restocker/Restocker-Merchant-Report.lua")
 	loadAddonFile("Features/Restocker/Restocker-Upgrade.lua")
 	loadAddonFile("Features/Restocker/Restocker-Window-Widgets.lua")
 	loadAddonFile("Features/Restocker/Restocker-Window.lua")
@@ -813,60 +844,115 @@ local function session(opts)
 		return plain(text(window.footer.statusText))
 	end
 
-	-- The one pullout that is open, or nil; two open at once is itself a failure.
+	-- The one menu that is open, or nil; two open at once is itself a failure.
 	function s.menu()
 		local open
-		for _, pullout in ipairs(pullouts) do
-			if pullout.open then
+		for _, menu in ipairs(kitMenus) do
+			if menu.shown then
 				assert(not open, "two menus are open at once")
-				open = pullout
+				open = menu
 			end
 		end
 		return open
 	end
 
-	-- The open menu's entries, top to bottom, rules left out.
+	--[[
+	    An entry as the kit writes it, colors and all: an item row its icon, its name and
+	    the count the bags hold; any other its left side, then " … " and its right side.
+	]]
+	local function entryWritten(entry)
+		if entry.kind == "item" then
+			local name, _, _, _, _, _, _, _, _, icon = C_Item.GetItemInfo(entry.link or entry.itemID)
+			return ("|T%s:0|t %s %s"):format(icon, name, L["ITEM_QUANTITY"]:format(entry.count))
+		end
+		return (entry.left or "") .. (entry.right and (" … " .. entry.right) or "")
+	end
+
+	-- The open menu's entries, top to bottom, spacers and lines left out.
+	local function menuRows()
+		local rows = {}
+		for _, entry in ipairs(s.menu().entries) do
+			if entry.kind ~= "spacer" and entry.kind ~= "separator" then
+				rows[#rows + 1] = entry
+			end
+		end
+		return rows
+	end
+
+	-- The open menu's rows as the player reads them, top to bottom.
 	function s.menuTexts()
 		local texts = {}
-		for _, item in ipairs(s.menu().items) do
-			if item.kind ~= "Dropdown-Item-Separator" then
-				texts[#texts + 1] = plain(item.text)
-			end
+		for _, entry in ipairs(menuRows()) do
+			texts[#texts + 1] = plain(entryWritten(entry))
 		end
 		return table.concat(texts, " / ")
 	end
 
-	--[[
-	    Pick the open menu's entry whose text starts with the given words, running what
-	    the real item runs: an Execute fires OnClick and then closes whatever pullout still
-	    holds it, a Toggle fires OnValueChanged and leaves closing to its handler.
-	]]
-	function s.pick(label)
-		for _, item in ipairs(s.menu().items) do
-			if item.text and item.text:sub(1, #label) == label then
-				if item.kind == "Dropdown-Item-Toggle" then
-					item.value = not item.value
-					item.callbacks.OnValueChanged(item, "OnValueChanged", item.value)
-				elseif not item.disabled then
-					item.callbacks.OnClick(item, "OnClick")
-					if item.pullout then
-						item.pullout:Close()
-					end
-				end
-				return
+	-- The open menu's first row whose text starts with the given words.
+	local function menuRow(label)
+		for _, entry in ipairs(menuRows()) do
+			if plain(entryWritten(entry)):sub(1, #label) == label then
+				return entry
 			end
 		end
-		error("the open menu has no entry " .. label, 2)
+		error("the open menu has no entry " .. label, 3)
+	end
+
+	--[[
+	    Pick the open menu's entry whose text starts with the given words, running what
+	    the kit's row runs: nothing for a disabled row or one with no click, else the menu
+	    closes first for a pick that closes it, then the entry's onClick.
+	]]
+	function s.pick(label)
+		local entry = menuRow(label)
+		if entry.disabled or not entry.onClick then
+			return
+		end
+		if entry.closes then
+			local menu = s.menu()
+			if menu.Close then
+				menu:Close()
+			else
+				menu:Hide()
+			end
+		end
+		entry.onClick()
 	end
 
 	-- One entry of the open menu as it is written, colors and all: the one starting with the given words.
 	function s.menuEntry(label)
-		for _, item in ipairs(s.menu().items) do
-			if item.text and item.text:sub(1, #label) == label then
-				return item.text
-			end
+		return entryWritten(menuRow(label))
+	end
+
+	-- One entry of the open menu itself, for what the kit reads off it beyond its words.
+	function s.menuRow(label)
+		return menuRow(label)
+	end
+
+	--[[
+	    Rest the cursor on an entry of the open menu and take it off again, as the kit's
+	    row hands its panel the entry it enters: the tooltip's lines while it rests, and
+	    whether the tooltip is gone once it leaves.
+	]]
+	function s.hoverMenuRow(label)
+		local entry = menuRow(label)
+		local menu = s.menu()
+		local menuLine = { hooks = {} }
+		function menuLine:HookScript(script, handler)
+			self.hooks[script] = handler
 		end
-		error("the open menu has no entry " .. label, 2)
+		GameTooltip.lines = {}
+		if menu.panel and menu.panel.onEnterRow then
+			menu.panel.onEnterRow(menuLine, entry)
+		end
+		local lines = {}
+		for index, line in ipairs(GameTooltip.lines) do
+			lines[index] = plain(line)
+		end
+		if menuLine.hooks.OnLeave then
+			menuLine.hooks.OnLeave(menuLine)
+		end
+		return lines, #GameTooltip.lines == 0
 	end
 
 	function s.pickUp(itemID)
@@ -959,63 +1045,77 @@ s.type(s.rowOf(8950).amountBox, "20")
 check("typing a Keep the bags already hold clears it", s.keepIsMarked(8950), false)
 check("and the amount is live", s.list()[8950].amount, 20)
 
-print("3. The status line counts restocking orders, in the reminders' words")
+print("3. The status line counts the short rows, Buy or not, and how many it buys")
 s = session()
 local MARKED = "|cff" .. s.ns.RESTOCKER_WINDOW_COLORS.KEEP_SHORT
-check("pies and potions", s.status(), "2 restocking orders outstanding.")
-check("in the yellow of the Keep marks it counts", s.statusWritten(), MARKED .. "2 restocking orders outstanding.|r")
+check("pies, potions and the Buy-off squid", s.status(), "Short on 3 items, 2 to buy.")
+check("in the yellow of the Keep marks it counts", s.statusWritten(), MARKED .. "Short on 3 items, 2 to buy.|r")
 s.bags[8950] = 40
 s.bagsChanged()
-check("potions", s.status(), "1 restocking order outstanding.")
+check("potions and squid", s.status(), "Short on 2 items, 1 to buy.")
 s.bags[13444] = 10
 s.bagsChanged()
-check("none, but the squid is short with Buy off", s.status(), "No restocking orders outstanding.")
-check("which is said plainly, with no color of its own", s.statusWritten(), "No restocking orders outstanding.")
+check("only the squid, short with Buy off", s.status(), "Short on 1 item. Take it from your bank.")
+check("still in the yellow of its Keep mark", s.statusWritten():sub(1, #MARKED), MARKED)
 s.click(s.rowOf(13928).cells.buy)
-check("switching its Buy on makes it an order", s.status(), "1 restocking order outstanding.")
-check("and the line yellow again", s.statusWritten():sub(1, #MARKED), MARKED)
+check("switching its Buy on makes it one to buy", s.status(), "Short on 1 item, 1 to buy.")
+s.click(s.rowOf(13928).cells.buy)
+s.click(s.rowOf(8950).cells.buy)
+s.bags[8950] = 22
+s.bagsChanged()
+check("two short, both with Buy off", s.status(), "Short on 2 items. Take them from your bank.")
+s.click(s.rowOf(8950).cells.buy)
+s.bags[8950] = 40
+s.bagsChanged()
 s.bags[13928] = 20
 s.bagsChanged()
 check("nothing short at all", s.status(), "Congratulations, you're fully stocked up!")
 check("in the green of a thing that is on", s.statusWritten():sub(1, 10), s.ns.GetColor("ON"))
 
-print("4. Hovering the count lists the orders, like the mini-map's Restocker Report, capped at 20")
+print("4. Hovering the count lists every short item, Buy or not, capped at 20")
 s = session()
 local lines = s.hover(s.window.footer.status)
-check("the report's title", lines[1], "Restocker Report")
+check("the title", lines[1], "Short Items")
 check(
-	"the first order, by icon and bare name",
+	"the Buy-off squid too, by icon and bare name",
 	lines[2],
-	"|Ticon:8950:14:14|t |Hitem:8950|hHomemade Cherry Pie|h | 22/40"
+	"|Ticon:13928:14:14|t |Hitem:13928|hGrilled Squid|h | 6/20"
 )
-check("the second", lines[3], "|Ticon:13444:14:14|t |Hitem:13444|hMajor Mana Potion|h | 4/10")
-check("and no more", lines[4], nil)
+check("then the pies", lines[3], "|Ticon:8950:14:14|t |Hitem:8950|hHomemade Cherry Pie|h | 22/40")
+check("and the potions", lines[4], "|Ticon:13444:14:14|t |Hitem:13444|hMajor Mana Potion|h | 4/10")
+check("and no more", lines[5], nil)
 for itemID = 50001, 50025 do
 	s.list()[itemID] = s.row(itemID, 5)
 end
 s.ns.UpdateRestockList()
-check("27 orders", s.status(), "27 restocking orders outstanding.")
+check("28 short, 27 to buy", s.status(), "Short on 28 items, 27 to buy.")
 lines = s.hover(s.window.footer.status)
 check("a title and 20 rows, then a closing line", #lines, 22)
-check("which counts the rest", lines[22], "and 7 more")
+check("which counts the rest", lines[22], "and 8 more")
 for itemID in pairs(s.list()) do
 	s.bags[itemID] = 1000
 end
 s.bagsChanged()
-check("nothing outstanding draws no tooltip", #s.hover(s.window.footer.status), 0)
+check("nothing short draws no tooltip", #s.hover(s.window.footer.status), 0)
 
 print("5. Rep draws a dash for no standing, names one that is set, and rides on Buy")
 s = session()
 check("no standing", s.cell(8950, "reputation"), "off")
 s.click(s.rowOf(8950).cells.reputation)
 check(
-	"the standings menu",
+	"the standings menu, most off first and Any last",
 	s.menuTexts(),
-	"Required Reputation / Any / Friendly (5% off) / Honored (10% off) / Revered (15% off) / Exalted (20% off)"
+	"Exalted … 20% Off / Revered … 15% Off / Honored … 10% Off / Friendly … 5% Off / Any"
 )
+check("with no standing set, Any is the one checked", s.menuRow("Any").selected, true)
+check("and Any is gray", s.menuRow("Any").leftColor, "MUTED")
 s.pick("Honored")
 check("the cell names the standing", s.cell(8950, "reputation"), "Honored")
 check("and the menu is gone", s.menu(), nil)
+s.click(s.rowOf(8950).cells.reputation)
+check("opened again, the pick is checked", s.menuRow("Honored").selected, true)
+s.click(s.rowOf(8950).cells.reputation)
+check("and a second click on the cell closes it", s.menu(), nil)
 s.click(s.rowOf(8950).cells.buy)
 check("with Buy off it is not applicable", s.cell(8950, "reputation"), "na")
 s.click(s.rowOf(8950).cells.reputation)
@@ -1043,15 +1143,11 @@ local headings = s.ns.restockColumnHeader.cells
 check("the heading's tooltip ends with the hint", s.hover(headings.buy)[5], s.L["RESTOCKER_COLUMN_BULK_HINT"])
 check("Rep's heading only explains", #s.hover(headings.reputation), 3)
 s.click(headings.buy)
-check("Buy can be set on all six", s.menuTexts(), "Buy from Merchant / Turn On for 6 Shown / Turn Off for 6 Shown")
+check("Buy can be set on all six", s.menuTexts(), "Turn On … 6 Shown / Turn Off … 6 Shown")
 s.click(headings.buy)
 check("a second click closes it", s.menu(), nil)
 s.click(headings.upgrade)
-check(
-	"Upgrade on the three with a ladder to climb",
-	s.menuTexts(),
-	"Upgrade as You Level / Turn On for 3 Shown / Turn Off for 3 Shown"
-)
+check("Upgrade on the three with a ladder to climb", s.menuTexts(), "Turn On … 3 Shown / Turn Off … 3 Shown")
 s.pick("Turn Off")
 check("water's Upgrade is off", s.cell(8766, "upgrade"), "off")
 check("the Hearthstone's was never written", s.list()[6948].upgrade, nil)
@@ -1059,16 +1155,13 @@ check("and the menu closed", s.menu(), nil)
 s.ns.SelectRestockGroup("Quest")
 check("Quest shows one row", s.shownCount(), 1)
 s.click(headings.buy)
-check("the count is of the rows shown", s.menuTexts(), "Buy from Merchant / Turn On for 1 Shown / Turn Off for 1 Shown")
+check("the count is of the rows shown", s.menuTexts(), "Turn On … 1 Shown / Turn Off … 1 Shown")
 s.pick("Turn Off")
 check("the quest row's Buy is off", s.list()[12840].buyFromMerchant, false)
 check("the rows not shown are untouched", s.list()[8950].buyFromMerchant, true)
 s.click(headings.extra)
-check(
-	"Extra has nothing to set where Buy is off",
-	s.menuTexts(),
-	"Buy Extra / Turn On for 0 Shown / Turn Off for 0 Shown"
-)
+check("Extra has nothing to set where Buy is off", s.menuTexts(), "Turn On … 0 Shown / Turn Off … 0 Shown")
+check("so its entries are disabled", s.menuRow("Turn On").disabled, true)
 s.pick("Turn On")
 check("so its entries do nothing", s.list()[12840].buyExtra, nil)
 
@@ -1083,7 +1176,7 @@ check(
 	plain(text(footer.removedText)),
 	"Removed |Ticon:8950:14:14|t |Hitem:8950|hHomemade Cherry Pie|h."
 )
-check("beside the count, not in its place", s.status(), "1 restocking order outstanding.")
+check("beside the count, not in its place", s.status(), "Short on 2 items, 1 to buy.")
 check("Undo is showing", shown(footer.undo), true)
 check("as a panel button, like the window's others", template(footer.undo), template(s.window.listBar.manageButton))
 check("captioned", text(footer.undo), "Undo")
@@ -1150,11 +1243,17 @@ fire(bar.selector, "OnMouseDown")
 check(
 	"the selector's menu says whose each list is",
 	s.menuTexts(),
-	"Bank  Coinpurse-OldBlanchy / Druid  Fernwhisper / Druid (2)  Mossbark, Thornhoof / New List"
+	"Bank / Used by Coinpurse-OldBlanchy. / Druid / Used by Fernwhisper. / "
+		.. "Druid (2) / Used by Mossbark, Thornhoof. / New List"
 )
-check("there too a name wears its class color", s.menuEntry("Bank"), "Bank  |cff3FC7EBCoinpurse-OldBlanchy|r")
-check("and is muted until its class is known", s.menuEntry("Druid  "), "Druid  |cff808080Fernwhisper|r")
-s.pick("Druid  ")
+check("the list in use is the one checked", s.menuRow("Druid (2)").selected, true)
+check(
+	"there too a name wears its class color",
+	s.menuEntry("Used by Coinpurse"),
+	"Used by |cff3FC7EBCoinpurse-OldBlanchy|r."
+)
+check("and is muted until its class is known", s.menuEntry("Used by Fern"), "Used by |cff808080Fernwhisper|r.")
+s.pick("Druid")
 check("picking a list switches to it", s.settings.currentList, "Druid")
 check("and the bar follows", plain(text(bar.users)), "Used by Fernwhisper, Mossbark")
 check(
@@ -1168,8 +1267,9 @@ check("the button reads", text(bar.manageButton), "Manage Lists")
 check(
 	"the Manage Lists menu",
 	s.menuTexts(),
-	"New List / Copy This List into a New One / Rename This List / Delete This List"
+	"Manage Lists … C & R / New List / Copy This List Into a New One / Rename This List / Delete This List … Used by 2"
 )
+check("Delete is the red row", s.menuRow("Delete").leftColor, "OFF")
 s.pick("Rename")
 check("renaming swaps the selector for a field", shown(bar.renameBox) and not shown(bar.selector), true)
 check("holding the name", text(bar.renameBox), "Druid (2)")
@@ -1382,15 +1482,15 @@ print("15. One menu at a time, and none outlives the window")
 s = session()
 s.click(s.window.listBar.manageButton)
 s.click(s.ns.restockColumnHeader.cells.buy)
-check("a column menu replaces the Manage Lists menu", s.menuTexts():match("^[^/]+"), "Buy from Merchant ")
+check("a column menu replaces the Manage Lists menu", s.menuTexts():match("^[^/]+"), "Turn On … 6 Shown ")
 s.click(s.rowOf(8950).cells.reputation)
-check("the standings menu replaces it", s.menuTexts():match("^[^/]+"), "Required Reputation ")
+check("the standings menu replaces it", s.menuTexts():match("^[^/]+"), "Exalted … 20% Off ")
 fire(s.window.listBar.selector, "OnMouseDown")
-check("the list menu replaces that", s.menuTexts():match("^[^/]+"), "Bank  Coinpurse-OldBlanchy ")
+check("the list menu replaces that", s.menuTexts():match("^[^/]+"), "Bank ")
 fire(s.window.bagMenu, "OnMouseDown")
 check("the bag menu replaces that", s.menuTexts(), "Nothing in Your Bags to Add")
 s.click(s.window.listBar.manageButton)
-check("and the Manage Lists menu replaces the bag menu", s.menuTexts():match("^[^/]+"), "New List ")
+check("and the Manage Lists menu replaces the bag menu", s.menuTexts():match("^[^/]+"), "Manage Lists … C & R ")
 fire(s.window.bagMenu, "OnMouseDown")
 s.window:Hide()
 check("closing the window closes it", s.menu(), nil)
@@ -1402,12 +1502,16 @@ check("a redraw closes a column menu, whose count it would stale", s.menu(), nil
 print("16. Add Item from Bags lists what the bags hold that the list lacks, and a pick adds it")
 s = session()
 local bagMenu = s.window.bagMenu
--- A menu line as the player reads it: the icon, then the item's name, with none of a link's brackets.
+-- A menu line as the player reads it: the icon at line height, the item's name, then how many the bags hold.
 local function bagEntry(itemID, name)
-	return ("|Ticon:%d:14:14|t |Hitem:%d|h%s|h"):format(itemID, itemID, name)
+	return ("|Ticon:%d:0|t %s x%d"):format(itemID, name, s.bags[itemID] or 0)
 end
-local BANDAGE = bagEntry(14530, "Heavy Runecloth Bandage")
-local SILK = bagEntry(4306, "Silk Cloth")
+local function bandage()
+	return bagEntry(14530, "Heavy Runecloth Bandage")
+end
+local function silk()
+	return bagEntry(4306, "Silk Cloth")
+end
 check("the closed menu wears its caption", s.hover(bagMenu)[1], "Add Item from Bags")
 check("drawn as the hints beside it are", font(bagMenu.caption), font(s.window.addPlaceholder))
 check("small and grey", font(bagMenu.caption), "GameFontDisableSmall")
@@ -1419,18 +1523,21 @@ s.click(bagMenu.arrow)
 check("a second click, on the field or its arrow, closes it", s.menu(), nil)
 s.bags[4306], s.bags[14530] = 40, 12
 s.click(bagMenu.arrow)
-check("what the list lacks, by name, as the reports draw an item", s.menuTexts(), BANDAGE .. " / " .. SILK)
+check("what the list lacks, by name, with the count carried", s.menuTexts(), bandage() .. " / " .. silk())
+local tooltip, hidden = s.hoverMenuRow("|Ticon:4306")
+check("hovering one shows the item's own tooltip", tooltip[1], "|Hitem:4306|h[Silk Cloth]|h")
+check("and leaving it hides the tooltip", hidden, true)
 s.pick("|Ticon:4306")
 check("a pick adds the item", s.list()[4306] ~= nil, true)
 check("at one stack, whatever the bags hold", s.list()[4306].amount, 20)
 check("into the New group", s.ns.restockNewItems[4306], true)
 check("and closes the menu", s.menu(), nil)
 fire(bagMenu, "OnMouseDown")
-check("the next opening no longer offers it", s.menuTexts(), BANDAGE)
+check("the next opening no longer offers it", s.menuTexts(), bandage())
 s.click(s.rowOf(4306).removeButton)
 check("a change to the list closes a menu it would stale", s.menu(), nil)
 fire(bagMenu, "OnMouseDown")
-check("and the item removed is on offer again", s.menuTexts(), BANDAGE .. " / " .. SILK)
+check("and the item removed is on offer again", s.menuTexts(), bandage() .. " / " .. silk())
 s.ns.SwitchRestockList("Bank")
 fire(bagMenu, "OnMouseDown")
 check(
@@ -1439,11 +1546,11 @@ check(
 	table.concat({
 		bagEntry(13928, "Grilled Squid"),
 		bagEntry(6948, "Hearthstone"),
-		BANDAGE,
+		bandage(),
 		bagEntry(8950, "Homemade Cherry Pie"),
 		bagEntry(13444, "Major Mana Potion"),
 		bagEntry(8766, "Morning Glory Dew"),
-		SILK,
+		silk(),
 	}, " / ")
 )
 fire(bagMenu, "OnMouseDown")
@@ -1466,11 +1573,11 @@ fire(bar.selector, "OnMouseDown")
 check(
 	"and so does the selector's menu",
 	s.menuTexts(),
-	"Bank  Coinpurse Goldweigh / Druid  Fernwhisper Dawnmist / "
-		.. "Druid (2)  Mossbark Greenleaf, Thornhoof Oakheart / New List"
+	"Bank / Used by Coinpurse Goldweigh. / Druid / Used by Fernwhisper Dawnmist. / "
+		.. "Druid (2) / Used by Mossbark Greenleaf, Thornhoof Oakheart. / New List"
 )
-check("in its class color", s.menuEntry("Bank"), "Bank  |cff3FC7EBCoinpurse Goldweigh|r")
-s.pick("Druid  ")
+check("in its class color", s.menuEntry("Used by Coinpurse"), "Used by |cff3FC7EBCoinpurse Goldweigh|r.")
+s.pick("Druid")
 check("a list picked is kept on this character's profile", s.profileOf("Mossbark").restockList, "Druid")
 check("and on nobody else's", s.profileOf("Thornhoof").restockList, "Druid (2)")
 s.ns.SwitchRestockList("Druid (2)")
@@ -1547,6 +1654,49 @@ check("any free slot counts by default", s.ns.HasFreeBagSlot(bankLike), true)
 check("the herb bag is not general room", s.ns.HasFreeBagSlot(bankLike, true), false)
 freeSlots[1][1] = 1
 check("a free general slot is", s.ns.HasFreeBagSlot(bankLike, true), true)
+
+print("22. Switching lists opens the new one on All, scrolled to the top")
+s = session()
+local pickedGroup
+for _, row in ipairs(s.ns.restockCategoryRowPool) do
+	if row.isInUse and row.group and row.group ~= s.L["RESTOCKER_GROUP_NEW"] then
+		pickedGroup = row.group
+		break
+	end
+end
+s.ns.SelectRestockGroup(pickedGroup)
+s.window.scrollFrame:SetVerticalScroll(40)
+check("a category is picked first", s.ns.restockSelectedGroup ~= nil, true)
+s.ns.UseRestockList("Bank")
+check("the new list shows every category", s.ns.restockSelectedGroup, nil)
+check("from its top", s.window.scrollFrame:GetVerticalScroll(), 0)
+
+print("23. The filter waits for two letters, counted as letters, not bytes")
+s = session()
+s.ns.restockListFilter = "п" -- one Cyrillic letter, two bytes
+check("one Cyrillic letter filters nothing", s.ns.BuildRestockView({}).filter, nil)
+s.ns.restockListFilter = "пи"
+check("two do", s.ns.BuildRestockView({}).filter ~= nil, true)
+s.ns.restockListFilter = nil
+
+print("24. An emptied Keep box puts its amount back; a typed 0 stays")
+s = session()
+local keepBox = s.rowOf(8950).amountBox
+keepBox:SetFocus()
+s.type(keepBox, "")
+check("an empty box saves nothing while typing", s.list()[8950].amount, 40)
+keepBox:ClearFocus()
+check("leaving it keeps the old amount", s.list()[8950].amount, 40)
+check("and shows it again", text(keepBox), "40")
+keepBox:SetFocus()
+s.type(keepBox, "")
+fire(keepBox, "OnEnterPressed")
+check("Enter on an empty box keeps it too", s.list()[8950].amount, 40)
+keepBox = s.rowOf(8950).amountBox
+keepBox:SetFocus()
+s.type(keepBox, "0")
+keepBox:ClearFocus()
+check("a typed 0 is saved", s.list()[8950].amount, 0)
 
 print("")
 if failures == 0 then

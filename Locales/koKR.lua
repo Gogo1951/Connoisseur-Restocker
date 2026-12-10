@@ -93,9 +93,10 @@ L["MESSAGE_MACRO_SLOTS_FULL"] =
 ]]
 L["MESSAGE_MACROS_READY"] =
 	"매크로가 준비되었습니다. %s 명령어를 입력하고 공통 매크로 탭을 연 다음, - 음식, - 물 등을 행동 단축바로 끌어다 놓으세요."
--- The mini-map button's Right-Click and Middle-Click. %s is the item's link.
+-- The mini-map menu's Ignore row and its click-to-remove rows. %s is the item's link.
 L["MESSAGE_IGNORE_ADDED"] = "%s 아이템이 이 캐릭터의 차단 목록에 추가되었습니다."
--- %d is how many items the Middle-Click took off the list: exactly one, or two or more.
+L["MESSAGE_IGNORE_REMOVED"] = "%s 아이템이 이 캐릭터의 차단 목록에서 제거되었습니다."
+-- %d is how many items Clear Ignore List took off the list: exactly one, or two or more.
 L["MESSAGE_IGNORE_CLEARED_ONE"] = "이 캐릭터의 차단 목록에서 아이템 1개를 제거했습니다."
 L["MESSAGE_IGNORE_CLEARED_MANY"] = "이 캐릭터의 차단 목록에서 아이템 %d개를 제거했습니다."
 
@@ -106,6 +107,23 @@ L["CHAT_END_OF_SUPPORT"] =
 	"지원 종료: 이 애드온은 이제 Good to Go의 일부가 되었으며, 이번이 마지막 버전입니다. 업데이트를 계속 받으려면 Good to Go를 설치하세요. 그 후에는 Connoisseur & Restocker를 삭제해도 됩니다."
 
 L["CHAT_OPTIONS_IN_COMBAT"] = "안전을 위해 전투 중에는 설정 인터페이스를 열 수 없습니다."
+L["CHAT_CONSUMABLE_MACRO_TOO_LONG"] =
+	'"%s" 매크로는 %d바이트로 매크로 최대 길이인 %d바이트를 넘으므로 마지막 줄이 잘립니다.'
+
+--------------------------------------------------------------------------------
+-- Handover (Handover-Kit's link popup)
+--------------------------------------------------------------------------------
+
+L["HANDOVER_TAKEN_OVER"] =
+	"{old}은(는) 이제 {new}의 일부입니다. 모든 설정을 옮겼으며, {old}은(는) 비활성화되었습니다."
+L["HANDOVER_DISABLED_AGAIN"] = "{old}은(는) 이제 {new}의 일부이므로 다시 비활성화되었습니다."
+L["HANDOVER_RELOAD"] = "지금 다시 불러와 마무리할까요?"
+L["HANDOVER_RELOAD_NOW"] = "지금 다시 불러오기"
+L["HANDOVER_LATER"] = "나중에"
+L["HANDOVER_INSTALL"] =
+	"{old}은(는) 이제 {new}의 일부입니다. 업데이트를 계속 받으려면 {new}을(를) 설치하세요."
+L["HANDOVER_COPY_HINT"] = "{keys}를 눌러 링크를 복사하세요."
+L["HANDOVER_OKAY"] = "확인"
 
 --------------------------------------------------------------------------------
 -- Readiness Report
@@ -139,9 +157,8 @@ L["READINESS_QUESTIONABLE_GEAR"] = "비전투용 장비 착용:"
 --[[
     What the report calls each thing. The Readiness Report panel labels its
     switches with these same keys, so a switch names exactly the line it
-    controls; a switch that needs other words than its line (Main Hand Weapon
-    Buff, PvP Flag On) keeps an OPTIONS_READINESS_* label of its own, and
-    Scroll Buffs borrows FEATURE_SCROLL_BUFFS, the Macros feature it needs.
+    controls; a switch that needs other words than its line (Main Hand, Off
+    Hand, PvP Flag On) keeps an OPTIONS_READINESS_* label of its own.
     Well Fed, Main Hand and Off Hand are the client's own names (the buff,
     MAINHANDSLOT and SECONDARYHANDSLOT), so they have no keys here, and
     READINESS_PET_FORMAT puts Well Fed in the pet's line (%s is that name).
@@ -180,7 +197,7 @@ L["READINESS_UNSPENT_TALENTS_MANY"] = "미사용 특성 포인트 %d점"
 
 L["TIP_PET_NO_FOOD"] = "현재 소환수에게 줄 수 있는 적절한 먹이가 없습니다."
 -- The four %s are the client's names for Call Pet, Dismiss Pet, Feed Pet and Revive Pet, in that order.
-L["TIP_PET_NO_SKILLS_FORMAT"] = "현재 다음 주문을 배우지 않았습니다: %s, %s, %s, %s."
+L["TIP_PET_NO_SKILLS_FORMAT"] = "현재 %s, %s, %s, %s 주문을 배우지 않았습니다."
 L["TIP_PET_NO_MEND"] = "현재 동물 치료를 배우지 않았습니다."
 L["TIP_NO_HAND_POISON"] = "이 무기용으로 선택한 독이 다 떨어졌습니다."
 
@@ -198,105 +215,78 @@ L["TIP_EMPTY_CONJURE"] = "가방에 %s이(가) 없습니다. %s을(를) 우클�
 L["TIP_EMPTY_CREATE"] = "가방에 %s이(가) 없습니다. %s을(를) 우클릭하여 하나 창조하세요."
 
 --------------------------------------------------------------------------------
--- Minimap Tooltip
+-- Mini-map Menu
 --------------------------------------------------------------------------------
 
 --[[
-    The two Food macro features. Both names fill OPTIONS_MODE_DESCRIPTION's %s,
-    and Scroll Buffs labels the Readiness Report's switch. In every *_FORMAT key
-    that names the buff, here and below, %s is the client's name for "Well Fed".
+    The two Food macro features. Both names fill OPTIONS_MODE_DESCRIPTION's %s.
+    In every *_FORMAT key that names the buff, here and below, %s is the
+    client's name for "Well Fed".
 ]]
 L["FEATURE_BUFF_FOOD"] = "버프 음식"
 L["FEATURE_SCROLL_BUFFS"] = "두루마리 버프"
 
 --[[
-    The mini-map tooltip's two switches, each a block with a description line.
-    Buff Food and Scroll Buffs share one block and one click, which turns both
-    on or off together. The Readiness Report's block takes its title from
-    READINESS_TITLE.
+    The mini-map menu's Buff Food & Scrolls block: its title and the line
+    under it. Buff Food and Scroll Buffs share one block and one Toggle row,
+    which turns both on or off together.
 ]]
 L["MINIMAP_BUFF_FOOD_SCROLLS"] = "버프 음식 및 두루마리"
 L["MINIMAP_BUFF_FOOD_SCROLLS_DESCRIPTION_FORMAT"] =
 	'"%s" 음식을 사용하고, 음식을 먹기 전에 빠진 두루마리 버프를 적용합니다.'
-L["MINIMAP_READINESS_DESCRIPTION"] = "전투 준비 확인 때마다 해결할 항목을 알려 줍니다."
 
 --[[
-    Item titles in the mini-map tooltip. A title sits alone on its row and its
-    item is right-aligned on the row beneath, so neither has to stay short;
-    with nothing to show, MESSAGE_NO_ITEM takes the item's row. Current Pet
-    Food opens the Hunter's class block, and the two poison titles open the
-    Rogue's.
+    The menu's Current Food heading, over the food the button's icon shows;
+    with nothing to show, MESSAGE_NO_ITEM takes the item's row.
 ]]
 L["MINIMAP_BEST_FOOD"] = "현재 음식"
-L["MINIMAP_BEST_PET_FOOD"] = "현재 소환수 음식"
-L["MINIMAP_MAIN_HAND_POISON"] = "주장비 독"
-L["MINIMAP_OFF_HAND_POISON"] = "보조장비 독"
 
--- The Ignore List block. The count stands in for a list too long to show, so it is never one and needs no singular.
+-- The Ignore List block's heading, the Ignore row under Current Food, and the row that empties the list.
 L["MINIMAP_IGNORE_LIST"] = "차단 목록"
-L["MINIMAP_IGNORE_COUNT"] = "아이템 %d개"
 L["MENU_IGNORE"] = "차단"
 L["MENU_CLEAR_IGNORE"] = "차단 목록 초기화"
 
 --[[
-    Restocker Report block in the mini-map tooltip. While the outstanding
-    restocking orders are few enough to fit, it lists them under the header,
-    one item per row; past that it shows only how many there are, beside the
-    header. An order is one Restock List row with Buy switched on that is still
-    short in your bags, so the count is of rows and not of missing units -- nine
-    outstanding orders can be nine single juices or nine full stacks. The header
-    beside it supplies the "restocking", so the count only needs the noun.
+    The Restocker's orders, in the mini-map menu's Restocker block. An order
+    is one Restock List row with Buy switched on that is still short in your
+    bags. ITEM_COUNT is the right-hand value of an order's row: { have,
+    wanted }, the ratio RESTOCKER_REMINDER_ITEM prints. Wordless, so there is
+    nothing to translate, but a key anyway for the same reason that one is.
 
-    The count only ever stands in for a list too long to show, so it is never
-    one and needs no singular.
-
-    The count sits in the tooltip's right column, beside the header, so it has
-    to stay short enough to read as a value rather than a sentence. The
-    all-stocked case has no header and no count: STOCKED replaces the whole
-    row, on a wrapping line of its own, so it can be a full sentence. EMPTY is
-    the line under the header when the list holds nothing at all, which is not
-    the same as being stocked.
-
-    ITEM_COUNT is the right-hand value of a listed row: { have, wanted }, the
-    ratio RESTOCKER_REMINDER_ITEM prints. Wordless, so there is nothing to
-    translate, but a key anyway for the same reason that one is.
+    STOCKED replaces the orders when nothing is short, so it can be a full
+    sentence. EMPTY is the line in their place when the list holds nothing at
+    all, which is not the same as being stocked.
 ]]
-L["MINIMAP_RESTOCKER_REPORT"] = "Restocker 보고서"
-L["MINIMAP_RESTOCKER_NEEDED"] = "미완료 주문 %d건"
 L["MINIMAP_RESTOCKER_ITEM_COUNT"] = "%d/%d"
 L["MINIMAP_RESTOCKER_STOCKED"] = "축하합니다, 필요한 물품을 모두 갖췄습니다!"
 L["MINIMAP_RESTOCKER_EMPTY"] = "목록이 비어 있습니다."
 
 --[[
-    The Restocker List block, above the class notes: its title, a line saying
-    what the list is for, and its click, which sits beside MINIMAP_OPEN. "Your
-    list" in the description and in MINIMAP_RESTOCKER_EMPTY is this list. The
-    Options entry is always the tooltip's last block and has no action label.
+    The Restocker block's line saying what the list is for. "Your list" in the
+    description and in MINIMAP_RESTOCKER_EMPTY is this list. MENU_OPTIONS is
+    the menu's last row.
 ]]
-L["MENU_RESTOCKER"] = "Restocker 목록"
 L["MENU_RESTOCKER_DESCRIPTION"] = "목록에 있는 아이템을 구매하고 은행에 보관합니다."
-L["MENU_RESTOCKER_KEYBIND"] = "Shift + 우클릭"
 L["MENU_OPTIONS"] = "C & R 설정"
-L["MENU_OPTIONS_KEYBIND"] = "Shift + 휠클릭"
 
 --------------------------------------------------------------------------------
 -- Class Notes
 --------------------------------------------------------------------------------
 
 --[[
-    The class block of the mini-map tooltip: a class-colored header, which is
-    the client's name for the player's class and has no key here, the items
-    the class's own macro will use (a Hunter's pet food, a Rogue's two poisons,
-    titled in the Minimap Tooltip section above), then one group per macro.
+    The mini-map menu's [Class] Macros flyout. MENU_CLASS_MACROS, with the UI
+    Labels, titles it with the client's name for the player's class. The items
+    the class's own macros will use (a Hunter's pet food, a Rogue's two poisons)
+    list under that title in the menu, each beside the client's slot name or
+    LABEL_PET_FOOD.
 ]]
 
 --[[
-    A group is the macro's name, then one row per click: the click on the left
-    and what it does on the right. The right-hand column never wraps, so each
-    result stays a few words. A spell the row casts is named by the client
-    (Mend Pet, Ritual of Refreshment, Ritual of Souls) and has no key here, and
-    a plain click reuses MINIMAP_LEFT_CLICK, MINIMAP_RIGHT_CLICK or
-    MINIMAP_MIDDLE_CLICK.
+    A group is the macro's name, then one row per click: what it does on the
+    left and the click on the right. Neither side wraps, so each stays a few
+    words. A spell the row casts is named by the client (Mend Pet, Ritual of
+    Refreshment, Ritual of Souls) and has no key here, and a plain click
+    reuses MENU_CLICK_LEFT, MENU_CLICK_RIGHT or MENU_CLICK_MIDDLE.
 ]]
 L["NOTE_MACRO_FEED_PET"] = "먹이 주기 매크로"
 L["NOTE_MACRO_FOOD_WATER"] = "음식 및 물 매크로"
@@ -316,7 +306,8 @@ L["NOTE_PET_DISMISS"] = "소환해제"
 --[[
     Mage and Warlock. The verb tracks the real spell names, which differ by
     class: mages Conjure, warlocks Create. A second Right-Click makes the next
-    rank down, since the bags hold one of each rank.
+    rank down (NOTE_CONJURE_LOWER_RANK, NOTE_CREATE_LOWER_RANK), since the bags
+    hold one of each rank.
 
     Target downranking is per-macro, not block-wide: it applies only to the
     mage's Food and Water and the warlock's Healthstone, so each line closes
@@ -325,14 +316,17 @@ L["NOTE_PET_DISMISS"] = "소환해제"
 L["NOTE_CONJURE"] = "창조"
 L["NOTE_CREATE"] = "창조"
 L["NOTE_RIGHT_CLICK_AGAIN"] = "다시 우클릭"
-L["NOTE_LOWER_RANK_BACKUP"] = "낮은 등급 예비"
+L["NOTE_CONJURE_LOWER_RANK"] = "낮은 레벨 창조"
+L["NOTE_CREATE_LOWER_RANK"] = "낮은 레벨 창조"
 L["NOTE_MAGE_TARGET_LEVEL"] =
 	"레벨이 낮은 플레이어를 대상으로 지정하면 그 레벨에 맞게 창조합니다."
 L["NOTE_WARLOCK_TARGET_LEVEL"] =
 	"레벨이 낮은 플레이어를 대상으로 지정하면 그 레벨에 맞는 생명석을 창조합니다."
 
--- Rogue. A Left-Click and a Right-Click on the Poisons macro show the client's slot names, MAINHANDSLOT and SECONDARYHANDSLOT.
-L["NOTE_POISONS_WINDOW"] = "독 조제 창"
+-- Rogue. What a Left-Click, a Right-Click and a Middle-Click on the Poisons macro do.
+L["NOTE_APPLY_OFF_HAND"] = "보조장비에 바르기"
+L["NOTE_APPLY_MAIN_HAND"] = "주장비에 바르기"
+L["NOTE_OPEN_POISONS_WINDOW"] = "독 조제 창 열기"
 L["NOTE_POISONS_REPLACED"] = "기존 독을 자동으로 교체합니다."
 
 --------------------------------------------------------------------------------
@@ -341,7 +335,7 @@ L["NOTE_POISONS_REPLACED"] = "기존 독을 자동으로 교체합니다."
 
 --[[
     One label per macro type, dropped as-is into MESSAGE_NO_ITEM ("No suitable
-    %s found...") from ConnoisseurNoItem and the mini-map tooltip. LABEL_WATER
+    %s found...") from ConnoisseurNoItem and the mini-map menu. LABEL_WATER
     is also the staples pop-up's Water checkbox.
 ]]
 
@@ -361,42 +355,83 @@ L["LABEL_WATER"] = "물"
 -- UI Labels
 --------------------------------------------------------------------------------
 
--- Generic labels used in the mini-map tooltip.
+-- Generic labels used in the mini-map menu: the Toggle and Open rows, and the clicks the macro notes name.
 
-L["MINIMAP_ENABLED"] = "켜짐"
-L["MINIMAP_DISABLED"] = "꺼짐"
-L["MINIMAP_TOGGLE"] = "켜기/끄기"
-L["MINIMAP_OPEN"] = "열기"
-L["MINIMAP_LEFT_CLICK"] = "좌클릭"
-L["MINIMAP_RIGHT_CLICK"] = "우클릭"
-L["MINIMAP_MIDDLE_CLICK"] = "휠클릭"
-L["MINIMAP_SHIFT_LEFT"] = "Shift + 좌클릭"
+L["MENU_TOGGLE"] = "켜기/끄기"
+L["MENU_OPEN"] = "열기"
+L["MENU_CLICK_LEFT"] = "좌클릭"
+L["MENU_CLICK_RIGHT"] = "우클릭"
+L["MENU_CLICK_MIDDLE"] = "휠클릭"
+
+-- The words on the right of a block's title.
+L["MENU_ON"] = "켜짐"
+L["MENU_OFF"] = "꺼짐"
+
+-- The note after a list cut short at eight rows: %d is how many more there are, so it is never one.
+L["MENU_MORE"] = "외 %d개"
+
+--[[
+    More Features, the row that opens the flyout of every feature without a
+    block of its own, and its right side: how many of those are off and on,
+    side by side, so each count can take its own color.
+]]
+L["MENU_MORE_FEATURES"] = "추가 기능"
+L["MENU_FEATURE_COUNT_ON"] = "%d개 켜짐"
+L["MENU_FEATURE_COUNT_OFF"] = "%d개 꺼짐"
+
+-- The row opening the class's macro notes, in the class color. %s is the client's name for the player's class.
+L["MENU_CLASS_MACROS"] = "%s 매크로"
 
 --------------------------------------------------------------------------------
--- Mode Values
+-- Group Contexts
 --------------------------------------------------------------------------------
 
 --[[
-    The one when-to-use list, offered by every mode dropdown: Prioritize Buff
-    Food, Enable Scroll Buffs, Use Pet Food Buffs, and Use Conjured Food &
-    Water First. %s in OPTIONS_MODE_DESCRIPTION is the feature's name,
-    FEATURE_BUFF_FOOD, FEATURE_SCROLL_BUFFS or OPTIONS_PET_HEADER; the
-    conjured dropdown has hover text of its own. The dropdowns have no
-    caption, so each value carries its own "when". Leveling means below the
-    client's max level.
+    The checkboxes for when a feature acts by group, on every panel that has
+    them, always in this order. Each description is the checkbox's hover text,
+    saying when that context holds: a battleground or arena is always
+    Battleground, even though its group is a raid. GROUP_CONTEXT_NEVER is the
+    mini-map menu's label for a feature on with none of them ticked.
+]]
+L["GROUP_CONTEXT_SOLO"] = "혼자"
+L["GROUP_CONTEXT_SOLO_DESCRIPTION"] = "파티나 공격대에 속하지 않았을 때."
+L["GROUP_CONTEXT_PARTY"] = "파티"
+L["GROUP_CONTEXT_PARTY_DESCRIPTION"] = "파티에 속했을 때. 파티 찾기로 들어간 던전도 포함됩니다."
+L["GROUP_CONTEXT_RAID"] = "공격대"
+L["GROUP_CONTEXT_RAID_DESCRIPTION"] = "공격대에 속했을 때. 전장의 공격대는 전장으로 칩니다."
+L["GROUP_CONTEXT_BATTLEGROUND"] = "전장"
+L["GROUP_CONTEXT_BATTLEGROUND_DESCRIPTION"] =
+	"전장이나 투기장 안에 있을 때. 어떤 그룹이든 상관없습니다."
+L["GROUP_CONTEXT_NEVER"] = "안 함"
 
-    In the mini-map tooltip, the Buff Food & Scrolls block, while a switch is
-    on but no choice applies, shows that choice's label in place of
-    MINIMAP_ENABLED, so every label has to read as a state too.
+--------------------------------------------------------------------------------
+-- When to Use
+--------------------------------------------------------------------------------
+
+--[[
+    Every consumable's When to Use (Prioritize Buff Food, Enable Scroll
+    Buffs, Use Pet Food Buffs, and Use Conjured Food & Water First): the level
+    filter dropdown on a row captioned OPTIONS_MODE_CAPTION, then the group
+    context checkboxes (GROUP_CONTEXT_*) under it. %s in
+    OPTIONS_MODE_DESCRIPTION is the feature's name, FEATURE_BUFF_FOOD,
+    FEATURE_SCROLL_BUFFS or OPTIONS_PET_HEADER; the conjured dropdown has
+    hover text of its own. Leveling means below the client's max level.
+    OPTIONS_GROUPS_NONE shows in red under the checkboxes while none is
+    ticked.
+
+    In the mini-map menu, the Buff Food & Scrolls block, while a switch is
+    on but its When to Use doesn't hold, shows the level label holding it back
+    in place of MENU_ON, so every level label has to read as a state
+    too. When the checkboxes hold it back, it lists the ticked contexts'
+    labels instead, or GROUP_CONTEXT_NEVER with none.
 ]]
 L["OPTIONS_MODE_DESCRIPTION"] =
-	"음식 매크로에서 %s 기능을 항상 사용할지, 아니면 혼자일 때, 파티 또는 공격대에 있을 때, 공격대에 있을 때, 레벨업 중일 때, 최고 레벨일 때만 사용할지 선택합니다."
-L["MODE_ALWAYS"] = "항상"
-L["MODE_SOLO"] = "혼자일 때"
-L["MODE_PARTY"] = "파티 또는 공격대에 있을 때"
-L["MODE_RAID"] = "공격대에 있을 때"
-L["MODE_LEVELING"] = "레벨업 중일 때"
-L["MODE_MAX_LEVEL"] = "최고 레벨일 때"
+	"음식 매크로에서 %s 기능을 사용할 레벨을 선택합니다. 모든 레벨, 레벨업 중일 때만, 또는 최고 레벨일 때만 중에서 고르세요. 아래 체크박스로 그룹을 선택합니다."
+L["OPTIONS_MODE_CAPTION"] = "사용 시점"
+L["OPTIONS_GROUPS_NONE"] = "아무것도 체크되지 않아 사용되지 않습니다."
+L["LEVEL_FILTER_ANY"] = "모든 레벨에서"
+L["LEVEL_FILTER_LEVELING"] = "레벨업 중일 때"
+L["LEVEL_FILTER_MAX_LEVEL"] = "최고 레벨일 때"
 
 --------------------------------------------------------------------------------
 -- Inventory Report
@@ -404,23 +439,23 @@ L["MODE_MAX_LEVEL"] = "최고 레벨일 때"
 
 --[[
     The block Features/Inventory-Report.lua adds under an item's own tooltip
-    lines. Its header is "C & R // Inventory Report": ADDON_SHORT_NAME, then the
-    title, in the chat prints' branded colors, with the total at its right
-    edge. Under it, one line per character, this one first: the name on the
-    left (the client's own character names, so no keys here), its counts at
-    the right edge.
+    lines. Its header is "Inventory Report // C & R": the title in gold, then
+    "//" and ADDON_SHORT_NAME in gray. Under it, one line per character
+    holding some, this one first: the name on the left (the client's own
+    character names, so no keys here), its counts at the right edge.
+    "Total … 37" is the last line.
 
     Keep the counts short: they share a line with a name, and the tooltip is
     as wide as its longest line.
 ]]
 L["INVENTORY_REPORT_TITLE"] = "보유량 보고서"
--- A character's bags, then its bank: "Bag 39, Bank 1". The words show gray and each count white.
-L["INVENTORY_REPORT_COUNTS"] = "가방 %s, 은행 %s"
+-- A character's bags, then its bank: "39 Bag, 1 Bank". Each count shows white and the words gray.
+L["INVENTORY_REPORT_COUNTS"] = "%s 가방, %s 은행"
 -- The same row when only one of the two holds some; a place holding none is left out.
-L["INVENTORY_REPORT_BAG"] = "가방 %s"
-L["INVENTORY_REPORT_BANK"] = "은행 %s"
--- On the header's right: every character on the realm added up, the word gray and the count white.
-L["INVENTORY_REPORT_TOTAL"] = "합계 %s"
+L["INVENTORY_REPORT_BAG"] = "%s 가방"
+L["INVENTORY_REPORT_BANK"] = "%s 은행"
+-- The last line's left, in gold: every character on the realm added up, its count white at the right edge.
+L["INVENTORY_REPORT_TOTAL"] = "합계"
 
 --------------------------------------------------------------------------------
 -- Options Panel
@@ -536,7 +571,7 @@ L["OPTIONS_FOOD_WATER_DESCRIPTION"] =
 
 --[[
     Buff Food, the first option under Food & Water. Its hover text carries the
-    arena exception, which the mini-map tooltip's shared Buff Food & Scrolls
+    arena exception, which the mini-map menu's shared Buff Food & Scrolls
     line has no room for.
 ]]
 L["OPTIONS_BUFF_FOOD"] = "버프 음식 우선"
@@ -558,7 +593,7 @@ L["OPTIONS_CONJURED_FIRST"] = "창조된 음식 및 물 먼저 사용"
 L["OPTIONS_CONJURED_FIRST_DESCRIPTION"] =
 	'창조된 음식과 물은 비용이 들지 않고 접속을 종료하면 곧 사라지므로, 가방에 더 많이 회복하는 아이템이 있더라도 음식 및 물 매크로가 이를 가장 먼저 사용합니다. "버프 음식 우선"이 켜져 있으면 버프 음식이 여전히 가장 먼저입니다.'
 L["OPTIONS_CONJURED_FIRST_MODE_DESCRIPTION"] =
-	"창조된 음식과 물을 항상 먼저 사용할지, 아니면 혼자일 때, 파티 또는 공격대에 있을 때, 공격대에 있을 때, 레벨업 중일 때, 최고 레벨일 때만 먼저 사용할지 선택합니다."
+	"창조된 음식과 물을 먼저 사용할 레벨을 선택합니다. 모든 레벨, 레벨업 중일 때만, 또는 최고 레벨일 때만 중에서 고르세요. 아래 체크박스로 그룹을 선택합니다."
 
 -- Use Restock List Food & Water Last, the fourth option under Food & Water.
 L["OPTIONS_RESTOCK_LAST"] = "보충 목록의 음식 및 물 나중에 사용"
@@ -609,6 +644,12 @@ L["OPTIONS_USE_PET_BUFFS_DESCRIPTION_FORMAT"] =
 	'투기장을 제외하고, 소환수에게 "%s" 버프가 없을 때 음식 매크로에 소환수 음식을 추가합니다.'
 -- The pet food toggles under this heading carry the client's own item names, so they have no keys here.
 L["OPTIONS_PET_BUFF_TYPES"] = "확인할 소환수 음식 유형 포함"
+-- Avoid Crafting Reagents, in the Pet Food section (WoW Forever). The format's %s are the client's names for Big Bear Meat, then Oily Blackmouth; the plain line shows until they load.
+L["OPTIONS_PET_FOOD_AVOID_REAGENTS"] = "제작 재료 피하기"
+L["OPTIONS_PET_FOOD_AVOID_REAGENTS_DESCRIPTION"] =
+	"먹이 주기가 요리나 제작에 쓰이는 고기와 생선을 건너뜁니다."
+L["OPTIONS_PET_FOOD_AVOID_REAGENTS_DESCRIPTION_FORMAT"] =
+	"먹이 주기가 %s, %s처럼 요리나 제작에 쓰이는 고기와 생선을 건너뜁니다."
 
 -- Explosives
 L["OPTIONS_EXPLOSIVES_HEADER"] = "폭발물"
@@ -691,19 +732,32 @@ L["OPTIONS_CANNIBALIZE_DRINKING_DESCRIPTION"] =
 	"대상이 %s 주문을 사용할 수 있는 시체이고 주문이 재사용 대기 중이 아니면, 물 매크로가 물을 마시는 대신 이 주문을 시전합니다. 그 외에는 평소처럼 물을 마십니다. 버프 음료가 여전히 먼저입니다."
 
 --[[
+    Trolls, headed with the client's name for the race. In the five texts
+    below, %s is the client's name for Rapid Regeneration. WoW Forever only.
+]]
+L["OPTIONS_RAPID_REGENERATION_DESCRIPTION"] =
+	"%s은(는) 음식을 먹을 수 없는 전투 중에도 생명력을 회복시킵니다. 음식 매크로는 전투 중에, 붕대 매크로는 전투 밖에서 이 주문을 시전하여 붕대를 아낄 수 있습니다."
+L["OPTIONS_RAPID_REGENERATION_EATING"] = "전투 중 음식 대신 %s 사용"
+L["OPTIONS_RAPID_REGENERATION_EATING_DESCRIPTION"] =
+	"음식을 먹을 수 없는 전투 중에는 음식 매크로가 대신 %s을(를) 시전합니다. 전투 밖에서는 평소처럼 음식을 먹습니다."
+L["OPTIONS_RAPID_REGENERATION_BANDAGE"] = "전투 밖에서 붕대 대신 %s 사용"
+L["OPTIONS_RAPID_REGENERATION_BANDAGE_DESCRIPTION"] =
+	"전투 밖에서 %s이(가) 재사용 대기 중이 아니면 붕대 매크로가 대신 이 주문을 시전하여 붕대를 아낍니다. 재사용 대기 중이거나 전투 중에는 평소처럼 붕대를 사용합니다."
+
+--[[
     Ignore List panel (Options-Ignore-List.lua). One tree scope per list: the
     Global list, then the character playing and every other character with
     something ignored, each under its profile's name, which is never
     translated and has no key here. The rows are items, so the copy here is
     the panel description, the scope and promote labels, the add box, Remove,
     the empty-list line, and LOADING_ITEM, the placeholder shown while the
-    client is still resolving an item's name (the mini-map tooltip, the Macros
-    panel, and the staples pop-up use it too). The mini-map tooltip's section
+    client is still resolving an item's name (the mini-map menu, the Macros
+    panel, and the staples pop-up use it too). The mini-map menu's section
     keeps its own MINIMAP_IGNORE_LIST and MENU_CLEAR_IGNORE keys.
 ]]
 L["TAB_IGNORE_LIST"] = "차단 목록"
 L["OPTIONS_IGNORE_LIST_DESCRIPTION"] =
-	"차단한 아이템은 어떤 매크로에서도 선택되지 않습니다. 음식, 물, 물약 등 무엇이든 해당됩니다. 전체 목록은 모든 캐릭터에 적용되고, 캐릭터 목록은 해당 캐릭터에만 적용됩니다. 미니맵 버튼을 우클릭하면 현재 가장 좋은 음식을 차단합니다."
+	"차단한 아이템은 어떤 매크로에서도 선택되지 않습니다. 음식, 물, 물약 등 무엇이든 해당됩니다. 전체 목록은 모든 캐릭터에 적용되고, 캐릭터 목록은 해당 캐릭터에만 적용됩니다."
 L["OPTIONS_IGNORE_GLOBAL"] = "전체"
 L["OPTIONS_IGNORE_PROMOTE_DESCRIPTION"] =
 	"이 아이템을 전체 목록으로 옮겨 모든 캐릭터에서 차단합니다."
@@ -712,9 +766,9 @@ L["OPTIONS_IGNORE_ADD_FROM_BAGS_DESCRIPTION"] =
 	"가지고 있는 아이템 중 하나를 고르세요. 설정 인터페이스가 열리면 가방이 닫히므로, 아이템을 여기로 끌어다 놓는 대신 사용합니다."
 L["OPTIONS_IGNORE_ADD_ID"] = "아이템 ID로 추가"
 L["OPTIONS_IGNORE_ADD_ID_DESCRIPTION"] =
-	"아이템 ID를 입력하거나, 이 입력란이 선택된 상태에서 대화창의 아이템 링크를 Shift + 클릭하세요."
+	"아이템 ID를 입력하거나, 이 입력란이 선택된 상태에서 대화창의 아이템 링크를 Shift + 좌클릭하세요."
 L["OPTIONS_IGNORE_ADD_ID_INVALID"] =
-	"아이템 ID를 입력하거나, 대화창의 아이템 링크를 Shift + 클릭하세요."
+	"아이템 ID를 입력하거나, 대화창의 아이템 링크를 Shift + 좌클릭하세요."
 L["OPTIONS_IGNORE_REMOVE"] = "제거"
 L["OPTIONS_IGNORE_EMPTY"] = "목록이 비어 있습니다."
 L["OPTIONS_IGNORE_CLEAR"] = "목록 비우기"
@@ -723,6 +777,8 @@ L["OPTIONS_IGNORE_CLEAR_DESCRIPTION"] =
 L["OPTIONS_IGNORE_CLEAR_CONFIRM"] = "이 목록에서 모든 아이템을 제거할까요? 되돌릴 수 없습니다."
 -- %d is the item ID, shown while the client is still resolving the item.
 L["LOADING_ITEM"] = "ID 불러오는 중: %d"
+-- %d is how many of an item the bags hold, after its name on a menu's item row.
+L["ITEM_QUANTITY"] = "x%d"
 
 --[[
     Restocker options panel. The tree label stays "Restocker" in every locale:
@@ -735,8 +791,16 @@ L["OPTIONS_RESTOCKER_OPEN_BANK"] = "은행에서 열기"
 L["OPTIONS_RESTOCKER_OPEN_BANK_DESCRIPTION"] = "은행을 방문하면 보충 목록을 엽니다."
 L["OPTIONS_RESTOCKER_OPEN_MERCHANT"] = "상인 방문 시 열기"
 L["OPTIONS_RESTOCKER_OPEN_MERCHANT_DESCRIPTION"] = "상인을 방문하면 보충 목록을 엽니다."
+-- Restock List Position: a Reset row on the Restocker page; the button puts the window back where it first appears.
+L["RESTOCKER_RESET_LIST_POSITION"] = "보충 목록 위치"
+L["OPTIONS_RESET"] = "초기화"
+L["OPTIONS_RESET_POSITION_DESCRIPTION"] = "창을 처음 나타나는 위치로 되돌립니다."
 -- The header over the three reminder rows below, which follow the Staples Pop-Up and Gold Reserve rows on the page.
 L["OPTIONS_RESTOCKER_REMINDERS_HEADER"] = "알림"
+-- Low Means Under, the dropdown above the three reminders: the share of a row's Keep amount below which they call it low. Its values are percentages, written the same in every locale.
+L["OPTIONS_RESTOCKER_LOW_THRESHOLD"] = "부족 기준"
+L["OPTIONS_RESTOCKER_LOW_THRESHOLD_DESCRIPTION"] =
+	"보충 목록에서 요청한 수량 중 이 비율보다 적게 가지고 있으면 부족, 하나도 없으면 다 떨어진 것으로 칩니다. 기준 이상인 아이템은 언급하지 않습니다."
 L["OPTIONS_RESTOCKER_REMIND"] = "마을 보충 알림 사용"
 L["OPTIONS_RESTOCKER_REMIND_DESCRIPTION"] =
 	"보충 목록에 부족한 것이 있고 여관이나 도시에 도착하거나 이미 그곳에 있는 상태로 접속했을 때 대화창에 알림을 표시합니다."
@@ -800,6 +864,17 @@ L["OPTIONS_INVENTORY_REPORT_DESCRIPTION"] =
 	"가방, 은행, 다른 캐릭터에 있는 아이템 개수를 해당 아이템의 툴팁에 추가합니다. 다른 애드온이 이미 이 개수를 표시한다면 끄세요."
 
 --[[
+    Recorded Characters: under the switch, each other character on this realm
+    the Inventory Report holds, with a remove icon whose hover text is
+    INVENTORY_REPORT_FORGET_CHARACTER. Its confirm's %s is the character's
+    name in its class color.
+]]
+L["INVENTORY_REPORT_RECORDED_CHARACTERS_HEADER"] = "기록된 캐릭터"
+L["INVENTORY_REPORT_FORGET_CHARACTER"] = "잊기"
+L["INVENTORY_REPORT_FORGET_CHARACTER_CONFIRM"] =
+	"%s 캐릭터를 잊을까요? 그 캐릭터의 가방과 은행 정보가 모든 아이템 툴팁에서 사라지고, 보충 목록 선택도 초기화됩니다. 그 캐릭터로 다시 접속하면 다시 기록됩니다."
+
+--[[
     Praise for the adopted Restocker code. The three names are proper nouns and
     stay as written in every locale; the sentences around them translate.
 ]]
@@ -825,15 +900,14 @@ L["OPTIONS_READINESS_DESCRIPTION"] =
     only the active profile, so nothing else on any panel can return them to
     their defaults.
 
-    The confirm names the one consequence a player would not otherwise predict.
-    Off is what the report ships as, so resetting switches it back off, and a
-    page that emptied itself with no warning would read as a bug.
+    The report's own on/off switch is left as it is, so resetting never
+    empties the page, and the button grays out while every setting is at its
+    default.
 ]]
 L["OPTIONS_READINESS_RESET"] = "준비 보고서 설정 초기화"
 L["OPTIONS_READINESS_RESET_DESCRIPTION"] =
 	"이 페이지의 모든 체크박스와 두 기준값을 기본값으로 되돌립니다."
-L["OPTIONS_READINESS_RESET_CONFIRM"] =
-	"준비 보고서의 모든 설정을 기본값으로 초기화할까요? 보고서 자체도 다시 꺼집니다."
+L["OPTIONS_READINESS_RESET_CONFIRM"] = "준비 보고서의 모든 설정을 기본값으로 초기화할까요?"
 
 --[[
     The three sections, each a real header over the switches it covers. They
@@ -843,6 +917,10 @@ L["OPTIONS_READINESS_RESET_CONFIRM"] =
 L["OPTIONS_READINESS_BUFFS_HEADER"] = "부족한 버프"
 L["OPTIONS_READINESS_ITEMS_HEADER"] = "부족한 아이템"
 L["OPTIONS_READINESS_CHARACTER_HEADER"] = "캐릭터"
+-- The summary line under each of the Readiness Report's three headers.
+L["OPTIONS_READINESS_BUFFS_SUMMARY"] = "전투 전에 걸려 있어야 할 버프입니다."
+L["OPTIONS_READINESS_ITEMS_SUMMARY"] = "챙겨 다녀야 할 소모품과 수리할 가치가 있는 장비입니다."
+L["OPTIONS_READINESS_CHARACTER_SUMMARY"] = "잊기 쉬운 캐릭터 설정입니다."
 
 -- Missing Buffs
 L["OPTIONS_READINESS_FLASK_DESCRIPTION"] =
@@ -860,22 +938,25 @@ L["OPTIONS_READINESS_SCROLLS_DESCRIPTION"] =
 ]]
 L["OPTIONS_READINESS_SOULSTONE_DESCRIPTION"] =
 	"그룹 내 누구에게도 영혼석이 활성화되어 있지 않으면 알려 줍니다. 가방에 있는 영혼석은 인정하지 않습니다. 영혼석을 창조할 수 있는 흑마법사에게만 알려 줍니다."
-L["OPTIONS_READINESS_MAIN_HAND"] = "주장비 무기 버프"
+L["OPTIONS_READINESS_MAIN_HAND"] = "주장비"
 --[[
     Says the Shaman exemption outright, because a main-hand line that goes quiet
     the moment a Shaman joins reads as a broken switch otherwise.
 ]]
 L["OPTIONS_READINESS_MAIN_HAND_DESCRIPTION"] =
 	"주장비 무기에 일시적인 강화 효과가 없으면 알려 줍니다. 어떤 강화든 인정하며, 그룹에 주술사가 있으면 알리지 않습니다."
-L["OPTIONS_READINESS_OFF_HAND"] = "보조장비 무기 버프"
+-- WoW Forever, where Windfury Totem leaves the weapon alone, so no Shaman sentence.
+L["OPTIONS_READINESS_MAIN_HAND_DESCRIPTION_FOREVER"] =
+	"주장비 무기에 일시적인 강화 효과가 없으면 알려 줍니다. 숫돌, 오일, 독, 주술사 무기 버프 등 어떤 강화든 인정합니다."
+L["OPTIONS_READINESS_OFF_HAND"] = "보조장비"
 L["OPTIONS_READINESS_OFF_HAND_DESCRIPTION"] =
-	"보조장비 무기에 일시적인 강화 효과가 없으면 알려 줍니다. 어떤 강화든 인정합니다: 숫돌, 무게추, 오일, 독, 주술사 무기 버프."
+	"보조장비 무기에 일시적인 강화 효과가 없으면 알려 줍니다. 숫돌, 오일, 독, 주술사 무기 버프 등 어떤 강화든 인정합니다."
 --[[
     Names the OTHER threshold so the two cannot be mistaken for each other: the
     Macros panel has one that decides when a macro treats a buff as spent, and
     this one only decides when the report mentions it.
 ]]
-L["OPTIONS_READINESS_EXPIRING"] = "버프 만료 기준 시간"
+L["OPTIONS_READINESS_EXPIRING"] = "곧 만료"
 L["OPTIONS_READINESS_EXPIRING_DESCRIPTION"] =
 	"Connoisseur & Restocker가 적용하는 버프만이 아니라 자신에게 걸린 버프 중 곧 만료될 것을 모두 알려 주며, 매크로 설정의 버프 재적용과는 별개입니다."
 -- %s is a whole or half number of minutes.
@@ -897,7 +978,7 @@ L["OPTIONS_READINESS_MANA_POTION_DESCRIPTION"] =
 -- %s is the client's name for the First Aid skill line.
 L["OPTIONS_READINESS_BANDAGES_SKILL_DESCRIPTION"] =
 	"현재 %s 숙련도로 사용할 수 있는 붕대를 하나도 가지고 있지 않으면 알려 줍니다."
-L["OPTIONS_READINESS_DURABILITY"] = "손상된 장비 (내구도 기준)"
+L["OPTIONS_READINESS_DURABILITY"] = "손상된 장비"
 L["OPTIONS_READINESS_DURABILITY_DESCRIPTION"] =
 	"내구도가 이 값보다 낮은 착용 장비를 모두 링크하며, 장비별로 측정하므로 무기 하나만 부서져도 표시됩니다."
 -- %d is a durability percentage.
@@ -933,22 +1014,24 @@ L["RESTOCKER_DISABLED"] =
 	"Restocker가 꺼져 있습니다. 설정 > 애드온 > Connoisseur & Restocker에서 켜세요."
 --[[
     %s is the /crs slash command, colored at the call site. Only the bank flow
-    prints this, so the Shift hint names the bank; Shift is read as the window
+    prints this, the first time in a session, so the Shift hint names the bank;
+    later visits print RESTOCKER_COMPLETE_SHORT. Shift is read as the window
     opens (ns.OnRestockerBankFrameOpened), not stored as a preference.
 ]]
 L["RESTOCKER_COMPLETE"] =
 	"보충이 완료되었습니다. 은행을 열 때 Shift를 누르고 있으면 보충을 건너뜁니다. 보충 목록을 편집하려면 %s 명령어를 입력하세요."
+L["RESTOCKER_COMPLETE_SHORT"] = "보충이 완료되었습니다."
 L["RESTOCKER_STOPPED_BOTH_FULL"] = "보충이 중단되었습니다. 가방과 은행이 모두 가득 찼습니다."
 L["RESTOCKER_STOPPED_BANK_FULL"] =
 	"보충이 중단되었습니다. 은행이 가득 찼습니다. 칸을 비우고 다시 여세요."
 L["RESTOCKER_STOPPED_BAG_FULL"] =
 	"보충이 중단되었습니다. 가방이 가득 찼습니다. 칸을 비우고 은행을 다시 여세요."
 L["RESTOCKER_STOPPED_NO_PROGRESS"] = "보충이 중단되었습니다. 더 이상 진행할 수 없습니다."
-L["RESTOCKER_STOPPED_COULD_NOT_MOVE"] = "보충이 중단되었습니다. 옮기지 못함: %s."
+L["RESTOCKER_STOPPED_COULD_NOT_MOVE"] = "보충이 중단되었습니다. %s을(를) 옮기지 못했습니다."
 -- { count, item name }
 L["RESTOCKER_STUCK_ITEM_FORMAT"] = "%dx %s"
 L["RESTOCKER_STUCK_ITEM_EXTRA_FORMAT"] = "%dx %s (초과분)"
-L["RESTOCKER_STOPPED_ERROR"] = "오류로 보충이 중단되었습니다: %s"
+L["RESTOCKER_STOPPED_ERROR"] = "오류로 보충이 중단되었습니다. %s"
 --[[
     Printed during a merchant restock when the crafting-reagent buyer stands
     down: this merchant stocks some of the reagents the Restock List needs but
@@ -957,29 +1040,55 @@ L["RESTOCKER_STOPPED_ERROR"] = "오류로 보충이 중단되었습니다: %s"
 ]]
 L["RESTOCKER_REAGENTS_SKIPPED"] =
 	"이 상인은 독에 필요한 재료를 전부 취급하지는 않습니다. 재료 구매를 모두 건너뜁니다."
--- Printed on reaching an inn or a city while the Restock List is short of something.
-L["RESTOCKER_TOWN_REMINDER"] = "마을에 있는 동안 잊지 말고 보충하세요!"
+-- Printed on reaching an inn or a city while something on the Restock List is low or out. %s is the counts sentence (RESTOCKER_LOW_ONE and the rest, below).
+L["RESTOCKER_TOWN_REMINDER"] = "마을에 있는 동안 잊지 말고 보충하세요! %s"
 
 --[[
-    Headline for the merchant and bank reminders, which report on the way out
-    rather than nudging on arrival, so the count is the message. The in-town
-    reminder keeps its own line above.
+    The Restock window's status line (Restocker-Window-Footer.lua): every row
+    still short in your bags, Buy on or off, whatever the reminders' Low Means
+    Under threshold, then how many of those a merchant would buy. The window
+    is the full picture; the reminders say only what is low or out, in the
+    counts sentence below.
 
-    The count is of restocking orders -- Restock List rows with Buy switched on
-    that are still short in your bags -- so it never says "items", and never
-    puts a bare count after "short": "short 9 apples" reads as nine apples
-    missing, while the number here is nine ROWS, each short by anything from one
-    juice to a full stack. "Order" can only mean a line on a list, and it is the
-    word the code uses (BuildPurchaseOrder, purchaseOrders).
-
-    "Outstanding" is load-bearing, not decoration. "Restocking order" alone can
-    be read as the sequence restocking happens in, and the list UI is sortable,
-    so the word forcing the purchase-order sense has to stay beside the noun.
-    Same job as "filled" on RESTOCKER_RESTOCKED_ONE -- never print the bare
-    noun without one of them.
+    TRANSLATORS: the counts are of Restock List rows ("items"), each short by
+    anything from one to a full stack. In SHORT_BUY the first %d is the short
+    rows and the second the ones with Buy on. With none to buy, the rest come
+    from the bank. SHORT_ITEMS_TITLE titles the line's hover, which lists
+    every short item with SHORT_ITEMS_COUNT, { have, keep }, then
+    RESTOCKER_REPORT_MORE when the list is longer than it shows.
 ]]
-L["RESTOCKER_STILL_SHORT_ONE"] = "보충 주문 1건이 남아 있습니다."
-L["RESTOCKER_STILL_SHORT_MANY"] = "보충 주문 %d건이 남아 있습니다."
+L["RESTOCKER_SHORT_BUY"] = "아이템 %d개 부족, %d개 구매 예정."
+L["RESTOCKER_SHORT_ONE_BUY"] = "아이템 1개 부족, 1개 구매 예정."
+L["RESTOCKER_SHORT_NONE_TO_BUY"] = "아이템 %d개 부족. 은행에서 꺼내세요."
+L["RESTOCKER_SHORT_ONE_NONE_TO_BUY"] = "아이템 1개 부족. 은행에서 꺼내세요."
+L["RESTOCKER_SHORT_ITEMS_TITLE"] = "부족한 아이템"
+L["RESTOCKER_SHORT_ITEMS_COUNT"] = "%d/%d"
+
+--[[
+    The counts sentence every reminder's headline is built on
+    (ns.RestockReminderCounts). OUT counts rows the bags hold none of; LOW
+    counts rows they hold some of but less than the Low Means Under share of
+    their Keep amount (restockLowThreshold). Rows at or above that line are
+    never mentioned. Out leads, so an empty slot is the first thing read.
+
+    The plain forms follow RESTOCKER_TOWN_REMINDER on arriving in town; the
+    STILL forms stand alone after closing a merchant or the bank, since you
+    have just shopped. When both counts are present only the out count takes
+    a noun, so OUT_AND_LOW_ONE is "out of 1 item" and the low %d needs none;
+    a locale whose grammar wants a noun on both can add one in its own words.
+]]
+L["RESTOCKER_LOW_ONE"] = "아이템 1종이 부족합니다."
+L["RESTOCKER_LOW_MANY"] = "아이템 %d종이 부족합니다."
+L["RESTOCKER_OUT_ONE"] = "아이템 1종이 다 떨어졌습니다."
+L["RESTOCKER_OUT_MANY"] = "아이템 %d종이 다 떨어졌습니다."
+L["RESTOCKER_OUT_AND_LOW_ONE"] = "아이템 1종이 다 떨어졌고, %d종이 부족합니다."
+L["RESTOCKER_OUT_AND_LOW_MANY"] = "아이템 %d종이 다 떨어졌고, %d종이 부족합니다."
+L["RESTOCKER_STILL_LOW_ONE"] = "아직 아이템 1종이 부족합니다."
+L["RESTOCKER_STILL_LOW_MANY"] = "아직 아이템 %d종이 부족합니다."
+L["RESTOCKER_STILL_OUT_ONE"] = "아직 아이템 1종이 다 떨어진 상태입니다."
+L["RESTOCKER_STILL_OUT_MANY"] = "아직 아이템 %d종이 다 떨어진 상태입니다."
+L["RESTOCKER_STILL_OUT_AND_LOW_ONE"] = "아직 아이템 1종이 다 떨어졌고, %d종이 부족합니다."
+L["RESTOCKER_STILL_OUT_AND_LOW_MANY"] = "아직 아이템 %d종이 다 떨어졌고, %d종이 부족합니다."
 
 --[[
     Level-up upgrades. The headline makes the Restock List the subject, so
@@ -1005,15 +1114,15 @@ L["RESTOCKER_REMINDER_ITEM"] = "%d/%d %s"
 
 --[[
     Printed after buying at a vendor. Counts restocking orders FILLED -- Restock
-    List rows and poison ingredients whose whole requested amount was ordered --
+    List rows and poison ingredients whose whole requested amount arrived --
     not BuyMerchantItem calls. Forty juice bought in two stacks of twenty is one
     order filled; six of a requested twenty is not one at all, and belongs to
     the partial line below.
 
-    The claim has to be earned: PurchaseMerchantItem returns nothing, and the
-    caller decides filled or partly filled once per order, after the last slot,
-    from the units that order bought. What the vendor did not stock is
-    deliberately not mentioned here: the mini-map's Restocker Report owns the
+    The claim has to be earned: the summary decides filled or partly filled
+    once per order, after the buys have landed, from the units that reached
+    the bags. What the vendor did not stock is
+    deliberately not mentioned here: the mini-map menu's Restocker block owns the
     outstanding state, this line owns the event, and neither repeats the other.
 ]]
 L["RESTOCKER_RESTOCKED_ONE"] = "보충 주문 1건을 완료했습니다."
@@ -1021,7 +1130,7 @@ L["RESTOCKER_RESTOCKED_MANY"] = "보충 주문 %d건을 완료했습니다."
 
 --[[
     The vendor had some of what an order asked for but not all of it. Its own
-    line rather than a clause on the one above, so the two counts stay
+    sentence rather than a clause on the one above, so the two counts stay
     independent and a mixed run needs no combined string -- both print when
     both are non-zero, and a run with no partials never mentions them.
 
@@ -1030,9 +1139,20 @@ L["RESTOCKER_RESTOCKED_MANY"] = "보충 주문 %d건을 완료했습니다."
 ]]
 L["RESTOCKER_RESTOCKED_PARTIAL_ONE"] = "보충 주문 1건을 일부만 채웠습니다."
 L["RESTOCKER_RESTOCKED_PARTIAL_MANY"] = "보충 주문 %d건을 일부만 채웠습니다."
+--[[
+    Follows the counts above on the same line: %s is what arrived, each item as
+    RESTOCKER_PURCHASED_ITEM and joined with LIST_SEPARATOR; the second %s is
+    what it cost, in gold, silver and copper. "Purchased [Item] x28, [Item] x20
+    for 1g 12s 40c."
+]]
+L["RESTOCKER_PURCHASED"] = "%s을(를) %s에 구매했습니다."
+-- One item in RESTOCKER_PURCHASED: { item link, units that arrived }. Wordless, kept a key so a locale can reorder it.
+L["RESTOCKER_PURCHASED_ITEM"] = "%s x%d"
+-- Joins the summary's sentences into one chat line: { what comes before, next sentence }.
+L["RESTOCKER_SUMMARY_FORMAT"] = "%s %s"
 -- Printed after the counts above when the bags ran out of room before every order was bought.
 L["RESTOCKER_BAGS_FULL_PARTIAL"] = "모든 아이템을 구매하기 전에 가방이 가득 찼습니다."
--- Printed after the counts above when gold ran out before every order was bought, while the Gold Reserve is off.
+-- Printed after the counts above when gold ran out before every order was bought, while the Gold Reserve is off or the purse started above it.
 L["RESTOCKER_OUT_OF_GOLD"] = "보충을 마치기에 골드가 부족합니다."
 --[[
     RESTOCKER_OUT_OF_GOLD's line while the Gold Reserve is on, whole so each
@@ -1046,12 +1166,29 @@ L["RESTOCKER_OUT_OF_GOLD_RESERVE"] =
 -- /crs help lines. The command literals stay in code; these are the descriptions, and the show line reuses RESTOCKER_COMMAND_DESCRIPTION.
 
 -- Stands for the list name the player types after a /crs profile subcommand.
+L["RESTOCKER_HELP_TITLE"] = "보충 목록 명령어"
 L["RESTOCKER_HELP_NAME_PLACEHOLDER"] = "[이름]"
 L["RESTOCKER_HELP_PROFILE_ADD"] = "해당 이름의 목록을 추가합니다."
 L["RESTOCKER_HELP_PROFILE_DELETE"] = "해당 이름의 목록을 삭제합니다."
 L["RESTOCKER_HELP_PROFILE_RENAME"] = "현재 목록의 이름을 해당 이름으로 바꿉니다."
 L["RESTOCKER_HELP_PROFILE_COPY"] = "현재 목록을 해당 이름의 목록 복사본으로 바꿉니다."
 L["RESTOCKER_HELP_PROFILE_USE"] = "이 캐릭터가 해당 이름의 목록을 사용하도록 전환합니다."
+--[[
+    /crs: RESTOCKER_LIST_NOT_FOUND is printed for a name after profile use,
+    delete or copy that matches no list (%s, the name typed).
+    RESTOCKER_SLASH_UNKNOWN is printed for a word the command doesn't know,
+    before the command list (the first %s, the word typed; the second, /crs
+    help in blue). Then the profile copy confirm (%s, the list in use, then the
+    list copied), the line naming the other characters on the list in use, and
+    the confirm's button.
+]]
+L["RESTOCKER_LIST_NOT_FOUND"] = '"%s"(이)라는 보충 목록이 없습니다.'
+L["RESTOCKER_SLASH_UNKNOWN"] =
+	'알 수 없는 Restocker 명령어 "%s"입니다. 목록을 보려면 %s을(를) 입력하세요.'
+L["RESTOCKER_PROFILE_COPY_CONFIRM"] =
+	"%s의 모든 내용을 %s의 복사본으로 바꿀까요? 되돌릴 수 없습니다."
+L["RESTOCKER_PROFILE_COPY_CONFIRM_ALSO_USED_BY"] = "%2$s도 %1$s 목록을 사용 중입니다."
+L["RESTOCKER_REPLACE"] = "바꾸기"
 
 --[[
     Starter List pop-up, the staples window: offers staples at login when the
@@ -1109,9 +1246,9 @@ L["STARTER_POPUP_ARROWS"] = "화살"
 ]]
 L["STARTER_POPUP_REAGENTS_HEADER"] = "재료 및 도구"
 L["STARTER_POPUP_POISONS_HEADER"] = "독"
--- %s is the client's name for the Rogue class, rogue-colored; the spaced colon is deliberate.
+-- %s is the client's name for the Rogue class, rogue-colored.
 L["STARTER_POPUP_POISONS_NOTE"] =
-	"%s : 완성된 독을 목록에 추가하면, 재료를 모두 취급하는 상인이라면 어디서든 Connoisseur & Restocker가 재료를 자동으로 구매합니다."
+	"%s. 완성된 독을 목록에 추가하면, 재료를 모두 취급하는 상인이라면 어디서든 Connoisseur & Restocker가 재료를 자동으로 구매합니다."
 --[[
     Checkbox tooltips: { item name, amount }. The first is for ladder items;
     the second for single-tier reagents, which never upgrade.
@@ -1190,16 +1327,21 @@ L["RESTOCKER_ADD_FROM_BAGS_NONE"] = "가방에 추가할 아이템 없음"
     the list, and Manage Lists.
 
     USED_BY's %s is those characters, the client's own names joined with
-    LIST_SEPARATOR, which also joins them on the selector's menu and in the
-    delete confirmation. Each name is colored by its class at the call site.
-    Keep USED_BY short: the line shares its row with the selector and the
-    Manage Lists button, and truncates when it outgrows the space. MANAGE is
-    that button's caption and the title of its tooltip.
+    LIST_SEPARATOR, which also joins them in LIST_USED_BY_NOTE, the note under
+    each list on the selector's menu, and in the delete confirmation. Each name
+    is colored by its class at the call site. Keep USED_BY short: the line
+    shares its row with the selector and the Manage Lists button, and
+    truncates when it outgrows the space. LIST_USED_BY_COUNT's %d is how many
+    characters use the list, on the right of the Manage Lists menu's Delete.
+    MANAGE is that button's caption, the title of its tooltip and its menu's
+    header.
 ]]
 L["RESTOCKER_PROFILE_LABEL"] = "목록"
 L["RESTOCKER_PROFILE_TOOLTIP"] =
 	"클릭하면 이 캐릭터가 사용할 보충 목록을 다른 목록으로 바꾸거나 새 목록을 시작할 수 있습니다."
 L["RESTOCKER_USED_BY"] = "사용 중: %s"
+L["RESTOCKER_LIST_USED_BY_NOTE"] = "%s 님이 사용 중입니다."
+L["RESTOCKER_LIST_USED_BY_COUNT"] = "사용 중: %d명"
 L["RESTOCKER_MANAGE"] = "목록 관리"
 L["RESTOCKER_MANAGE_TOOLTIP"] =
 	"새 목록을 시작하거나, 이 목록을 복사하거나 이름을 바꾸거나 삭제할 수 있습니다."
@@ -1292,13 +1434,15 @@ L["RESTOCKER_COLUMN_AMOUNT"] = "유지"
 --[[
     A toggle column's heading sets the column for every item shown. HINT closes
     the heading's tooltip; ON and OFF are the two entries of the menu a click on
-    the heading opens, where %d is how many of the items shown the column can be
-    set on. Menu entries: title case, no terminal punctuation.
+    the heading opens, and SHOWN sits on the right of each, where %d is how many
+    of the items shown the column can be set on. Menu entries: title case, no
+    terminal punctuation.
 ]]
 L["RESTOCKER_COLUMN_BULK_HINT"] =
 	"열 제목을 클릭하면 표시된 모든 아이템에 이 설정을 적용할 수 있습니다."
-L["RESTOCKER_BULK_ON"] = "표시된 아이템 %d개 켜기"
-L["RESTOCKER_BULK_OFF"] = "표시된 아이템 %d개 끄기"
+L["RESTOCKER_BULK_ON"] = "켜기"
+L["RESTOCKER_BULK_OFF"] = "끄기"
+L["RESTOCKER_BULK_SHOWN"] = "%d개 표시됨"
 
 L["RESTOCKER_GROUP_OTHER"] = "미분류"
 --[[
@@ -1328,24 +1472,17 @@ L["RESTOCKER_NO_MATCH_FILTER"] = "이 목록에 필터와 일치하는 항목이
 L["RESTOCKER_NO_MATCH_GROUP"] = "이 분류에 남은 항목이 없습니다."
 
 --[[
-    The status line under the list. The orders count itself is
-    RESTOCKER_STILL_SHORT_ONE / _MANY above, and the all-stocked line is
-    MINIMAP_RESTOCKER_STOCKED, so the window, the reminders and the mini-map
-    tooltip say the same thing in the same words.
+    The status line under the list. Its counts are RESTOCKER_SHORT_BUY and the
+    rest above, and the all-stocked line is MINIMAP_RESTOCKER_STOCKED, so the
+    window and the mini-map menu say the same thing in the same words.
 
-    NO_ORDERS is the in-between: nothing for a merchant to fill, but a row with
-    Buy off is still short in the bags (its Keep number is yellow), so the
-    congratulation would be untrue. "Outstanding" stays beside the noun, as in
-    the counts.
-
-    REPORT_MORE closes the orders tooltip when the list is longer than it shows:
-    %d is how many were left out. REMOVED_ITEM's %s is the item's icon and name,
+    REPORT_MORE closes the short items tooltip when the list is longer than it
+    shows: %d is how many were left out. REMOVED_ITEM's %s is the item's icon and name,
     and UNDO is the button beside it that puts the item back; UNDO_TOOLTIP
     renders in the title slot.
 ]]
-L["RESTOCKER_NO_ORDERS"] = "미완료 보충 주문이 없습니다."
 L["RESTOCKER_REPORT_MORE"] = "외 %d건"
-L["RESTOCKER_REMOVED_ITEM"] = "제거됨: %s"
+L["RESTOCKER_REMOVED_ITEM"] = "%s을(를) 제거했습니다."
 L["RESTOCKER_UNDO"] = "되돌리기"
 L["RESTOCKER_UNDO_TOOLTIP"] = "목록에 이 아이템 다시 추가"
 
@@ -1386,16 +1523,16 @@ L["RESTOCKER_DEPOSIT_TOOLTIP_BODY"] =
 L["RESTOCKER_WITHDRAW_TOOLTIP_TITLE"] = "은행에서 꺼내기"
 L["RESTOCKER_WITHDRAW_TOOLTIP_BODY"] = "은행이 열려 있을 때 필요한 아이템을 은행에서 꺼냅니다."
 
--- Required-reputation control (per-item vendor gate).
-L["RESTOCKER_REPUTATION_MENU_TITLE"] = "필요 평판"
 --[[
-    { standing label, discount percent }. The standings are the client's own
-    labels (FACTION_STANDING_LABEL5 to 8), so only "Any" has a key here.
+    Required-reputation control (per-item vendor gate). DISCOUNT is a standing's
+    discount percent, on the right of its row in the standings menu. The
+    standings are the client's own labels (FACTION_STANDING_LABEL5 to 8), so
+    only "Any" has a key here.
 
     Run through string.format, so its literal percent sign is escaped as %%,
     as is RESTOCKER_REPUTATION_TOOLTIP_DISCOUNTS' below.
 ]]
-L["RESTOCKER_REPUTATION_DISCOUNT_FORMAT"] = "%s (%d%% 할인)"
+L["RESTOCKER_REPUTATION_DISCOUNT"] = "%d%% 할인"
 L["RESTOCKER_REPUTATION_ANY"] = "무관"
 L["RESTOCKER_REPUTATION_TOOLTIP_TITLE"] = "필요한 상인 평판"
 --[[
@@ -1406,7 +1543,7 @@ L["RESTOCKER_REPUTATION_TOOLTIP_TITLE"] = "필요한 상인 평판"
     last sentence names the dash; "Any" is still the menu's first entry.
 ]]
 L["RESTOCKER_REPUTATION_TOOLTIP_DISCOUNTS"] =
-	"클릭하면 Connoisseur & Restocker가 상인에게서 구매하는 데 필요한 평판 단계를 설정할 수 있으며, 이 평판으로 가격도 할인됩니다: %s 5%%, %s 10%%, %s 15%%, %s 20%%. 대시(-)로 표시되면 어느 상인에게서나 구매합니다."
+	"클릭하면 Connoisseur & Restocker가 상인에게서 구매하는 데 필요한 평판 단계를 설정할 수 있으며, 이 평판으로 가격도 할인됩니다(%s 5%%, %s 10%%, %s 15%%, %s 20%%). 대시(-)로 표시되면 어느 상인에게서나 구매합니다."
 
 --[[
     Why a cell cannot be set on its row: the tooltip a dimmed cell shows under

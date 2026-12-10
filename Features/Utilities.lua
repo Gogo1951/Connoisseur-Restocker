@@ -55,6 +55,12 @@ for key, hex in pairs(ns.PALETTE) do
 	ns.COLORS_RGB[key] = ns.HexToRGB(hex)
 end
 
+-- A line in the middle of the screen, where the game puts its own "can't do that" messages, in OFF red.
+function ns.ShowUIError(text)
+	local color = ns.COLORS_RGB.OFF
+	UIErrorsFrame:AddMessage(text, color.r, color.g, color.b)
+end
+
 --[[
     A class's color as an escape, for a character's name: the hex from
     ns.CLASS_COLORS (Data/Data.lua) behind the same prefix. nil for no class
@@ -64,6 +70,64 @@ end
 function ns.GetClassColor(classToken)
 	local hex = classToken and ns.CLASS_COLORS[classToken]
 	return hex and (COLOR_PREFIX .. hex) or nil
+end
+
+--------------------------------------------------------------------------------
+-- Money
+--------------------------------------------------------------------------------
+
+--[[
+    Each coin: its worth in copper, its color, and the client's own letter for
+    it, with a fallback for a client without one.
+]]
+local COINS = {
+	{ 10000, "FFD700", "GOLD_AMOUNT_SYMBOL", "g" },
+	{ 100, "C7C7CF", "SILVER_AMOUNT_SYMBOL", "s" },
+	{ 1, "EDA55F", "COPPER_AMOUNT_SYMBOL", "c" },
+}
+
+local function CoinText(coin, count)
+	return COLOR_PREFIX .. coin[2] .. count .. (_G[coin[3]] or coin[4]) .. "|r"
+end
+
+-- Copper as "1g 12s 40c", each coin in its color, a coin at zero left out. Nothing at all reads "0c".
+function ns.FormatMoney(copper)
+	copper = math.max(0, math.floor(copper or 0))
+	local parts = {}
+	for _, coin in ipairs(COINS) do
+		local count = math.floor(copper / coin[1])
+		copper = copper % coin[1]
+		if count > 0 then
+			parts[#parts + 1] = CoinText(coin, count)
+		end
+	end
+	if #parts == 0 then
+		return CoinText(COINS[#COINS], 0)
+	end
+	return table.concat(parts, " ")
+end
+
+--------------------------------------------------------------------------------
+-- One Refresh
+--------------------------------------------------------------------------------
+
+--[[
+    Every change shows everywhere at once: every panel repaints, the open menu
+    redraws and the button's icon follows (Style Guide → MINIMAP MENU → One
+    Refresh). A change with side effects (registering events, a chat line) does
+    them first, then calls this.
+]]
+function ns.RefreshSettings()
+	local AceConfigRegistry = LibStub("AceConfigRegistry-3.0")
+	for _, registryName in pairs(ns.OPTIONS_REGISTRY or {}) do
+		AceConfigRegistry:NotifyChange(registryName)
+	end
+	if ns.RefreshMenu then
+		ns.RefreshMenu()
+	end
+	if ns.UpdateMinimapIcon then
+		ns.UpdateMinimapIcon()
+	end
 end
 
 --------------------------------------------------------------------------------
@@ -125,6 +189,8 @@ end
       ns.FetchPurchasedBankTabIDs()  Forever's character bank is the C_Bank
                                      tabs the player bought; nil on Era and
                                      TBC, which have BANK_CONTAINER and bags.
+      ns.GetReagentBagID()           Forever's equipped reagent bag; nil on
+                                     Era and TBC, which have none.
       ns.GetNumTalentTabs()          The classic talent trees; nil on Forever,
                                      whose talents are Retail's.
       ns.UnitCharacterPoints(unit)   Unspent talent points; nil on Forever.
@@ -141,6 +207,31 @@ else
 	function ns.FetchPurchasedBankTabIDs()
 		return nil
 	end
+end
+
+--[[
+    The equipped reagent bag's container ID, or nil on a client without the slot.
+    Only Forever defines NUM_REAGENTBAG_SLOTS; on Era and TBC the container after
+    the player's bags is a bank bag, so it must never be read as one of theirs.
+]]
+if (NUM_REAGENTBAG_SLOTS or 0) > 0 then
+	local reagentBagID = Enum.BagIndex and Enum.BagIndex.ReagentBag or (NUM_BAG_SLOTS + 1)
+	function ns.GetReagentBagID()
+		return reagentBagID
+	end
+else
+	function ns.GetReagentBagID()
+		return nil
+	end
+end
+
+-- The bags the player carries, backpack first, then Forever's reagent bag where there is one.
+ns.CARRIED_BAG_IDS = {}
+for bagID = 0, NUM_BAG_SLOTS do
+	ns.CARRIED_BAG_IDS[#ns.CARRIED_BAG_IDS + 1] = bagID
+end
+if ns.GetReagentBagID() then
+	ns.CARRIED_BAG_IDS[#ns.CARRIED_BAG_IDS + 1] = ns.GetReagentBagID()
 end
 
 if GetNumTalentTabs then
@@ -413,6 +504,10 @@ else
 	ns.GetSkillLineInfo = GetSkillLineInfo
 end
 
+-- Opening and closing a skill list header by its index; nil where the client has neither call.
+ns.ExpandSkillHeader = (C_SkillInfo and C_SkillInfo.ExpandSkillHeader) or ExpandSkillHeader
+ns.CollapseSkillHeader = (C_SkillInfo and C_SkillInfo.CollapseSkillHeader) or CollapseSkillHeader
+
 if C_PetInfo and C_PetInfo.GetPetFoodTypes then
 	ns.GetPetFoodTypes = C_PetInfo.GetPetFoodTypes
 else
@@ -439,12 +534,21 @@ else
 	ns.GetMerchantItemInfo = GetMerchantItemInfo
 end
 
+-- The item a merchant slot sells, read off the slot itself; nil where the client has no such reader.
+if GetMerchantItemID then
+	ns.GetMerchantItemID = GetMerchantItemID
+else
+	function ns.GetMerchantItemID()
+		return nil
+	end
+end
+
 --------------------------------------------------------------------------------
 -- Game-State Predicates
 --------------------------------------------------------------------------------
 
 --[[
-    The level cap on this client, which the Leveling and Max Level modes
+    The level cap on this client, which the Leveling and Max Level filters
     compare against: the smaller of the expansion's cap and the player's own,
     the rule Blizzard's GameRulesUtil.GetEffectiveMaxLevelForPlayer applies on
     all three clients, which ship both readers. Show Connoisseur Context prints
@@ -455,31 +559,69 @@ function ns.GetMaxPlayerLevel()
 end
 
 --[[
-    The group-mode settings' shared test, behind every when-to-use dropdown
-    (Buff Food, Scroll Buffs, Pet Food Buffs, and Use Conjured Food & Water
-    First), which all offer the same six modes. Every group read here must
-    stay inside the group signature (ns.GroupSignatureChanged), or a join or
-    leave never rescans. The level modes need no signature: PLAYER_LEVEL_UP
-    already refreshes ns.cachedPlayerLevel and rebuilds every macro, and
-    leveling means below the client's own max level (ns.GetMaxPlayerLevel),
-    never a hard-coded one. An unknown mode counts as active.
+    Where the player is, for every setting that turns on or off by group: the
+    first of these that holds, as one of ns.GROUP_CONTEXTS.
+      battleground  inside a battleground or an arena, whatever the group
+      raid          in a raid group, home or instance
+      party         in any other group
+      solo          in no group
+    A feature asks ns.IsUseWhenActive, never IsInGroup or IsInRaid, to decide
+    when it acts, or a battleground's raid would read as a raid.
 ]]
-function ns.IsModeActive(mode)
-	if mode == "always" then
+function ns.GetGroupContext()
+	local _, instanceType = IsInInstance()
+	if instanceType == "pvp" or instanceType == "arena" then
+		return "battleground"
+	end
+	if IsInRaid() then
+		return "raid"
+	end
+	if IsInGroup() then
+		return "party"
+	end
+	return "solo"
+end
+
+--[[
+    Whether a setting's { solo, party, raid, battleground } table is ticked for
+    `context`, or for where the player is now. A missing table or entry reads
+    as ticked, the way every such setting starts.
+]]
+function ns.IsGroupContextOn(showIn, context)
+	if type(showIn) ~= "table" then
 		return true
 	end
-	if mode == "party" then
-		return IsInGroup()
+	return showIn[context or ns.GetGroupContext()] ~= false
+end
+
+--[[
+    The When to Use test behind Buff Food, Scroll Buffs, Pet Food Buffs, and
+    Use Conjured Food & Water First, named by its settings' prefix (buffFood,
+    scrolls, petBuffFood, conjuredFirst): the profile's <prefix>In
+    checkboxes, one per group context (ns.IsGroupContextOn), then its
+    <prefix>Level filter. Every group read here must stay inside the group
+    signature (ns.GroupSignatureChanged), or a join, leave or battleground
+    never rescans. The level filter needs no signature: PLAYER_LEVEL_UP
+    already refreshes ns.cachedPlayerLevel and rebuilds every macro, and
+    leveling means below the client's own max level (ns.GetMaxPlayerLevel),
+    never a hard-coded one. An unknown level counts as any. Keys are built
+    once per prefix: this runs on every player aura change and bag scan.
+]]
+local useWhenKeys = {}
+
+function ns.IsUseWhenActive(settings, prefix)
+	local keys = useWhenKeys[prefix]
+	if not keys then
+		keys = { prefix .. "In", prefix .. "Level" }
+		useWhenKeys[prefix] = keys
 	end
-	if mode == "raid" then
-		return IsInRaid()
+	if not ns.IsGroupContextOn(settings[keys[1]]) then
+		return false
 	end
-	if mode == "solo" then
-		return not IsInGroup()
-	end
-	if mode == "leveling" or mode == "maxlevel" then
+	local level = settings[keys[2]]
+	if level == "leveling" or level == "maxlevel" then
 		local atMaxLevel = (ns.cachedPlayerLevel or UnitLevel("player")) >= ns.GetMaxPlayerLevel()
-		if mode == "maxlevel" then
+		if level == "maxlevel" then
 			return atMaxLevel
 		end
 		return not atMaxLevel

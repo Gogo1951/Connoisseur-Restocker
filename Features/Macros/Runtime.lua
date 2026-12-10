@@ -16,7 +16,7 @@ local L = ns.L
 
     They are the runtime half of the macro system: the macro builders emit
     `/run ConnoisseurFire / ConnoisseurTip / ConnoisseurTipIf /
-    ConnoisseurNoItem` lines, and these functions run when the player presses
+    ConnoisseurNoItem / ConnoisseurReplace / ConnoisseurMoving` lines, and these functions run when the player presses
     the macro. This file loads after Announcements (ConnoisseurTip and
     ConnoisseurNoItem call ns.PrintMessage) and after Data (reads
     ns.TIP_MESSAGES, ns.MISSING_SPELL_MESSAGE_IDS, ns.MACRO_CONFIG).
@@ -167,4 +167,23 @@ function ConnoisseurNoItem(typeName, canMake)
 		return
 	end
 	ns.PrintMessage(string.format(L["MESSAGE_NO_ITEM"], label))
+end
+
+--[[
+    Confirms the client's "replace your current enchant/poison" popup for the
+    Poisons macro (`/run ConnoisseurReplace()`), and only that popup: a Delete Item or
+    any other confirmation that happens to be open is left alone.
+]]
+function ConnoisseurReplace()
+	if StaticPopup_Visible("REPLACE_ENCHANT") then
+		C_Item.ReplaceEnchant()
+		StaticPopup_Hide("REPLACE_ENCHANT")
+	end
+end
+
+-- The game's own moving error, so a press on the move keeps its food or water. Silent in combat, where a potion body goes on.
+function ConnoisseurMoving()
+	if not UnitAffectingCombat("player") then
+		ns.ShowUIError(SPELL_FAILED_MOVING)
+	end
 end

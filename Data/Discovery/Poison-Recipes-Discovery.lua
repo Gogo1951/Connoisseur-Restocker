@@ -13,6 +13,7 @@ ns.POISON_RECIPES = {
 	{ 6950, { { 8924, 1 }, { 3372, 1 } } }, -- Instant Poison III
 	{ 6949, { { 2928, 3 }, { 3372, 1 } } }, -- Instant Poison II
 	{ 6947, { { 2928, 1 }, { 3371, 1 } } }, -- Instant Poison
+	{ 5654, { { 1288, 1 }, { 3372, 1 } } }, -- Instant Toxin
 
 	-- Crippling Poisons
 	{ 3776, { { 8923, 3 }, { 8925, 1 } } }, -- Crippling Poison II
@@ -48,14 +49,15 @@ ns.POISON_RECIPES = {
 How We Got the Data
 
 Last Validated
-	2026-10-16, Season of Discovery 1.15.9.70003
+	2026-12-10, wago.tools, Season of Discovery 1.15.9.71313
 
 Notes
 	- What a rogue poison costs to craft, read by Features/Restocker/Restocker-Crafting-Reagents.lua: when the Restock List is short of a poison, the shortfall becomes an order for these reagents, and the vendor has to stock every one of them before any is bought.
 	- Blizzard rebalanced most of these counts in TBC, so each folder carries its own client's counts: the Classic Era folders the original ones, TBC and later the rebalanced ones. Every recipe matches its crafting spell's reagents in this client's tables.
 	- Vials are listed like any other reagent rather than special-cased: a recipe needs one, the vendor has to sell it, and the all-or-nothing gate treats it as it treats the rest.
-	- Reagents by ID: 2928 Dust of Decay, 8924 Dust of Deterioration, 2930 Essence of Pain, 8923 Essence of Agony, 2931 Maiden's Anguish, 5173 Deathweed, 3371 Empty Vial, 3372 Leaded Vial, 8925 Crystal Vial.
+	- Reagents by ID: 2928 Dust of Decay, 8924 Dust of Deterioration, 2930 Essence of Pain, 8923 Essence of Agony, 2931 Maiden's Anguish, 5173 Deathweed, 1288 Large Venom Sac, 3371 Empty Vial, 3372 Leaded Vial, 8925 Crystal Vial.
 	- Season of Discovery's own poisons (Sebacious, Numbing, Atrophic, Occult I and II) take their reagents from their crafting spells in the Classic Era tables on wago.tools (build 1.15.9.70003, SpellReagents), pending a Season of Discovery Validate Data run.
+	- The family is every poison in ns.POISON_DATA (Poisons-Discovery.lua) that a spell in this client's tables creates. Instant Toxin (5654) is made from a Large Venom Sac, which no vendor sells, so the Restocker never buys its reagents; its recipe comes from this client's tables (spell 6651, which no skill line teaches), as the Vanilla folder carries it, added 2026-12-10. Blinding Powder (5530) is the one other item the Poisons skill makes; it is a reagent with its own ladder, not a poison, so it has no recipe here.
 
 SQL (CMaNGOS)
 	TODO: Add SQL Query
@@ -64,7 +66,13 @@ Wowhead
 	None.
 
 wago.tools
-	https://wago.tools/db2/SkillLineAbility?build=1.15.9.70003
-	https://wago.tools/db2/SpellEffect?build=1.15.9.70003
-	https://wago.tools/db2/SpellReagents?build=1.15.9.70003
+	https://wago.tools/db2/SkillLineAbility?build=1.15.9.71313
+	https://wago.tools/db2/SpellEffect?build=1.15.9.71313
+	https://wago.tools/db2/SpellReagents?build=1.15.9.71313
+	https://wago.tools/db2/SpellName?build=1.15.9.71313
+	https://wago.tools/db2/Item?build=1.15.9.71313
+	https://wago.tools/db2/ItemSparse?build=1.15.9.71313
+
+QuestieDB
+	None.
 ]]

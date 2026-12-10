@@ -1,7 +1,6 @@
 local _, ns = ...
 local L = ns.L
 local GetColor = ns.GetColor
-local AceGUI = LibStub("AceGUI-3.0")
 
 --------------------------------------------------------------------------------
 -- List Bar
@@ -30,10 +29,11 @@ local AceGUI = LibStub("AceGUI-3.0")
     (ElvUI ships one) restyle it and nothing around it, which made the mismatch
     worse and moved the geometry its neighbours were positioned against.
 
-    It opens an AceGUI Dropdown-Pullout on click, the same way the reputation
-    column in Restocker-Window-Rows.lua does: Blizzard's UIDropDownMenu drives
-    shared global frames its own secure code uses and leaves taint behind, so
-    the pullout stays. Manage Lists opens one the same way.
+    It opens the window's kit menu on click (ns.RestockMenu, in
+    Restocker-Window-Widgets.lua), as the reputation and column menus do:
+    Blizzard's UIDropDownMenu drives shared global frames its own secure code
+    uses and leaves taint behind, and the kit's frames are its own. Manage
+    Lists opens the same menu, off its corner.
 ]]
 local BAR_HEIGHT = 22
 local BAR_GAP = 8 -- clear space between the inset's top edge and the bar
@@ -44,8 +44,6 @@ local LIST_SELECTOR_WIDTH = 190 -- holds a full Name-Realm, which an old list ca
 local SELECTOR_ARROW_SIZE = 18
 local BAR_ITEM_GAP = 12
 local BUTTON_GAP = 4
-local LIST_MENU_WIDTH = 300 -- a list's name with its characters beside it
-local MANAGE_MENU_WIDTH = 230
 
 --[[
     What the bar takes off the top of the inset, its clear space included.
@@ -95,108 +93,82 @@ end
 --------------------------------------------------------------------------------
 
 --[[
-    Two pullouts, each built on first use and reused, which is how AceGUI's own
-    Dropdown treats its pullout. Creating and releasing one per open would leak
-    here: an Execute item closes its own pullout from inside its OnClick, so a
-    release driven off OnClose would free the very item whose handler is still
-    running. Reuse sidesteps that entirely -- items are cleared at open, not at
-    close.
-
-    Both live as long as the window, which is built once per session and only
-    ever hidden.
+    The list menu and the Manage Lists menu both open the window's one kit
+    menu, so only one is ever up. Each closes it only while it is open for its
+    own anchor, so closing these never shuts a menu something else opened.
 ]]
-local listPullout
-local listPulloutOpen = false
-local managePullout
-local managePulloutOpen = false
+local listAnchor, manageAnchor
 
 local function CloseListMenus()
-	if listPullout and listPulloutOpen then
-		listPulloutOpen = false
-		listPullout:Close()
-	end
-	if managePullout and managePulloutOpen then
-		managePulloutOpen = false
-		managePullout:Close()
+	if
+		(listAnchor and ns.RestockMenu:IsOpenFor(listAnchor))
+		or (manageAnchor and ns.RestockMenu:IsOpenFor(manageAnchor))
+	then
+		ns.RestockMenu:Close()
 	end
 end
 
 ns.CloseRestockListMenus = CloseListMenus
 
+-- "Used by Mossbark, Thornhoof.": each name in its class color, muted until its class is known.
+local function UsedByNote(listName)
+	local names = JoinUsers(ns.GetRestockListUsers(listName), GetColor("MUTED"))
+	if not names then
+		return nil
+	end
+	return { kind = "note", left = string.format(L["RESTOCKER_LIST_USED_BY_NOTE"], names) }
+end
+
 --[[
-    The selector's menu: every saved list with the characters on it, then a
-    rule, then New List.
+    The selector's menu: every saved list, each with a note naming the
+    characters on it, then a spacer and the menu's one line, then New List.
+    No header: the selector names the list (Style Guide → MENUS).
 
     Rebuilt on every open rather than cached, so a rename or a delete needs
     nothing kept in sync -- the next open reads the lists as they now are.
 
-    The characters ride beside each name because they are what a list's name
+    The characters ride under each name because they are what a list's name
     leaves out: "Druid" and "Druid (2)" say nothing about whose each one is,
     and switching onto a list another character uses means editing theirs.
-    Each is in its class color, and muted until its class is known, so a name
-    never reads as part of the list's own, which is white.
 ]]
-local function OpenListPullout(anchor)
+local function OpenListMenu(anchor)
 	local settings = ns.restockSettings
-
-	if not listPullout then
-		listPullout = AceGUI:Create("Dropdown-Pullout")
-		listPullout:SetCallback("OnClose", function()
-			listPulloutOpen = false
-		end)
-	end
-	listPullout:Clear()
+	local entries = {}
 
 	-- In the shared A-to-Z order, whose first entry is also where a delete lands (ns.GetRestockListAfterDelete).
 	for _, name in ipairs(ns.GetRestockListNames()) do
-		local entry = AceGUI:Create("Dropdown-Item-Toggle")
-		local users = JoinUsers(ns.GetRestockListUsers(name), GetColor("MUTED"))
-		entry:SetText(users and (name .. "  " .. users) or name)
-		entry:SetValue(name == settings.currentList)
-		entry:SetCallback("OnValueChanged", function()
-			-- A toggle item does not close its own pullout, unlike an execute item.
-			CloseListMenus()
+		entries[#entries + 1] = ns.RestockChoiceRow(name, nil, name == settings.currentList, function()
 			-- The list already in use only closes the menu: a switch would clear New and rerun the restock.
 			if name ~= ns.restockSettings.currentList then
 				ns.SwitchRestockList(name)
 			end
 		end)
-		listPullout:AddItem(entry)
+		entries[#entries + 1] = UsedByNote(name)
 	end
 
-	--[[
-	    A rule between the lists and the action under them. Inert by construction:
-	    AceGUI's ItemBase gives every item only OnEnter and OnLeave, and Separator
-	    is the one item type that never adds an OnClick, so the line cannot be
-	    picked and needs no handler of its own.
-	]]
-	listPullout:AddItem(AceGUI:Create("Dropdown-Item-Separator"))
+	entries[#entries + 1] = { kind = "spacer" }
+	entries[#entries + 1] = { kind = "separator" }
+	entries[#entries + 1] = {
+		kind = "action",
+		left = L["RESTOCKER_NEW_PROFILE"],
+		onClick = function()
+			ns.CreateRestockList()
+		end,
+	}
 
-	--[[
-	    New List is an Execute, not a Toggle: it performs an action rather than
-	    selecting a value, so it draws no tick beside it and closes the menu itself.
-	]]
-	local newList = AceGUI:Create("Dropdown-Item-Execute")
-	newList:SetText(L["RESTOCKER_NEW_PROFILE"])
-	newList:SetCallback("OnClick", function()
-		ns.CreateRestockList()
-	end)
-	listPullout:AddItem(newList)
-
-	listPulloutOpen = true
-	listPullout:SetWidth(LIST_MENU_WIDTH)
-	listPullout:Open("TOPLEFT", anchor, "BOTTOMLEFT", 0, 0)
+	listAnchor = anchor
+	ns.RestockMenu:Open(anchor, entries)
 end
 
 -- The selector and its arrow open the menu, and close it again when it is already open.
-local function ToggleListPullout(anchor)
-	if listPulloutOpen then
-		CloseListMenus()
+local function ToggleListMenu(anchor)
+	if ns.RestockMenu:IsOpenFor(anchor) then
+		ns.RestockMenu:Close()
 		return
 	end
-	-- One menu at a time: none of them closes on a click elsewhere, so each open clears the rest.
+	-- One menu at a time: each open clears the rest.
 	ns.CloseRestockMenus()
-	OpenListPullout(anchor)
+	OpenListMenu(anchor)
 end
 
 --------------------------------------------------------------------------------
@@ -267,12 +239,65 @@ local function DeleteConfirmText(listName)
 	}, "|n|n")
 end
 
-local function ConfirmDeleteCurrentList()
-	local listName = ns.restockSettings.currentList
+-- Also asked by /crs profile delete (Restocker-Slash-Command.lua), so both ways in ask the same question.
+function ns.ConfirmDeleteRestockList(listName)
 	if not listName then
 		return
 	end
 	StaticPopup_Show("CONNOISSEUR_RESTOCKER_DELETE_LIST", DeleteConfirmText(listName), nil, listName)
+end
+
+local function ConfirmDeleteCurrentList()
+	ns.ConfirmDeleteRestockList(ns.restockSettings.currentList)
+end
+
+--------------------------------------------------------------------------------
+-- Copy
+--------------------------------------------------------------------------------
+
+--[[
+    /crs profile copy's confirm (Restocker-Slash-Command.lua): the copy
+    replaces everything on the list in use, and a Restock List has no undo,
+    so it asks first, naming both lists in gold and any other character who
+    uses the list being replaced. The list asked about rides in the data, so
+    a switch while the confirm is open copies onto nothing it wasn't asked
+    about.
+]]
+StaticPopupDialogs["CONNOISSEUR_RESTOCKER_COPY_LIST"] = {
+	text = "%s",
+	button1 = L["RESTOCKER_REPLACE"],
+	button2 = CANCEL,
+	OnAccept = function(_self, data)
+		if data and ns.restockSettings.currentList == data.target then
+			ns.CopyIntoCurrentRestockList(data.source)
+		end
+	end,
+	timeout = 0,
+	whileDead = true,
+	hideOnEscape = true,
+	preferredIndex = 3,
+}
+
+function ns.ConfirmCopyIntoCurrentRestockList(listToCopy)
+	local target = ns.restockSettings.currentList
+	-- Copying the list in use onto itself changes nothing, so there is nothing to ask.
+	if listToCopy == target then
+		ns.CopyIntoCurrentRestockList(listToCopy)
+		return
+	end
+	local gold = GetColor("TITLE")
+	local text = string.format(L["RESTOCKER_PROFILE_COPY_CONFIRM"], gold .. target .. "|r", gold .. listToCopy .. "|r")
+	local others = ns.GetRestockListUsers(target, true)
+	if #others > 0 then
+		text = text
+			.. " "
+			.. string.format(
+				L["RESTOCKER_PROFILE_COPY_CONFIRM_ALSO_USED_BY"],
+				gold .. target .. "|r",
+				JoinUsers(others, GetColor("TEXT"))
+			)
+	end
+	StaticPopup_Show("CONNOISSEUR_RESTOCKER_COPY_LIST", text, nil, { source = listToCopy, target = target })
 end
 
 --------------------------------------------------------------------------------
@@ -280,9 +305,9 @@ end
 --------------------------------------------------------------------------------
 
 --[[
-    Every entry is an Execute: each performs an action and closes the menu.
-    Delete sits under a rule of its own, the way a destructive entry does in
-    the game's own menus.
+    A menu off a button, so it opens with a header naming it. Delete sits last,
+    in red, under a spacer and the menu's one line, and names how many
+    characters use the list.
 ]]
 local MANAGE_ENTRIES = {
 	{
@@ -307,39 +332,36 @@ local MANAGE_ENTRIES = {
 	{ label = "RESTOCKER_MANAGE_DELETE", run = ConfirmDeleteCurrentList },
 }
 
-local function OpenManagePullout(anchor)
-	if not managePullout then
-		managePullout = AceGUI:Create("Dropdown-Pullout")
-		managePullout:SetCallback("OnClose", function()
-			managePulloutOpen = false
-		end)
-	end
-	managePullout:Clear()
-
+local function OpenManageMenu(anchor)
+	local entries = {
+		{ kind = "header", left = L["RESTOCKER_MANAGE"], right = L["ADDON_SHORT_NAME"] },
+	}
 	for _, entry in ipairs(MANAGE_ENTRIES) do
 		if entry.isRule then
-			managePullout:AddItem(AceGUI:Create("Dropdown-Item-Separator"))
+			entries[#entries + 1] = { kind = "spacer" }
+			entries[#entries + 1] = { kind = "separator" }
 		else
-			local item = AceGUI:Create("Dropdown-Item-Execute")
-			item:SetText(L[entry.label])
-			item:SetCallback("OnClick", entry.run)
-			managePullout:AddItem(item)
+			local row = { kind = "action", left = L[entry.label], onClick = entry.run }
+			if entry.run == ConfirmDeleteCurrentList then
+				local users = ns.GetRestockListUsers(ns.restockSettings.currentList)
+				row.right = string.format(L["RESTOCKER_LIST_USED_BY_COUNT"], #users)
+				row.leftColor = "OFF"
+			end
+			entries[#entries + 1] = row
 		end
 	end
 
-	managePulloutOpen = true
-	managePullout:SetWidth(MANAGE_MENU_WIDTH)
-	-- Hung from the button's right edge, so the menu opens inward instead of off the window.
-	managePullout:Open("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, 0)
+	manageAnchor = anchor
+	ns.RestockMenu:Open(anchor, entries, nil, true)
 end
 
-local function ToggleManagePullout(anchor)
-	if managePulloutOpen then
-		CloseListMenus()
+local function ToggleManageMenu(anchor)
+	if ns.RestockMenu:IsOpenFor(anchor) then
+		ns.RestockMenu:Close()
 		return
 	end
 	ns.CloseRestockMenus()
-	OpenManagePullout(anchor)
+	OpenManageMenu(anchor)
 end
 
 --------------------------------------------------------------------------------
@@ -428,7 +450,7 @@ local function CreateListSelector(bar)
 	label:SetText(L["RESTOCKER_PROFILE_LABEL"])
 	bar.label = label
 
-	local selector = ns.CreateRestockMenuField(bar, SELECTOR_ARROW_SIZE, ToggleListPullout)
+	local selector = ns.CreateRestockMenuField(bar, SELECTOR_ARROW_SIZE, ToggleListMenu)
 	selector:SetPoint("LEFT", label, "RIGHT", BAR_ITEM_GAP, 0)
 	selector:SetWidth(LIST_SELECTOR_WIDTH)
 	selector:SetHeight(20)
@@ -444,7 +466,7 @@ local function CreateManageButton(bar)
 	button:SetText(L["RESTOCKER_MANAGE"])
 	ns.FitRestockButton(button)
 	ns.SetRestockControlClick(button, function(self)
-		ToggleManagePullout(self)
+		ToggleManageMenu(self)
 	end)
 	ns.SetupRestockerTooltip(button, L["RESTOCKER_MANAGE"], L["RESTOCKER_MANAGE_TOOLTIP"])
 	bar.manageButton = button
