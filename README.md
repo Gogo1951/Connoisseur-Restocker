@@ -53,6 +53,8 @@ Macros that automatically use your best food, water, potions, healthstones, band
 
 ### Readiness Report
 
+<img width="800" alt="README-Infographic-Readiness-Report" src="https://github.com/user-attachments/assets/eeea153b-3b47-4723-b56a-b7c73571e765" />
+
 * **Know Before the Pull** // When a ready check starts, you privately learn which buffs, consumables, or repairs you're missing.
 * **Off Until You Want It** // Starts off. Turn it on and pick what it checks.
 
