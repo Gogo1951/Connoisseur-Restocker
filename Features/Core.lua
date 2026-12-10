@@ -439,8 +439,14 @@ frame:SetScript("OnEvent", function(_, event, ...)
 			ns.InitializeInventoryReport()
 		end
 		RefreshArrivalState()
-		-- Points players to Good to Go while it isn't loaded; silent once it is.
-		ns.HandoverKit.PointTo(ns.HANDOVER_TARGET)
+		--[[
+		    Points players to Good to Go while it isn't loaded; silent once it
+		    is. Tested for like the report above: a reload after updating with
+		    the game running has no Handover-Kit.lua until the next restart.
+		]]
+		if ns.HandoverKit then
+			ns.HandoverKit.PointTo(ns.HANDOVER_TARGET)
+		end
 		return
 	end
 
